@@ -18,6 +18,7 @@ for key,item in d["results"].items():
             for period in ("all","train_1990_2020","validation_2021_2023","out_of_sample_2024_plus"):
                 if period not in groups[sample]: raise SystemExit(f"{key}/{h}/{sample}: missing {period}")
             if "market_breadth_by_period" not in groups[sample]: raise SystemExit(f"{key}/{h}/{sample}: missing period breadth breakdown")
+            if "market_breadth_by_year" not in groups[sample]: raise SystemExit(f"{key}/{h}/{sample}: missing year x breadth breakdown")
             if key=="oversold_reversal":
                 for field in ("market_breadth_by_period","market_breadth_state_by_period","market_breadth_state_by_year"):
                     if field not in groups[sample]: raise SystemExit(f"{key}/{h}/{sample}: missing {field}")
