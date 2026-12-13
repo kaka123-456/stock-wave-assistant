@@ -105,6 +105,17 @@ def build_report(events,dataset):
                 for p in PERIODS: groups[label][p]=summarize([e for e in sample if e["period"]==p])
                 groups[label]["by_year"]={y:summarize([e for e in sample if e["signal_date"].startswith(y) and e["exit_date"].startswith(y)])
                     for y in sorted({e["signal_date"][:4] for e in sample})}
+                # Cross-tab year and breadth regime to reveal whether a regime edge
+                # is concentrated in one calendar year. summarize() also reports
+                # performance after excluding the five most prolific signal dates.
+                years=sorted({e["signal_date"][:4] for e in sample
+                    if e["signal_date"][:4]==e["exit_date"][:4]})
+                regimes=("below_40pct","40_to_55pct","55pct_and_above","missing")
+                groups[label]["market_breadth_by_year"]={
+                    y:{regime:summarize([e for e in sample
+                        if e["signal_date"].startswith(y) and e["exit_date"].startswith(y)
+                        and e["breadth_regime"]==regime]) for regime in regimes}
+                    for y in years}
                 regimes=("below_40pct","40_to_55pct","55pct_and_above","missing")
                 groups[label]["market_breadth"]={}
                 for regime in regimes:
