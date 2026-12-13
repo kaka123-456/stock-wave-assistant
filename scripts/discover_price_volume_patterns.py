@@ -150,11 +150,22 @@ def build_report(events,dataset):
 
 
 def simulate_oversold_portfolios(events):
-    """Equal-slot capital-constrained portfolios; DD is based on realized exits only."""
+    """Regime-filtered equal-slot portfolios; report concentration and realized-only DD."""
+    filters = {
+        "all": None,
+        "below_40_any": {"below_40_rising", "below_40_not_rising"},
+        "below_40_rising": {"below_40_rising"},
+        "below_40_not_rising": {"below_40_not_rising"},
+        "40_to_55_not_rising": {"40_to_55_not_rising"},
+        "below_40_or_mid_not_rising": {"below_40_rising", "below_40_not_rising", "40_to_55_not_rising"},
+    }
     results={}
-    for horizon in HORIZONS:
+    for filter_name, allowed_states in filters.items():
+      results[filter_name]={}
+      for horizon in HORIZONS:
         candidates=[e for e in events if e["signal"]=="oversold_reversal" and e["horizon"]==horizon
-                    and e.get("entry_date") and e.get("exit_date")]
+                    and e.get("entry_date") and e.get("exit_date")
+                    and (allowed_states is None or e.get("breadth_state") in allowed_states)]
         by_entry={}
         for e in candidates: by_entry.setdefault(e["entry_date"],[]).append(e)
         dates=sorted(set(by_entry)|{e["exit_date"] for e in candidates})
@@ -170,17 +181,20 @@ def simulate_oversold_portfolios(events):
                     positions.append({"code":e["code"],"exit_date":e["exit_date"],
                                       "stake":equity/cap,"event":e})
                     held.add(e["code"]); free-=1
-                # Entries occur at the open; today's exits release slots only after the close.
                 exiting=[p for p in positions if p["exit_date"]==day]
                 for p in exiting:
                     pnl=p["stake"]*p["event"]["net_return"]; equity+=pnl
                     completed.append({"pnl":pnl,"ret":p["event"]["net_return"],
-                                      "period":p["event"]["period"],"exit_date":day})
+                                      "period":p["event"]["period"],"exit_date":day,
+                                      "signal_date":p["event"]["signal_date"]})
                 if exiting: curve.append((day,equity))
                 positions=[p for p in positions if p["exit_date"]!=day]
             if not completed:
                 caps[str(cap)]={"trades":0,"total_return_pct":None,"profit_factor":None}
                 continue
+            def pf(ts):
+                g=sum(max(0,x["pnl"]) for x in ts); l=-sum(min(0,x["pnl"]) for x in ts)
+                return round(g/l,3) if l else ("inf" if g else None)
             gp=sum(max(0,x["pnl"]) for x in completed); lp=-sum(min(0,x["pnl"]) for x in completed)
             peak=1.0; dd=0.0
             for _,v in curve:
@@ -188,20 +202,23 @@ def simulate_oversold_portfolios(events):
             periods={}
             for label in PERIODS:
                 ts=[x for x in completed if x["period"]==label]
-                g=sum(max(0,x["pnl"]) for x in ts); l=-sum(min(0,x["pnl"]) for x in ts)
-                periods[label]={"trades":len(ts),"profit_factor":round(g/l,3) if l else ("inf" if g else None),
-                                "mean_trade_return_pct":round(sum(x["ret"] for x in ts)/len(ts)*100,3) if ts else None}
+                ranked_dates=sorted({x["signal_date"] for x in ts},
+                    key=lambda day:sum(x["pnl"] for x in ts if x["signal_date"]==day),reverse=True)
+                trimmed=[x for x in ts if x["signal_date"] not in set(ranked_dates[:5])]
+                periods[label]={"trades":len(ts),"profit_factor":pf(ts),
+                    "mean_trade_return_pct":round(sum(x["ret"] for x in ts)/len(ts)*100,3) if ts else None,
+                    "excluding_best_5_signal_dates":{"trades":len(trimmed),"profit_factor":pf(trimmed)}}
             years={}
             for year in sorted({x["exit_date"][:4] for x in completed}):
                 ts=[x for x in completed if x["exit_date"].startswith(year)]
-                g=sum(max(0,x["pnl"]) for x in ts); l=-sum(min(0,x["pnl"]) for x in ts)
-                years[year]={"trades":len(ts),"profit_factor":round(g/l,3) if l else ("inf" if g else None),
+                years[year]={"trades":len(ts),"profit_factor":pf(ts),
                              "mean_trade_return_pct":round(sum(x["ret"] for x in ts)/len(ts)*100,3)}
             caps[str(cap)]={"trades":len(completed),"total_return_pct":round((equity-1)*100,3),
-                "profit_factor":round(gp/lp,3) if lp else ("inf" if gp else None),
-                "realized_equity_max_drawdown_pct":round(dd*100,3),"periods":periods,"by_exit_year":years}
-        results[str(horizon)]=caps
+                "profit_factor":pf(completed),"realized_equity_max_drawdown_pct":round(dd*100,3),
+                "periods":periods,"by_exit_year":years}
+        results[filter_name][str(horizon)]=caps
     return {"method":"next eligible stock-session open; equal fixed slots; ranked by largest 5-session loss; 0.30% round-trip cost included",
+            "filters":list(filters),
             "warning":"Drawdown uses realized exit-close equity only and does not mark open positions daily; it understates true peak-to-trough risk.",
             "results":results}
 
