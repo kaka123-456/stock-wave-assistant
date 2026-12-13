@@ -46,20 +46,37 @@ footer{padding:20px 12px}
  .method{margin-top:2px}
  .report-table{font-size:11px}
 }
+
+/* Longxing unified evidence dossier */
+.linkage-events{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0 12px}.linkage-event{min-width:0;padding:9px 10px;border:1px solid #e2dbce;border-radius:9px;background:#faf8f2}.linkage-event a{color:#3e514b;text-decoration:none;font-size:11px;font-weight:700;line-height:1.6;overflow-wrap:anywhere}.linkage-event small{display:block;margin-top:4px;color:#81765f;font-size:9px;line-height:1.5}.linkage-event em{display:inline-block;margin-top:4px;color:#7a6540;font-style:normal;font-size:9px}@media(max-width:680px){.linkage-events{grid-template-columns:1fr}}.linkage-flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:10px 0}.linkage-step{min-width:0;padding:10px 8px;border:1px solid #ded7c8;border-radius:9px;background:#f8f5ed}.linkage-step b{display:block;color:#314b47;font-size:11px;margin-bottom:5px}.linkage-step span{display:block;color:#625e53;font-size:10px;line-height:1.65;overflow-wrap:anywhere}@media(max-width:680px){.linkage-flow{grid-template-columns:1fr 1fr}.linkage-step:last-child{grid-column:1/-1}}.linkage-intro{display:flex;gap:10px;align-items:flex-start;padding:12px;background:#edf1ec;border:1px solid #d9e2d8;border-radius:10px;font-size:11px;line-height:1.8;color:#46564e;margin-bottom:10px}.linkage-intro b{flex:0 0 auto;color:#29483f}.linkage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.linkage-card{min-width:0;border:1px solid #e3ddcf;background:#fffefa;border-radius:11px;padding:12px}.linkage-card h3{font-size:14px;margin:0 0 5px;color:#2d4445}.linkage-card .linkage-meta{font-size:10px;color:#81765f;line-height:1.7;margin-bottom:8px}.linkage-card .linkage-reason{font-size:11px;line-height:1.7;color:#46504b;margin-bottom:8px}.linkage-evidence{display:grid;grid-template-columns:1fr 1fr;gap:6px}.linkage-evidence div{background:#f5f2ea;border-radius:7px;padding:7px;font-size:10px;line-height:1.6;color:#5c5a50;overflow-wrap:anywhere}.linkage-evidence b{display:block;color:#344b48;font-size:10px;margin-bottom:2px}.linkage-status{display:inline-block;border-radius:20px;background:#eee9dd;color:#6b5c3e;padding:2px 7px;font-size:9px;margin-left:4px}@media(max-width:680px){.linkage-grid{grid-template-columns:1fr}.linkage-card{padding:11px}.linkage-evidence{grid-template-columns:1fr 1fr}}
 </style></head><body>
 <header class="topbar"><div class="brand"><span class="brand-mark">龙</span><div><b>龙行天下</b><small>政策驱动 · 主升浪发现</small></div></div><div class="top-date" id="reportDate">研究版</div></header>
 <main>
-<section class="cover" id="overview"><div class="cover-kicker">POLICY → INDUSTRY → BASE → IGNITION → TREND</div><h1>先发现蓄势，再捕捉主升浪</h1><p class="cover-sub">核心流程：政策催化 → 长期蓄势 → 预启动观察 → 启动确认 → 趋势退出</p><div class="cover-meta"><span id="updateTime">正在读取公开来源</span></div><div class="cover-actions"><button id="refreshBtn">更新政策与候选</button><button id="scanBtn" class="outline">重新扫描形态</button></div><p class="cover-note">宁可没有候选，也不凑数。提前发现不等于提前下注；新闻不是买点，形态也不能证明庄家意图。</p></section>
-<nav class="page-nav" aria-label="龙行天下统一栏目导航"><a href="#overview">总览</a><a href="#policy-news">政策新闻</a><a href="#sector-map">行业映射</a><a href="#long-base">长期蓄势</a><a href="#prelaunch-radar">预启动雷达</a><a href="#entry-exit">买卖纪律</a><a href="#history-backtest">历史回测</a></nav>
+<section class="cover" id="overview"><div class="cover-kicker">EVENT → FUNDAMENTALS → EXPECTATION GAP → CAPITAL → MAIN TREND</div><h1>从事件变化中，提前发现主升浪</h1><p class="cover-sub">核心联动：消息/公告/政策 → 公司基本面变化 → 盈利预期差 → 资金重新定价 → 股价启动与主升浪</p><div class="cover-meta"><span id="updateTime">正在读取公开来源</span></div><div class="cover-actions"><button id="refreshBtn">更新政策与候选</button><button id="scanBtn" class="outline">重新扫描形态</button></div><p class="cover-note">宁可没有候选，也不凑数。提前发现不等于提前下注；新闻不是买点，形态也不能证明庄家意图。</p></section>
+<nav class="page-nav" aria-label="龙行天下统一栏目导航"><a href="#overview">总览</a><a href="#policy-news">政策新闻</a><a href="#sector-map">行业映射</a><a href="#company-linkage">公司联动档案</a><a href="#long-base">长期蓄势</a><a href="#prelaunch-radar">预启动雷达</a><a href="#entry-exit">买卖纪律</a><a href="#history-backtest">历史回测</a></nav>
 <section class="market-strip"><div><small>央视新闻</small><b id="cctvCount">—</b></div><div><small>政策文件</small><b id="policyCount">—</b></div><div><small>形态候选</small><b id="scanCount">—</b></div><div><small>行情日期</small><b id="marketDate">—</b></div></section>
 <section class="chapter" id="policy-news"><div class="chapter-title"><i>一</i><div><h2>政策与央视新闻</h2><p>先看政策原文和权威报道，识别真正有产业影响的变化</p></div></div><div id="cctvNews" class="surge-card">读取央视新闻中……</div><div id="policyNews" class="surge-card">读取政策原文中……</div><div id="otherNews" class="surge-card">读取其他财经新闻中……</div></section>
 <section class="chapter" id="sector-map"><div class="chapter-title"><i>二</i><div><h2>政策映射到行业</h2><p>从政策目标、资金投向、实施时间、供需变化，逐层找到真实受益行业</p></div></div><div id="sectorMap" class="surge-card">等待政策映射。</div><div class="signal-warn">概念关键词命中不等于公司受益。必须进一步核对政策原文、实施细则、公司主营收入、订单和业绩兑现；不因新闻热度直接追涨。</div></section>
-<section class="chapter" id="long-base"><div class="chapter-title"><i>三</i><div><h2>长期蓄势与启动信号</h2><p>寻找半年以上箱体整理、波动收敛、假跌破修复和放量启动</p></div></div><div id="candidates" class="surge-card">等待行情扫描。</div><div class="signal-warn"><b>关于“庄家挖坑”：</b>我们不把每次跌破都认定为庄家故意洗盘。系统只识别可观察的价格行为：跌破长期支撑后迅速收回、收盘重新站回箱体、抛压衰减、板块相对强度改善、随后放量突破。若跌破后持续收在箱体下方、放量下跌、行业同步走弱，则按破位风险处理，不能当成洗盘。</div></section>
-<section class="chapter" id="prelaunch-radar"><div class="chapter-title"><i>四</i><div><h2>主升浪预启动雷达</h2><p>重点不是追涨，而是在市场充分确认之前，持续跟踪即将发生变化的股票</p></div></div><div class="surge-card"><div class="surge-item"><b>预启动观察池</b><div>横盘达到120个交易日后纳入重点观察；继续记录横盘长度、箱体宽度、波动率、成交量和行业变化。先观察，不自动买入。</div></div><div class="surge-item"><b>结构异动池</b><div>短暂跌破后快速收回、回撤幅度受控、卖压减轻，或低位出现量价异动。记录跌破深度、持续天数、收复速度和行业相对强度，区分疑似修复与真实破位。</div></div><div class="surge-item"><b>临界启动池</b><div>价格逐步靠近箱顶，成交额开始改善，板块先行走强，但个股尚未大幅加速。重点评估风险收益比、潜在买入区间和失效条件。</div></div><div class="surge-item"><b>启动确认池</b><div>有效突破、量能配合、板块共振；同时记录涨幅、跳空、封板和次日可成交性，不能把无法买入的一字板收益算进策略。</div></div></div><div class="signal-warn">每只股票必须保留“首次进入观察池日期”，防止事后挑选赢家；每个阶段都要记录当时可见的数据，不能用未来信息回填。</div></section>
-<section class="chapter" id="entry-exit"><div class="chapter-title"><i>五</i><div><h2>买入机会与一字板处理</h2><p>解决“等启动买不到”和“提前买容易买错”的矛盾</p></div></div><div class="surge-card"><div class="surge-item"><b>启动前</b><div>只在预先定义的条件满足、失效位明确且回测通过时，研究分批试探；不因“可能有庄家挖坑”而提前下注。</div></div><div class="surge-item"><b>启动当日</b><div>区分可成交突破、跳空高开、快速封板和一字涨停。若无法成交，策略记为错失机会，不虚构买入价。</div></div><div class="surge-item"><b>连续一字板</b><div>不追无法成交的龙头；观察同一政策/行业链条中尚未启动的股票，但必须独立满足蓄势、催化、量价和风险条件，不能机械做补涨。</div></div><div class="surge-item"><b>持有与退出</b><div>比较趋势跟踪、结构破坏退出和风险止损；纳入涨跌停、停牌、滑点、手续费、跳空和无法成交约束。</div></div></div></section>
+<section class="chapter" id="company-linkage">
+ <div class="chapter-title"><i>三</i><div><h2>公司联动档案</h2><p>把政策、消息、基本面、资金、行业和技术放到同一只股票、同一条时间线上核对</p></div></div>
+ <div class="linkage-intro"><b>核心规律</b><span>无风不起浪，但不能事后编故事。新闻、公告、政策或突发事件都可能改变公司基本面或市场对未来的判断；必须核对首次公开时间、真实业务影响、预期差、资金反应和反证。没有证据的环节标记待核验。</span></div>
+ <div class="linkage-flow" aria-label="主升浪五环联动模型">
+  <div class="linkage-step"><b>1 · 事件</b><span>政策 / 新闻 / 公告 / 订单 / 产品 / 供需突变</span></div>
+  <div class="linkage-step"><b>2 · 基本面</b><span>业务敞口 / 订单 / 价格 / 销量 / 成本 / 产能 / 利润</span></div>
+  <div class="linkage-step"><b>3 · 预期差</b><span>是否超预期？市场是否已经提前定价？</span></div>
+  <div class="linkage-step"><b>4 · 资金</b><span>成交 / 换手 / 行业扩散 / 机构披露 / 持续性</span></div>
+  <div class="linkage-step"><b>5 · 股价</b><span>蓄势 / 临界启动 / 突破 / 主升浪 / 失效</span></div>
+ </div>
+ <h3 style="font-size:12px;color:#344b48;margin:12px 0 7px">近期事件线索池（尚未完成公司映射）</h3><div id="linkageEvents" class="linkage-events"><div class="notice">正在读取政策与新闻事件。</div></div>
+ <div id="linkageCards" class="linkage-grid"><div class="notice">等待扫描结果；没有真实候选时不生成虚构档案。</div></div>
+ <div class="signal-warn">当前阶段：技术候选可以从现有形态扫描接口读取；公司级政策/公告关联、历史首次公开时间、点时财报、真实资金流尚未形成完整数据链。因此本栏先搭建统一档案结构，不生成综合利好分数，也不据此发布买入信号。</div>
+</section>
+<section class="chapter" id="long-base"><div class="chapter-title"><i>四</i><div><h2>长期蓄势与启动信号</h2><p>寻找半年以上箱体整理、波动收敛、假跌破修复和放量启动</p></div></div><div id="candidates" class="surge-card">等待行情扫描。</div><div class="signal-warn"><b>关于“庄家挖坑”：</b>我们不把每次跌破都认定为庄家故意洗盘。系统只识别可观察的价格行为：跌破长期支撑后迅速收回、收盘重新站回箱体、抛压衰减、板块相对强度改善、随后放量突破。若跌破后持续收在箱体下方、放量下跌、行业同步走弱，则按破位风险处理，不能当成洗盘。</div></section>
+<section class="chapter" id="prelaunch-radar"><div class="chapter-title"><i>五</i><div><h2>主升浪预启动雷达</h2><p>重点不是追涨，而是在市场充分确认之前，持续跟踪即将发生变化的股票</p></div></div><div class="surge-card"><div class="surge-item"><b>预启动观察池</b><div>横盘达到120个交易日后纳入重点观察；继续记录横盘长度、箱体宽度、波动率、成交量和行业变化。先观察，不自动买入。</div></div><div class="surge-item"><b>结构异动池</b><div>短暂跌破后快速收回、回撤幅度受控、卖压减轻，或低位出现量价异动。记录跌破深度、持续天数、收复速度和行业相对强度，区分疑似修复与真实破位。</div></div><div class="surge-item"><b>临界启动池</b><div>价格逐步靠近箱顶，成交额开始改善，板块先行走强，但个股尚未大幅加速。重点评估风险收益比、潜在买入区间和失效条件。</div></div><div class="surge-item"><b>启动确认池</b><div>有效突破、量能配合、板块共振；同时记录涨幅、跳空、封板和次日可成交性，不能把无法买入的一字板收益算进策略。</div></div></div><div class="signal-warn">每只股票必须保留“首次进入观察池日期”，防止事后挑选赢家；每个阶段都要记录当时可见的数据，不能用未来信息回填。</div></section>
+<section class="chapter" id="entry-exit"><div class="chapter-title"><i>六</i><div><h2>买入机会与一字板处理</h2><p>解决“等启动买不到”和“提前买容易买错”的矛盾</p></div></div><div class="surge-card"><div class="surge-item"><b>启动前</b><div>只在预先定义的条件满足、失效位明确且回测通过时，研究分批试探；不因“可能有庄家挖坑”而提前下注。</div></div><div class="surge-item"><b>启动当日</b><div>区分可成交突破、跳空高开、快速封板和一字涨停。若无法成交，策略记为错失机会，不虚构买入价。</div></div><div class="surge-item"><b>连续一字板</b><div>不追无法成交的龙头；观察同一政策/行业链条中尚未启动的股票，但必须独立满足蓄势、催化、量价和风险条件，不能机械做补涨。</div></div><div class="surge-item"><b>持有与退出</b><div>比较趋势跟踪、结构破坏退出和风险止损；纳入涨跌停、停牌、滑点、手续费、跳空和无法成交约束。</div></div></div></section>
 
 <section class="chapter" id="history-backtest">
- <div class="chapter-title"><i>六</i><div><h2>历史策略回测与规律验证</h2><p>把历史成绩放在主升浪研究主页面统一查看；训练、验证、样本外分开，未通过的策略不包装成实盘方法</p></div></div>
+ <div class="chapter-title"><i>七</i><div><h2>历史策略回测与规律验证</h2><p>把历史成绩放在主升浪研究主页面统一查看；训练、验证、样本外分开，未通过的策略不包装成实盘方法</p></div></div>
  <div class="surge-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
   <div class="notice"><small>历史证券覆盖</small><br><b id="btSecurities">读取中</b></div>
   <div class="notice"><small>日线记录</small><br><b id="btRows">读取中</b></div>
@@ -74,11 +91,12 @@ footer{padding:20px 12px}
   <div id="btMethod" class="source-line">读取数据口径…</div>
  </details>
  <div class="source-line" style="margin-top:8px">回测不是收益承诺。当前没有策略通过完整、稳定的样本外验收；不把单年或少数牛股贡献的成绩当成可重复优势。</div>
-</section>\n<div class="method"><b>研究纪律</b><p>05原策略和历史回测基础设施保留，不覆盖、不删除。新主升浪研究独立建组；必须用当时已公开的政策与行情数据，纳入失败突破、退市股和交易成本，做训练/验证/样本外检验。当前形态接口仍只扫描有限强势板块成分股；120日规则目前先作为研究准入标准，尚未接入全市场自动观察池。未通过验证前不发布实盘买入信号。</p></div>
+</section>
+<div class="method"><b>研究纪律</b><p>05原策略和历史回测基础设施保留，不覆盖、不删除。新主升浪研究独立建组；必须用当时已公开的政策与行情数据，纳入失败突破、退市股和交易成本，做训练/验证/样本外检验。当前形态接口仍只扫描有限强势板块成分股；120日规则目前先作为研究准入标准，尚未接入全市场自动观察池。未通过验证前不发布实盘买入信号。</p></div>
 </main><footer>龙行天下 · 政策与主升浪研究系统 | 不自动交易</footer>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let news=[],policies=[],scan=null;
+let news=[],policies=[],scan=null,announcements=[],announcementSources=[];
 function renderList(items){return items.length?items.slice(0,12).map(x=>'<div class="surge-item"><b>'+esc(x.title)+'</b><small>'+esc(x.source||"公开来源")+' · '+esc((x.publishedAt||x.date||"").slice(0,10)||"日期待核实")+'</small>'+(x.summary?'<div>'+esc(x.summary)+'</div>':'')+'<a href="'+esc(x.url||"#")+'" target="_blank" rel="noopener">阅读原文</a></div>').join(""):'<div class="notice">当前没有取得可核实内容；不以其他来源冒充。</div>'}
 
 async function loadBacktestPanel(){
@@ -105,12 +123,57 @@ async function loadBacktestPanel(){
   }else $("btAudit").textContent="专项审计文件暂不可读。";
  }catch(e){$("btStatus").textContent="报告暂不可读";$("btConclusion").textContent="历史回测报告加载失败："+e.message;$("btStrategyRows").innerHTML='<tr><td colspan="6">报告暂不可用，不展示估算数字。</td></tr>'}
 }
-\nfunction render(){const c=news.filter(x=>x.sourceId==="cctv_xwlb"),o=news.filter(x=>!c.includes(x));$("cctvCount").textContent=c.length+"条";$("policyCount").textContent=policies.length+"条";$("cctvNews").innerHTML="<h3>央视新闻联播（独立来源）</h3>"+renderList(c);$("policyNews").innerHTML="<h3>国务院政策文件库</h3>"+renderList(policies);$("otherNews").innerHTML="<h3>其他财经新闻（辅助参考）</h3>"+renderList(o);
+function render(){const c=news.filter(x=>x.sourceId==="cctv_xwlb"),o=news.filter(x=>!c.includes(x));$("cctvCount").textContent=c.length+"条";$("policyCount").textContent=policies.length+"条";$("cctvNews").innerHTML="<h3>央视新闻联播（独立来源）</h3>"+renderList(c);$("policyNews").innerHTML="<h3>国务院政策文件库</h3>"+renderList(policies);$("otherNews").innerHTML="<h3>其他财经新闻（辅助参考）</h3>"+renderList(o);
 const policyGroups=new Map();
 for(const item of policies){const tags=Array.isArray(item.tags)?item.tags:[];for(const tag of tags){if(!policyGroups.has(tag))policyGroups.set(tag,[]);policyGroups.get(tag).push(item)}}
 const matches=[...policyGroups.entries()].map(([tag,items])=>({tag,items:items.sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")))})).sort((a,b)=>b.items.length-a.items.length||a.tag.localeCompare(b.tag,"zh-CN"));
 $("sectorMap").innerHTML=matches.length?matches.map(x=>'<div class="surge-item"><b>'+esc(x.tag)+'</b><small>政策原文标签 · '+x.items.length+'份文件 · 最近日期 '+esc(x.items[0].date||"未提供")+'</small>'+x.items.slice(0,3).map(p=>'<div><a href="'+esc(p.url||"#")+'" target="_blank" rel="noopener">'+esc(p.title)+'</a><small>'+esc(p.source||"发文机关未提供")+' · '+esc(p.date||"日期未提供")+'</small></div>').join("")+'<div>这是政策主题归类，不代表相关上市公司已经受益；仍需核对实施细则、主营业务、订单与业绩。</div></div>').join(""):'<div class="notice">当前没有取得带行业标签的政策原文。新闻继续在政策新闻栏目独立展示，不用关键词命中替代政策依据。</div>';
 if(scan){$("scanCount").textContent=(scan.qualified??0)+"只";$("marketDate").textContent=scan.date||"—";const arr=scan.items||[];$("candidates").innerHTML='<div class="source-line">'+esc(scan.coverage?.label||"当前为强势板块抽样初筛，不代表全市场扫描。")+(scan.note?" "+esc(scan.note):"")+'</div>'+(arr.length?arr.map(x=>'<div class="surge-item"><b>'+esc(x.name)+'（'+esc(x.code)+'）</b> <span class="pill">'+esc(x.stage)+'</span><small>'+esc(x.board||"")+' · '+esc(x.date||"")+' · 形态分 '+esc(x.score)+'</small><div>箱体观察 '+esc(x.boxDays)+'日；宽度 '+esc(x.boxWidth)+'%；箱顶 '+esc(x.boxHigh)+'；近5/20日量比 '+esc(x.volumeRatio)+'</div><div>'+esc(x.reason)+'</div></div>').join(""):'<div class="notice">没有合格候选，不凑数。</div>')}}
-async function load(){ $("updateTime").textContent="正在更新……";const results=await Promise.allSettled([fetch("/api/news",{cache:"no-store"}).then(r=>r.json()),fetch("/api/policy",{cache:"no-store"}).then(r=>r.json()),fetch("/api/scan",{cache:"no-store"}).then(r=>r.json())]);if(results[0].status==="fulfilled")news=results[0].value.items||[];if(results[1].status==="fulfilled")policies=results[1].value.items||[];if(results[2].status==="fulfilled")scan=results[2].value;render();$("updateTime").textContent="最近读取："+new Date().toLocaleString("zh-CN");}
+
+function renderLinkage(){
+ const host=$("linkageCards");if(!host)return;
+ const eventHost=$("linkageEvents");
+ const events=[
+  ...(Array.isArray(policies)?policies:[]).map(x=>({...x,eventSource:"政策线索"})),
+  ...(Array.isArray(news)?news:[]).map(x=>({...x,eventSource:"新闻线索"})),
+  ...(Array.isArray(announcements)?announcements:[]).map(x=>({...x,eventSource:"公司公告/互动",displayTitle:(x.name||"上市公司")+"（"+(x.code||"代码未提供")+"） · "+x.title}))
+ ].filter(x=>x&&x.title)
+  .sort((a,b)=>Date.parse(b.publishedAt||b.date||"")-Date.parse(a.publishedAt||a.date||""));
+ const unique=[...new Map(events.map(x=>[(x.url||"")+"|"+x.title,x])).values()].slice(0,15);
+ if(eventHost)eventHost.innerHTML=unique.length?unique.map(x=>'<article class="linkage-event"><a href="'+esc(x.url||"#")+'" target="_blank" rel="noopener">'+esc(x.displayTitle||x.title)+'</a><small>'+esc(x.eventSource||"公开事件")+' · '+esc(x.source||"来源待核实")+' · '+esc((x.publishedAt||x.date||"时间待核实").slice(0,19))+'</small><em>'+(x.code?"公告对象："+esc(x.code)+" · ":"")+'事件线索 · 尚未证明公司受益</em></article>').join(""):'<div class="notice">当前没有取得可核实的政策/新闻/公告事件；不将空数据解释为没有事件。</div>';
+ const items=(scan&&Array.isArray(scan.items)?scan.items:[]).slice(0,20);
+ if(!items.length){host.innerHTML='<div class="notice">当前扫描没有合格候选。事件线索池与公司观察池分开保存，不为了填满页面而编造股票关联。</div>';return}
+ host.innerHTML=items.map(x=>{
+  const name=esc(x.name||"名称待核实"),code=esc(x.code||"代码待核实");
+  const tech='阶段：'+esc(x.stage||"待分类")+'；箱体观察 '+esc(x.boxDays??"—")+' 日；箱体宽度 '+esc(x.boxWidth??"—")+'%；近5/20日量比 '+esc(x.volumeRatio??"—");
+  const linked=(announcements||[]).filter(a=>String(a.code||"")===String(x.code||""));
+  const eventText=linked.length?linked.slice(0,3).map(a=>esc(a.title)+"（"+esc(a.sentiment||"方向未知")+"）").join("；"):"近期公告接口未检索到该股事件；不代表没有公告";
+  return '<article class="linkage-card"><h3>'+name+'（'+code+'）<span class="linkage-status">技术候选</span></h3><div class="linkage-meta">'+esc(x.board||"行业待核实")+' · 信号日期 '+esc(x.date||"未提供")+' · 形态分 '+esc(x.score??"—")+'</div><div class="linkage-reason">'+tech+'<br>'+esc(x.reason||"扫描接口未提供进一步理由")+'</div><div class="linkage-evidence"><div><b>事件 / 公告</b>'+eventText+'</div><div><b>基本面 / 预期差</b>公告或新闻尚未自动证明订单、收入、利润变化；需核对原文、业务敞口和市场原有预期。</div><div><b>资金 / 行业</b>历史资金流与历史行业共振覆盖不足；当前接口数据不能回填历史。</div><div><b>技术 / 风险</b>'+tech+'；仍需核对完整价格路径和可成交性。</div></div></article>';
+ }).join("");
+}
+
+async function load(){
+ $("updateTime").textContent="正在更新……";
+ announcements=[];announcementSources=[];
+ const results=await Promise.allSettled([
+  fetch("/api/news",{cache:"no-store"}).then(r=>r.json()),
+  fetch("/api/policy",{cache:"no-store"}).then(r=>r.json()),
+  fetch("/api/scan",{cache:"no-store"}).then(r=>r.json())
+ ]);
+ if(results[0].status==="fulfilled")news=results[0].value.items||[];
+ if(results[1].status==="fulfilled")policies=results[1].value.items||[];
+ if(results[2].status==="fulfilled")scan=results[2].value;
+ const codes=[...new Set((scan?.items||[]).map(x=>String(x.code||"").replace(/\D/g,"")).filter(x=>/^\d{6}$/.test(x)))].slice(0,30);
+ if(codes.length){
+  try{
+   const ar=await fetch("/api/announcements?codes="+encodeURIComponent(codes.join(",")),{cache:"no-store"});
+   const aj=await ar.json();
+   announcements=Array.isArray(aj.items)?aj.items:[];
+   announcementSources=Array.isArray(aj.sources)?aj.sources:[];
+  }catch(e){announcementSources=[{source:"公司公告",ok:false,error:e.message}]}
+ }
+ render();renderLinkage();
+ $("updateTime").textContent="最近读取："+new Date().toLocaleString("zh-CN")+" · 公告线索 "+announcements.length+" 条（仅限当前技术候选的近期检索）";
+}
 $("refreshBtn").addEventListener("click",load);$("scanBtn").addEventListener("click",load);$("reportDate").textContent=new Date().toLocaleDateString("zh-CN");load();loadBacktestPanel();
 </script></body></html>
