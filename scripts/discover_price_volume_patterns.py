@@ -148,6 +148,63 @@ def build_report(events,dataset):
       "Any later parameter selection requires a fresh untouched holdout and walk-forward validation."]
     return report
 
+
+def simulate_oversold_portfolios(events):
+    """Equal-slot capital-constrained portfolios; DD is based on realized exits only."""
+    results={}
+    for horizon in HORIZONS:
+        candidates=[e for e in events if e["signal"]=="oversold_reversal" and e["horizon"]==horizon
+                    and e.get("entry_date") and e.get("exit_date")]
+        by_entry={}
+        for e in candidates: by_entry.setdefault(e["entry_date"],[]).append(e)
+        dates=sorted(set(by_entry)|{e["exit_date"] for e in candidates})
+        caps={}
+        for cap in (1,3,5,10):
+            equity=1.0; positions=[]; completed=[]; curve=[]
+            for day in dates:
+                held={p["code"] for p in positions}
+                free=max(0,cap-len(positions))
+                for e in sorted(by_entry.get(day,[]),key=lambda x:(-x["signal_strength"],x["code"])):
+                    if free<=0: break
+                    if e["code"] in held: continue
+                    positions.append({"code":e["code"],"exit_date":e["exit_date"],
+                                      "stake":equity/cap,"event":e})
+                    held.add(e["code"]); free-=1
+                # Entries occur at the open; today's exits release slots only after the close.
+                exiting=[p for p in positions if p["exit_date"]==day]
+                for p in exiting:
+                    pnl=p["stake"]*p["event"]["net_return"]; equity+=pnl
+                    completed.append({"pnl":pnl,"ret":p["event"]["net_return"],
+                                      "period":p["event"]["period"],"exit_date":day})
+                if exiting: curve.append((day,equity))
+                positions=[p for p in positions if p["exit_date"]!=day]
+            if not completed:
+                caps[str(cap)]={"trades":0,"total_return_pct":None,"profit_factor":None}
+                continue
+            gp=sum(max(0,x["pnl"]) for x in completed); lp=-sum(min(0,x["pnl"]) for x in completed)
+            peak=1.0; dd=0.0
+            for _,v in curve:
+                peak=max(peak,v); dd=min(dd,v/peak-1)
+            periods={}
+            for label in PERIODS:
+                ts=[x for x in completed if x["period"]==label]
+                g=sum(max(0,x["pnl"]) for x in ts); l=-sum(min(0,x["pnl"]) for x in ts)
+                periods[label]={"trades":len(ts),"profit_factor":round(g/l,3) if l else ("inf" if g else None),
+                                "mean_trade_return_pct":round(sum(x["ret"] for x in ts)/len(ts)*100,3) if ts else None}
+            years={}
+            for year in sorted({x["exit_date"][:4] for x in completed}):
+                ts=[x for x in completed if x["exit_date"].startswith(year)]
+                g=sum(max(0,x["pnl"]) for x in ts); l=-sum(min(0,x["pnl"]) for x in ts)
+                years[year]={"trades":len(ts),"profit_factor":round(g/l,3) if l else ("inf" if g else None),
+                             "mean_trade_return_pct":round(sum(x["ret"] for x in ts)/len(ts)*100,3)}
+            caps[str(cap)]={"trades":len(completed),"total_return_pct":round((equity-1)*100,3),
+                "profit_factor":round(gp/lp,3) if lp else ("inf" if gp else None),
+                "realized_equity_max_drawdown_pct":round(dd*100,3),"periods":periods,"by_exit_year":years}
+        results[str(horizon)]=caps
+    return {"method":"next eligible stock-session open; equal fixed slots; ranked by largest 5-session loss; 0.30% round-trip cost included",
+            "warning":"Drawdown uses realized exit-close equity only and does not mark open positions daily; it understates true peak-to-trough risk.",
+            "results":results}
+
 def run(input_path,factor_path,output_path):
     import duckdb
     con=duckdb.connect()
@@ -182,7 +239,7 @@ def run(input_path,factor_path,output_path):
       LAG(c,1) OVER stock_order prev_close,LAG(h,1) OVER stock_order prev_high1,
       LAG(c,5) OVER stock_order close_5ago,LAG(c,20) OVER stock_order close_20ago,
       LAG(c,60) OVER stock_order close_60ago,LAG(c,120) OVER stock_order close_120ago,
-      LEAD(o,1) OVER stock_order entry_open,LEAD(h,1) OVER stock_order entry_high,
+      LEAD(d,1) OVER stock_order entry_date,LEAD(o,1) OVER stock_order entry_open,LEAD(h,1) OVER stock_order entry_high,
       LEAD(l,1) OVER stock_order entry_low,LEAD(pct,1) OVER stock_order entry_pct,
       LEAD(d,5) OVER stock_order exit_date5,LEAD(c,5) OVER stock_order exit_close5,
       LEAD(d,10) OVER stock_order exit_date10,LEAD(c,10) OVER stock_order exit_close10,
@@ -269,7 +326,7 @@ def run(input_path,factor_path,output_path):
         WHERE breadth>=0.55 AND ret20>=0.10 AND c>prior_high20
           AND ma20>ma60 AND amount_ratio BETWEEN 1.2 AND 3.5
     ), horizons AS (SELECT * FROM (VALUES (5),(10),(20)) AS h(horizon))
-    SELECT s.signal,e.code,CAST(e.d AS VARCHAR) signal_date,e.rn,
+    SELECT s.signal,e.code,CAST(e.d AS VARCHAR) signal_date,CAST(e.entry_date AS VARCHAR) entry_date,e.ret5,e.rn,
       CAST(CASE h.horizon WHEN 5 THEN e.exit_date5 WHEN 10 THEN e.exit_date10 ELSE e.exit_date20 END AS VARCHAR) exit_date,
       h.horizon,
       (CASE h.horizon WHEN 5 THEN e.exit_close5 WHEN 10 THEN e.exit_close10 ELSE e.exit_close20 END*(1-0.0015))/(e.entry_open*(1+0.0015))-1 net_return,
@@ -281,12 +338,12 @@ def run(input_path,factor_path,output_path):
     WHERE e.entry_open>0
       AND CASE h.horizon WHEN 5 THEN e.exit_date5 WHEN 10 THEN e.exit_date10 ELSE e.exit_date20 END IS NOT NULL"""
     rows=con.execute(query).fetchall(); events=[]
-    for signal,code,sd,rn,ed,h,ret,mae,mfe,breadth,breadth_change in rows:
+    for signal,code,sd,entry_date,ret5,rn,ed,h,ret,mae,mfe,breadth,breadth_change in rows:
         if any(x is None or not math.isfinite(float(x)) for x in (ret,mae,mfe)): continue
         regime="missing" if breadth is None else ("below_40pct" if breadth<.4 else ("40_to_55pct" if breadth<.55 else "55pct_and_above"))
         if regime=="missing" or breadth_change is None: breadth_state="missing"
         else: breadth_state=("below_40" if breadth<.4 else ("40_to_55" if breadth<.55 else "above_55"))+("_rising" if breadth_change>0 else "_not_rising")
-        e={"signal":signal,"code":code,"signal_date":sd,"exit_date":ed,"rn":rn,"horizon":h,
+        e={"signal":signal,"code":code,"signal_date":sd,"entry_date":entry_date,"signal_strength":-float(ret5),"exit_date":ed,"rn":rn,"horizon":h,
            "net_return":float(ret),"mae":float(mae),"mfe":float(mfe),"breadth_regime":regime,
            "breadth_state":breadth_state}
         e["period"]=period_for(e); events.append(e)
@@ -294,6 +351,7 @@ def run(input_path,factor_path,output_path):
     report=build_report(events,{"eligible_daily_rows":ds[0],"securities":ds[1],
       "first_date":str(ds[2]),"last_date":str(ds[3]),"event_rows":len(events),
       "factor_method":"ASOF latest backAdjustFactor event on or before each bar; 1.0 before first event"})
+    report['oversold_portfolio_backtest']=simulate_oversold_portfolios(events)
     out=Path(output_path); out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False),encoding="utf-8")
     con.close()
