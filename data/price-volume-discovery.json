@@ -1133458,5 +1133458,2342 @@
     "BaoStock universe and historical ST/delisting coverage are incomplete; survivorship and coverage bias remain possible.",
     "This screen uses price/amount only; news, policy, macro, fundamentals, valuation, ownership, flows and point-in-time sector membership are not joined.",
     "Any later parameter selection requires a fresh untouched holdout and walk-forward validation."
-  ]
+  ],
+  "oversold_portfolio_backtest": {
+    "method": "next eligible stock-session open; equal fixed slots; ranked by largest 5-session loss; 0.30% round-trip cost included",
+    "warning": "Drawdown uses realized exit-close equity only and does not mark open positions daily; it understates true peak-to-trough risk.",
+    "results": {
+      "5": {
+        "1": {
+          "trades": 517,
+          "total_return_pct": 3002.126,
+          "profit_factor": 1.255,
+          "realized_equity_max_drawdown_pct": -77.187,
+          "periods": {
+            "train_1990_2020": {
+              "trades": 303,
+              "profit_factor": 1.006,
+              "mean_trade_return_pct": 1.021
+            },
+            "validation_2021_2023": {
+              "trades": 102,
+              "profit_factor": 1.292,
+              "mean_trade_return_pct": 1.394
+            },
+            "out_of_sample_2024_plus": {
+              "trades": 110,
+              "profit_factor": 1.25,
+              "mean_trade_return_pct": 1.665
+            }
+          },
+          "by_exit_year": {
+            "1992": {
+              "trades": 8,
+              "profit_factor": 0.439,
+              "mean_trade_return_pct": -3.064
+            },
+            "1993": {
+              "trades": 3,
+              "profit_factor": 0.0,
+              "mean_trade_return_pct": -6.672
+            },
+            "1994": {
+              "trades": 10,
+              "profit_factor": 3.225,
+              "mean_trade_return_pct": 5.388
+            },
+            "1995": {
+              "trades": 2,
+              "profit_factor": 0.782,
+              "mean_trade_return_pct": -0.374
+            },
+            "1996": {
+              "trades": 6,
+              "profit_factor": 0.152,
+              "mean_trade_return_pct": -2.948
+            },
+            "1997": {
+              "trades": 11,
+              "profit_factor": 2.441,
+              "mean_trade_return_pct": 2.307
+            },
+            "1998": {
+              "trades": 9,
+              "profit_factor": 1.685,
+              "mean_trade_return_pct": 1.935
+            },
+            "1999": {
+              "trades": 9,
+              "profit_factor": 0.543,
+              "mean_trade_return_pct": -0.892
+            },
+            "2000": {
+              "trades": 7,
+              "profit_factor": 1.479,
+              "mean_trade_return_pct": 2.899
+            },
+            "2001": {
+              "trades": 15,
+              "profit_factor": 0.213,
+              "mean_trade_return_pct": -2.938
+            },
+            "2002": {
+              "trades": 9,
+              "profit_factor": 0.731,
+              "mean_trade_return_pct": -0.535
+            },
+            "2003": {
+              "trades": 8,
+              "profit_factor": 1.089,
+              "mean_trade_return_pct": 0.392
+            },
+            "2008": {
+              "trades": 31,
+              "profit_factor": 1.113,
+              "mean_trade_return_pct": 7.107
+            },
+            "2009": {
+              "trades": 17,
+              "profit_factor": 3.989,
+              "mean_trade_return_pct": 4.53
+            },
+            "2010": {
+              "trades": 9,
+              "profit_factor": 0.403,
+              "mean_trade_return_pct": -2.072
+            },
+            "2011": {
+              "trades": 17,
+              "profit_factor": 0.897,
+              "mean_trade_return_pct": -0.057
+            },
+            "2012": {
+              "trades": 17,
+              "profit_factor": 1.544,
+              "mean_trade_return_pct": 1.4
+            },
+            "2013": {
+              "trades": 24,
+              "profit_factor": 0.83,
+              "mean_trade_return_pct": -0.13
+            },
+            "2014": {
+              "trades": 23,
+              "profit_factor": 0.696,
+              "mean_trade_return_pct": -0.993
+            },
+            "2015": {
+              "trades": 37,
+              "profit_factor": 0.923,
+              "mean_trade_return_pct": 0.559
+            },
+            "2016": {
+              "trades": 26,
+              "profit_factor": 1.115,
+              "mean_trade_return_pct": 0.703
+            },
+            "2017": {
+              "trades": 5,
+              "profit_factor": 0.0,
+              "mean_trade_return_pct": -1.099
+            },
+            "2021": {
+              "trades": 24,
+              "profit_factor": 2.029,
+              "mean_trade_return_pct": 13.124
+            },
+            "2022": {
+              "trades": 41,
+              "profit_factor": 0.821,
+              "mean_trade_return_pct": -0.136
+            },
+            "2023": {
+              "trades": 38,
+              "profit_factor": 2.289,
+              "mean_trade_return_pct": 3.84
+            },
+            "2024": {
+              "trades": 40,
+              "profit_factor": 1.209,
+              "mean_trade_return_pct": 1.226
+            },
+            "2025": {
+              "trades": 37,
+              "profit_factor": 2.774,
+              "mean_trade_return_pct": 3.815
+            },
+            "2026": {
+              "trades": 34,
+              "profit_factor": 0.869,
+              "mean_trade_return_pct": -0.188
+            }
+          }
+        },
+        "3": {
+          "trades": 1502,
+          "total_return_pct": 539.397,
+          "profit_factor": 1.17,
+          "realized_equity_max_drawdown_pct": -82.199,
+          "periods": {
+            "train_1990_2020": {
+              "trades": 1032,
+              "profit_factor": 0.972,
+              "mean_trade_return_pct": 0.226
+            },
+            "validation_2021_2023": {
+              "trades": 269,
+              "profit_factor": 1.077,
+              "mean_trade_return_pct": 0.372
+            },
+            "out_of_sample_2024_plus": {
+              "trades": 195,
+              "profit_factor": 1.342,
+              "mean_trade_return_pct": 2.323
+            }
+          },
+          "by_exit_year": {
+            "1992": {
+              "trades": 18,
+              "profit_factor": 0.621,
+              "mean_trade_return_pct": -1.733
+            },
+            "1993": {
+              "trades": 5,
+              "profit_factor": 1.152,
+              "mean_trade_return_pct": 0.722
+            },
+            "1994": {
+              "trades": 16,
+              "profit_factor": 2.218,
+              "mean_trade_return_pct": 3.294
+            },
+            "1995": {
+              "trades": 5,
+              "profit_factor": 3.108,
+              "mean_trade_return_pct": 1.989
+            },
+            "1996": {
+              "trades": 12,
+              "profit_factor": 0.237,
+              "mean_trade_return_pct": -3.743
+            },
+            "1997": {
+              "trades": 22,
+              "profit_factor": 1.862,
+              "mean_trade_return_pct": 2.11
+            },
+            "1998": {
+              "trades": 12,
+              "profit_factor": 2.254,
+              "mean_trade_return_pct": 2.817
+            },
+            "1999": {
+              "trades": 16,
+              "profit_factor": 0.293,
+              "mean_trade_return_pct": -1.932
+            },
+            "2000": {
+              "trades": 11,
+              "profit_factor": 1.26,
+              "mean_trade_return_pct": 1.373
+            },
+            "2001": {
+              "trades": 28,
+              "profit_factor": 0.27,
+              "mean_trade_return_pct": -2.744
+            },
+            "2002": {
+              "trades": 19,
+              "profit_factor": 1.345,
+              "mean_trade_return_pct": 1.723
+            },
+            "2003": {
+              "trades": 20,
+              "profit_factor": 0.959,
+              "mean_trade_return_pct": -0.039
+            },
+            "2004": {
+              "trades": 24,
+              "profit_factor": 0.723,
+              "mean_trade_return_pct": -0.864
+            },
+            "2005": {
+              "trades": 46,
+              "profit_factor": 1.0,
+              "mean_trade_return_pct": 0.116
+            },
+            "2006": {
+              "trades": 71,
+              "profit_factor": 1.409,
+              "mean_trade_return_pct": 1.01
+            },
+            "2007": {
+              "trades": 38,
+              "profit_factor": 2.145,
+              "mean_trade_return_pct": 3.83
+            },
+            "2008": {
+              "trades": 76,
+              "profit_factor": 0.878,
+              "mean_trade_return_pct": 1.583
+            },
+            "2009": {
+              "trades": 28,
+              "profit_factor": 2.122,
+              "mean_trade_return_pct": 2.79
+            },
+            "2010": {
+              "trades": 21,
+              "profit_factor": 0.394,
+              "mean_trade_return_pct": -2.403
+            },
+            "2011": {
+              "trades": 37,
+              "profit_factor": 0.785,
+              "mean_trade_return_pct": -0.633
+            },
+            "2012": {
+              "trades": 39,
+              "profit_factor": 1.542,
+              "mean_trade_return_pct": 1.374
+            },
+            "2013": {
+              "trades": 51,
+              "profit_factor": 1.183,
+              "mean_trade_return_pct": 0.764
+            },
+            "2014": {
+              "trades": 46,
+              "profit_factor": 0.867,
+              "mean_trade_return_pct": -0.314
+            },
+            "2015": {
+              "trades": 66,
+              "profit_factor": 0.96,
+              "mean_trade_return_pct": 0.331
+            },
+            "2016": {
+              "trades": 55,
+              "profit_factor": 1.646,
+              "mean_trade_return_pct": 2.492
+            },
+            "2017": {
+              "trades": 44,
+              "profit_factor": 0.719,
+              "mean_trade_return_pct": -0.569
+            },
+            "2018": {
+              "trades": 82,
+              "profit_factor": 0.408,
+              "mean_trade_return_pct": -3.155
+            },
+            "2019": {
+              "trades": 62,
+              "profit_factor": 1.152,
+              "mean_trade_return_pct": 0.614
+            },
+            "2020": {
+              "trades": 62,
+              "profit_factor": 0.579,
+              "mean_trade_return_pct": -1.523
+            },
+            "2021": {
+              "trades": 77,
+              "profit_factor": 2.078,
+              "mean_trade_return_pct": 2.896
+            },
+            "2022": {
+              "trades": 98,
+              "profit_factor": 0.75,
+              "mean_trade_return_pct": -0.521
+            },
+            "2023": {
+              "trades": 97,
+              "profit_factor": 1.926,
+              "mean_trade_return_pct": 2.464
+            },
+            "2024": {
+              "trades": 87,
+              "profit_factor": 0.823,
+              "mean_trade_return_pct": -0.31
+            },
+            "2025": {
+              "trades": 48,
+              "profit_factor": 2.724,
+              "mean_trade_return_pct": 3.243
+            },
+            "2026": {
+              "trades": 63,
+              "profit_factor": 1.439,
+              "mean_trade_return_pct": 5.106
+            }
+          }
+        },
+        "5": {
+          "trades": 2140,
+          "total_return_pct": 227.537,
+          "profit_factor": 1.118,
+          "realized_equity_max_drawdown_pct": -81.97,
+          "periods": {
+            "train_1990_2020": {
+              "trades": 1433,
+              "profit_factor": 0.956,
+              "mean_trade_return_pct": 0.026
+            },
+            "validation_2021_2023": {
+              "trades": 371,
+              "profit_factor": 1.076,
+              "mean_trade_return_pct": 0.318
+            },
+            "out_of_sample_2024_plus": {
+              "trades": 324,
+              "profit_factor": 1.37,
+              "mean_trade_return_pct": 1.95
+            }
+          },
+          "by_exit_year": {
+            "1992": {
+              "trades": 26,
+              "profit_factor": 0.626,
+              "mean_trade_return_pct": -1.669
+            },
+            "1993": {
+              "trades": 5,
+              "profit_factor": 1.164,
+              "mean_trade_return_pct": 0.722
+            },
+            "1994": {
+              "trades": 20,
+              "profit_factor": 2.441,
+              "mean_trade_return_pct": 3.543
+            },
+            "1995": {
+              "trades": 7,
+              "profit_factor": 4.113,
+              "mean_trade_return_pct": 2.748
+            },
+            "1996": {
+              "trades": 16,
+              "profit_factor": 0.201,
+              "mean_trade_return_pct": -4.113
+            },
+            "1997": {
+              "trades": 28,
+              "profit_factor": 1.943,
+              "mean_trade_return_pct": 2.257
+            },
+            "1998": {
+              "trades": 14,
+              "profit_factor": 2.545,
+              "mean_trade_return_pct": 2.995
+            },
+            "1999": {
+              "trades": 19,
+              "profit_factor": 0.244,
+              "mean_trade_return_pct": -2.282
+            },
+            "2000": {
+              "trades": 14,
+              "profit_factor": 1.097,
+              "mean_trade_return_pct": 0.526
+            },
+            "2001": {
+              "trades": 33,
+              "profit_factor": 0.243,
+              "mean_trade_return_pct": -3.192
+            },
+            "2002": {
+              "trades": 23,
+              "profit_factor": 1.52,
+              "mean_trade_return_pct": 2.031
+            },
+            "2003": {
+              "trades": 23,
+              "profit_factor": 0.773,
+              "mean_trade_return_pct": -0.59
+            },
+            "2004": {
+              "trades": 36,
+              "profit_factor": 0.64,
+              "mean_trade_return_pct": -1.133
+            },
+            "2005": {
+              "trades": 78,
+              "profit_factor": 1.222,
+              "mean_trade_return_pct": 0.628
+            },
+            "2006": {
+              "trades": 131,
+              "profit_factor": 1.419,
+              "mean_trade_return_pct": 1.062
+            },
+            "2007": {
+              "trades": 52,
+              "profit_factor": 2.077,
+              "mean_trade_return_pct": 3.459
+            },
+            "2008": {
+              "trades": 107,
+              "profit_factor": 0.852,
+              "mean_trade_return_pct": 0.69
+            },
+            "2009": {
+              "trades": 34,
+              "profit_factor": 2.731,
+              "mean_trade_return_pct": 3.555
+            },
+            "2010": {
+              "trades": 28,
+              "profit_factor": 0.437,
+              "mean_trade_return_pct": -2.337
+            },
+            "2011": {
+              "trades": 45,
+              "profit_factor": 0.695,
+              "mean_trade_return_pct": -1.156
+            },
+            "2012": {
+              "trades": 52,
+              "profit_factor": 1.343,
+              "mean_trade_return_pct": 0.9
+            },
+            "2013": {
+              "trades": 55,
+              "profit_factor": 1.273,
+              "mean_trade_return_pct": 0.868
+            },
+            "2014": {
+              "trades": 55,
+              "profit_factor": 0.724,
+              "mean_trade_return_pct": -0.856
+            },
+            "2015": {
+              "trades": 112,
+              "profit_factor": 0.744,
+              "mean_trade_return_pct": -1.494
+            },
+            "2016": {
+              "trades": 70,
+              "profit_factor": 1.675,
+              "mean_trade_return_pct": 2.655
+            },
+            "2017": {
+              "trades": 60,
+              "profit_factor": 0.469,
+              "mean_trade_return_pct": -1.567
+            },
+            "2018": {
+              "trades": 124,
+              "profit_factor": 0.607,
+              "mean_trade_return_pct": -1.735
+            },
+            "2019": {
+              "trades": 85,
+              "profit_factor": 0.945,
+              "mean_trade_return_pct": -0.099
+            },
+            "2020": {
+              "trades": 81,
+              "profit_factor": 0.667,
+              "mean_trade_return_pct": -1.199
+            },
+            "2021": {
+              "trades": 121,
+              "profit_factor": 1.717,
+              "mean_trade_return_pct": 1.759
+            },
+            "2022": {
+              "trades": 139,
+              "profit_factor": 0.811,
+              "mean_trade_return_pct": -0.454
+            },
+            "2023": {
+              "trades": 116,
+              "profit_factor": 1.903,
+              "mean_trade_return_pct": 2.283
+            },
+            "2024": {
+              "trades": 136,
+              "profit_factor": 1.211,
+              "mean_trade_return_pct": 1.366
+            },
+            "2025": {
+              "trades": 88,
+              "profit_factor": 1.855,
+              "mean_trade_return_pct": 2.022
+            },
+            "2026": {
+              "trades": 107,
+              "profit_factor": 1.325,
+              "mean_trade_return_pct": 3.059
+            }
+          }
+        },
+        "10": {
+          "trades": 3214,
+          "total_return_pct": 189.211,
+          "profit_factor": 1.126,
+          "realized_equity_max_drawdown_pct": -72.615,
+          "periods": {
+            "train_1990_2020": {
+              "trades": 2039,
+              "profit_factor": 0.97,
+              "mean_trade_return_pct": 0.174
+            },
+            "validation_2021_2023": {
+              "trades": 553,
+              "profit_factor": 1.221,
+              "mean_trade_return_pct": 0.685
+            },
+            "out_of_sample_2024_plus": {
+              "trades": 600,
+              "profit_factor": 1.371,
+              "mean_trade_return_pct": 1.82
+            }
+          },
+          "by_exit_year": {
+            "1992": {
+              "trades": 40,
+              "profit_factor": 0.451,
+              "mean_trade_return_pct": -2.949
+            },
+            "1993": {
+              "trades": 5,
+              "profit_factor": 1.172,
+              "mean_trade_return_pct": 0.722
+            },
+            "1994": {
+              "trades": 30,
+              "profit_factor": 2.844,
+              "mean_trade_return_pct": 3.07
+            },
+            "1995": {
+              "trades": 9,
+              "profit_factor": 3.073,
+              "mean_trade_return_pct": 1.939
+            },
+            "1996": {
+              "trades": 25,
+              "profit_factor": 0.286,
+              "mean_trade_return_pct": -4.049
+            },
+            "1997": {
+              "trades": 29,
+              "profit_factor": 2.058,
+              "mean_trade_return_pct": 2.445
+            },
+            "1998": {
+              "trades": 19,
+              "profit_factor": 3.502,
+              "mean_trade_return_pct": 3.564
+            },
+            "1999": {
+              "trades": 24,
+              "profit_factor": 0.297,
+              "mean_trade_return_pct": -1.85
+            },
+            "2000": {
+              "trades": 15,
+              "profit_factor": 1.215,
+              "mean_trade_return_pct": 0.821
+            },
+            "2001": {
+              "trades": 35,
+              "profit_factor": 0.237,
+              "mean_trade_return_pct": -3.227
+            },
+            "2002": {
+              "trades": 28,
+              "profit_factor": 2.209,
+              "mean_trade_return_pct": 3.742
+            },
+            "2003": {
+              "trades": 23,
+              "profit_factor": 0.779,
+              "mean_trade_return_pct": -0.59
+            },
+            "2004": {
+              "trades": 40,
+              "profit_factor": 0.553,
+              "mean_trade_return_pct": -1.63
+            },
+            "2005": {
+              "trades": 127,
+              "profit_factor": 0.929,
+              "mean_trade_return_pct": -0.116
+            },
+            "2006": {
+              "trades": 197,
+              "profit_factor": 1.435,
+              "mean_trade_return_pct": 1.068
+            },
+            "2007": {
+              "trades": 69,
+              "profit_factor": 1.94,
+              "mean_trade_return_pct": 2.929
+            },
+            "2008": {
+              "trades": 154,
+              "profit_factor": 0.959,
+              "mean_trade_return_pct": 1.004
+            },
+            "2009": {
+              "trades": 50,
+              "profit_factor": 5.588,
+              "mean_trade_return_pct": 13.716
+            },
+            "2010": {
+              "trades": 41,
+              "profit_factor": 0.53,
+              "mean_trade_return_pct": -1.755
+            },
+            "2011": {
+              "trades": 52,
+              "profit_factor": 0.705,
+              "mean_trade_return_pct": -1.155
+            },
+            "2012": {
+              "trades": 64,
+              "profit_factor": 1.056,
+              "mean_trade_return_pct": 0.307
+            },
+            "2013": {
+              "trades": 60,
+              "profit_factor": 1.303,
+              "mean_trade_return_pct": 0.876
+            },
+            "2014": {
+              "trades": 66,
+              "profit_factor": 0.584,
+              "mean_trade_return_pct": -1.422
+            },
+            "2015": {
+              "trades": 190,
+              "profit_factor": 0.606,
+              "mean_trade_return_pct": -2.256
+            },
+            "2016": {
+              "trades": 95,
+              "profit_factor": 1.871,
+              "mean_trade_return_pct": 2.977
+            },
+            "2017": {
+              "trades": 77,
+              "profit_factor": 0.584,
+              "mean_trade_return_pct": -1.175
+            },
+            "2018": {
+              "trades": 207,
+              "profit_factor": 0.77,
+              "mean_trade_return_pct": -0.854
+            },
+            "2019": {
+              "trades": 130,
+              "profit_factor": 1.003,
+              "mean_trade_return_pct": 0.09
+            },
+            "2020": {
+              "trades": 138,
+              "profit_factor": 0.595,
+              "mean_trade_return_pct": -1.746
+            },
+            "2021": {
+              "trades": 181,
+              "profit_factor": 1.218,
+              "mean_trade_return_pct": 0.288
+            },
+            "2022": {
+              "trades": 217,
+              "profit_factor": 1.103,
+              "mean_trade_return_pct": 0.55
+            },
+            "2023": {
+              "trades": 165,
+              "profit_factor": 1.988,
+              "mean_trade_return_pct": 2.482
+            },
+            "2024": {
+              "trades": 245,
+              "profit_factor": 1.076,
+              "mean_trade_return_pct": 0.695
+            },
+            "2025": {
+              "trades": 167,
+              "profit_factor": 1.865,
+              "mean_trade_return_pct": 2.04
+            },
+            "2026": {
+              "trades": 200,
+              "profit_factor": 1.435,
+              "mean_trade_return_pct": 3.253
+            }
+          }
+        }
+      },
+      "10": {
+        "1": {
+          "trades": 370,
+          "total_return_pct": -80.508,
+          "profit_factor": 0.981,
+          "realized_equity_max_drawdown_pct": -99.789,
+          "periods": {
+            "train_1990_2020": {
+              "trades": 268,
+              "profit_factor": 0.979,
+              "mean_trade_return_pct": 0.838
+            },
+            "validation_2021_2023": {
+              "trades": 40,
+              "profit_factor": 0.794,
+              "mean_trade_return_pct": -0.196
+            },
+            "out_of_sample_2024_plus": {
+              "trades": 60,
+              "profit_factor": 1.366,
+              "mean_trade_return_pct": 2.655
+            }
+          },
+          "by_exit_year": {
+            "1992": {
+              "trades": 7,
+              "profit_factor": 2.241,
+              "mean_trade_return_pct": 5.298
+            },
+            "1993": {
+              "trades": 1,
+              "profit_factor": "inf",
+              "mean_trade_return_pct": 27.798
+            },
+            "1994": {
+              "trades": 9,
+              "profit_factor": 2.171,
+              "mean_trade_return_pct": 6.259
+            },
+            "1995": {
+              "trades": 2,
+              "profit_factor": 1.553,
+              "mean_trade_return_pct": 0.824
+            },
+            "1996": {
+              "trades": 5,
+              "profit_factor": 0.1,
+              "mean_trade_return_pct": -7.013
+            },
+            "1997": {
+              "trades": 9,
+              "profit_factor": 7.447,
+              "mean_trade_return_pct": 7.415
+            },
+            "1998": {
+              "trades": 7,
+              "profit_factor": 2.047,
+              "mean_trade_return_pct": 3.632
+            },
+            "1999": {
+              "trades": 9,
+              "profit_factor": 83.458,
+              "mean_trade_return_pct": 3.719
+            },
+            "2000": {
+              "trades": 6,
+              "profit_factor": 1.662,
+              "mean_trade_return_pct": 4.62
+            },
+            "2001": {
+              "trades": 9,
+              "profit_factor": 0.743,
+              "mean_trade_return_pct": -0.694
+            },
+            "2002": {
+              "trades": 7,
+              "profit_factor": 0.578,
+              "mean_trade_return_pct": -1.502
+            },
+            "2003": {
+              "trades": 6,
+              "profit_factor": 0.188,
+              "mean_trade_return_pct": -2.556
+            },
+            "2008": {
+              "trades": 18,
+              "profit_factor": 0.872,
+              "mean_trade_return_pct": 5.917
+            },
+            "2009": {
+              "trades": 11,
+              "profit_factor": 4.142,
+              "mean_trade_return_pct": 11.418
+            },
+            "2010": {
+              "trades": 7,
+              "profit_factor": 1.148,
+              "mean_trade_return_pct": 1.732
+            },
+            "2011": {
+              "trades": 13,
+              "profit_factor": 0.16,
+              "mean_trade_return_pct": -5.886
+            },
+            "2012": {
+              "trades": 14,
+              "profit_factor": 0.478,
+              "mean_trade_return_pct": -2.324
+            },
+            "2013": {
+              "trades": 16,
+              "profit_factor": 0.452,
+              "mean_trade_return_pct": -2.238
+            },
+            "2014": {
+              "trades": 12,
+              "profit_factor": 1.011,
+              "mean_trade_return_pct": 1.012
+            },
+            "2015": {
+              "trades": 1,
+              "profit_factor": "inf",
+              "mean_trade_return_pct": 139.173
+            },
+            "2016": {
+              "trades": 18,
+              "profit_factor": 0.67,
+              "mean_trade_return_pct": -0.856
+            },
+            "2017": {
+              "trades": 19,
+              "profit_factor": 0.406,
+              "mean_trade_return_pct": -2.743
+            },
+            "2018": {
+              "trades": 23,
+              "profit_factor": 0.238,
+              "mean_trade_return_pct": -4.786
+            },
+            "2019": {
+              "trades": 19,
+              "profit_factor": 0.881,
+              "mean_trade_return_pct": 1.037
+            },
+            "2020": {
+              "trades": 20,
+              "profit_factor": 0.274,
+              "mean_trade_return_pct": -3.856
+            },
+            "2021": {
+              "trades": 22,
+              "profit_factor": 0.756,
+              "mean_trade_return_pct": -0.768
+            },
+            "2022": {
+              "trades": 7,
+              "profit_factor": 0.455,
+              "mean_trade_return_pct": -2.304
+            },
+            "2023": {
+              "trades": 12,
+              "profit_factor": 2.684,
+              "mean_trade_return_pct": 4.178
+            },
+            "2024": {
+              "trades": 22,
+              "profit_factor": 0.39,
+              "mean_trade_return_pct": -3.959
+            },
+            "2025": {
+              "trades": 21,
+              "profit_factor": 7.375,
+              "mean_trade_return_pct": 8.19
+            },
+            "2026": {
+              "trades": 18,
+              "profit_factor": 1.372,
+              "mean_trade_return_pct": 3.699
+            }
+          }
+        },
+        "3": {
+          "trades": 1007,
+          "total_return_pct": 275.123,
+          "profit_factor": 1.103,
+          "realized_equity_max_drawdown_pct": -93.971,
+          "periods": {
+            "train_1990_2020": {
+              "trades": 714,
+              "profit_factor": 0.953,
+              "mean_trade_return_pct": 0.008
+            },
+            "validation_2021_2023": {
+              "trades": 155,
+              "profit_factor": 1.278,
+              "mean_trade_return_pct": 1.685
+            },
+            "out_of_sample_2024_plus": {
+              "trades": 132,
+              "profit_factor": 1.159,
+              "mean_trade_return_pct": 2.595
+            }
+          },
+          "by_exit_year": {
+            "1992": {
+              "trades": 15,
+              "profit_factor": 1.807,
+              "mean_trade_return_pct": 6.453
+            },
+            "1993": {
+              "trades": 2,
+              "profit_factor": 4.814,
+              "mean_trade_return_pct": 11.012
+            },
+            "1994": {
+              "trades": 17,
+              "profit_factor": 1.638,
+              "mean_trade_return_pct": 3.373
+            },
+            "1995": {
+              "trades": 5,
+              "profit_factor": 1.249,
+              "mean_trade_return_pct": 0.441
+            },
+            "1996": {
+              "trades": 9,
+              "profit_factor": 0.107,
+              "mean_trade_return_pct": -6.689
+            },
+            "1997": {
+              "trades": 19,
+              "profit_factor": 4.644,
+              "mean_trade_return_pct": 4.035
+            },
+            "1998": {
+              "trades": 9,
+              "profit_factor": 2.331,
+              "mean_trade_return_pct": 3.606
+            },
+            "1999": {
+              "trades": 16,
+              "profit_factor": 4.853,
+              "mean_trade_return_pct": 2.607
+            },
+            "2000": {
+              "trades": 9,
+              "profit_factor": 2.04,
+              "mean_trade_return_pct": 3.413
+            },
+            "2001": {
+              "trades": 22,
+              "profit_factor": 0.919,
+              "mean_trade_return_pct": -0.172
+            },
+            "2002": {
+              "trades": 15,
+              "profit_factor": 0.649,
+              "mean_trade_return_pct": -1.781
+            },
+            "2003": {
+              "trades": 16,
+              "profit_factor": 0.739,
+              "mean_trade_return_pct": -1.019
+            },
+            "2004": {
+              "trades": 19,
+              "profit_factor": 0.454,
+              "mean_trade_return_pct": -4.664
+            },
+            "2005": {
+              "trades": 36,
+              "profit_factor": 0.681,
+              "mean_trade_return_pct": -1.128
+            },
+            "2006": {
+              "trades": 38,
+              "profit_factor": 2.441,
+              "mean_trade_return_pct": 2.954
+            },
+            "2007": {
+              "trades": 28,
+              "profit_factor": 1.287,
+              "mean_trade_return_pct": 2.736
+            },
+            "2008": {
+              "trades": 48,
+              "profit_factor": 0.729,
+              "mean_trade_return_pct": -0.898
+            },
+            "2009": {
+              "trades": 20,
+              "profit_factor": 2.201,
+              "mean_trade_return_pct": 5.277
+            },
+            "2010": {
+              "trades": 20,
+              "profit_factor": 0.655,
+              "mean_trade_return_pct": -1.258
+            },
+            "2011": {
+              "trades": 31,
+              "profit_factor": 0.645,
+              "mean_trade_return_pct": -1.552
+            },
+            "2012": {
+              "trades": 32,
+              "profit_factor": 1.065,
+              "mean_trade_return_pct": 0.69
+            },
+            "2013": {
+              "trades": 30,
+              "profit_factor": 0.837,
+              "mean_trade_return_pct": -0.522
+            },
+            "2014": {
+              "trades": 30,
+              "profit_factor": 1.166,
+              "mean_trade_return_pct": 1.398
+            },
+            "2015": {
+              "trades": 39,
+              "profit_factor": 1.16,
+              "mean_trade_return_pct": 1.584
+            },
+            "2016": {
+              "trades": 35,
+              "profit_factor": 0.841,
+              "mean_trade_return_pct": -0.199
+            },
+            "2017": {
+              "trades": 32,
+              "profit_factor": 0.336,
+              "mean_trade_return_pct": -3.589
+            },
+            "2018": {
+              "trades": 45,
+              "profit_factor": 0.202,
+              "mean_trade_return_pct": -6.359
+            },
+            "2019": {
+              "trades": 39,
+              "profit_factor": 1.13,
+              "mean_trade_return_pct": 0.874
+            },
+            "2020": {
+              "trades": 38,
+              "profit_factor": 0.762,
+              "mean_trade_return_pct": -0.844
+            },
+            "2021": {
+              "trades": 54,
+              "profit_factor": 2.184,
+              "mean_trade_return_pct": 8.256
+            },
+            "2022": {
+              "trades": 51,
+              "profit_factor": 0.803,
+              "mean_trade_return_pct": -0.911
+            },
+            "2023": {
+              "trades": 53,
+              "profit_factor": 3.307,
+              "mean_trade_return_pct": 4.91
+            },
+            "2024": {
+              "trades": 64,
+              "profit_factor": 0.671,
+              "mean_trade_return_pct": -0.962
+            },
+            "2025": {
+              "trades": 33,
+              "profit_factor": 4.048,
+              "mean_trade_return_pct": 6.287
+            },
+            "2026": {
+              "trades": 38,
+              "profit_factor": 1.127,
+              "mean_trade_return_pct": 4.921
+            }
+          }
+        },
+        "5": {
+          "trades": 1592,
+          "total_return_pct": 627.105,
+          "profit_factor": 1.202,
+          "realized_equity_max_drawdown_pct": -83.608,
+          "periods": {
+            "train_1990_2020": {
+              "trades": 1114,
+              "profit_factor": 0.968,
+              "mean_trade_return_pct": 0.128
+            },
+            "validation_2021_2023": {
+              "trades": 255,
+              "profit_factor": 1.6,
+              "mean_trade_return_pct": 2.27
+            },
+            "out_of_sample_2024_plus": {
+              "trades": 213,
+              "profit_factor": 1.275,
+              "mean_trade_return_pct": 2.816
+            }
+          },
+          "by_exit_year": {
+            "1992": {
+              "trades": 23,
+              "profit_factor": 1.913,
+              "mean_trade_return_pct": 5.892
+            },
+            "1993": {
+              "trades": 2,
+              "profit_factor": 4.814,
+              "mean_trade_return_pct": 11.012
+            },
+            "1994": {
+              "trades": 23,
+              "profit_factor": 1.935,
+              "mean_trade_return_pct": 4.322
+            },
+            "1995": {
+              "trades": 7,
+              "profit_factor": 1.042,
+              "mean_trade_return_pct": 0.096
+            },
+            "1996": {
+              "trades": 11,
+              "profit_factor": 0.092,
+              "mean_trade_return_pct": -6.74
+            },
+            "1997": {
+              "trades": 26,
+              "profit_factor": 2.337,
+              "mean_trade_return_pct": 3.16
+            },
+            "1998": {
+              "trades": 11,
+              "profit_factor": 2.252,
+              "mean_trade_return_pct": 3.232
+            },
+            "1999": {
+              "trades": 20,
+              "profit_factor": 3.189,
+              "mean_trade_return_pct": 1.959
+            },
+            "2000": {
+              "trades": 11,
+              "profit_factor": 1.873,
+              "mean_trade_return_pct": 2.522
+            },
+            "2001": {
+              "trades": 31,
+              "profit_factor": 0.671,
+              "mean_trade_return_pct": -1.093
+            },
+            "2002": {
+              "trades": 19,
+              "profit_factor": 0.78,
+              "mean_trade_return_pct": -0.917
+            },
+            "2003": {
+              "trades": 20,
+              "profit_factor": 0.822,
+              "mean_trade_return_pct": -0.608
+            },
+            "2004": {
+              "trades": 30,
+              "profit_factor": 0.434,
+              "mean_trade_return_pct": -3.945
+            },
+            "2005": {
+              "trades": 60,
+              "profit_factor": 1.13,
+              "mean_trade_return_pct": 0.534
+            },
+            "2006": {
+              "trades": 74,
+              "profit_factor": 1.747,
+              "mean_trade_return_pct": 2.253
+            },
+            "2007": {
+              "trades": 45,
+              "profit_factor": 1.248,
+              "mean_trade_return_pct": 2.366
+            },
+            "2008": {
+              "trades": 74,
+              "profit_factor": 0.621,
+              "mean_trade_return_pct": -1.981
+            },
+            "2009": {
+              "trades": 26,
+              "profit_factor": 2.693,
+              "mean_trade_return_pct": 5.793
+            },
+            "2010": {
+              "trades": 27,
+              "profit_factor": 0.898,
+              "mean_trade_return_pct": -0.097
+            },
+            "2011": {
+              "trades": 39,
+              "profit_factor": 0.723,
+              "mean_trade_return_pct": -1.26
+            },
+            "2012": {
+              "trades": 43,
+              "profit_factor": 1.304,
+              "mean_trade_return_pct": 1.557
+            },
+            "2013": {
+              "trades": 48,
+              "profit_factor": 0.82,
+              "mean_trade_return_pct": -0.658
+            },
+            "2014": {
+              "trades": 43,
+              "profit_factor": 1.072,
+              "mean_trade_return_pct": 0.653
+            },
+            "2015": {
+              "trades": 72,
+              "profit_factor": 0.935,
+              "mean_trade_return_pct": -0.297
+            },
+            "2016": {
+              "trades": 50,
+              "profit_factor": 1.482,
+              "mean_trade_return_pct": 3.014
+            },
+            "2017": {
+              "trades": 49,
+              "profit_factor": 0.506,
+              "mean_trade_return_pct": -2.366
+            },
+            "2018": {
+              "trades": 86,
+              "profit_factor": 0.511,
+              "mean_trade_return_pct": -2.613
+            },
+            "2019": {
+              "trades": 74,
+              "profit_factor": 1.05,
+              "mean_trade_return_pct": 0.427
+            },
+            "2020": {
+              "trades": 70,
+              "profit_factor": 0.573,
+              "mean_trade_return_pct": -2.644
+            },
+            "2021": {
+              "trades": 94,
+              "profit_factor": 1.973,
+              "mean_trade_return_pct": 4.637
+            },
+            "2022": {
+              "trades": 91,
+              "profit_factor": 1.219,
+              "mean_trade_return_pct": 1.688
+            },
+            "2023": {
+              "trades": 75,
+              "profit_factor": 3.206,
+              "mean_trade_return_pct": 4.819
+            },
+            "2024": {
+              "trades": 97,
+              "profit_factor": 0.978,
+              "mean_trade_return_pct": 0.882
+            },
+            "2025": {
+              "trades": 56,
+              "profit_factor": 2.29,
+              "mean_trade_return_pct": 3.911
+            },
+            "2026": {
+              "trades": 65,
+              "profit_factor": 1.233,
+              "mean_trade_return_pct": 4.999
+            }
+          }
+        },
+        "10": {
+          "trades": 2625,
+          "total_return_pct": 367.007,
+          "profit_factor": 1.148,
+          "realized_equity_max_drawdown_pct": -63.86,
+          "periods": {
+            "train_1990_2020": {
+              "trades": 1693,
+              "profit_factor": 1.005,
+              "mean_trade_return_pct": 0.418
+            },
+            "validation_2021_2023": {
+              "trades": 455,
+              "profit_factor": 1.318,
+              "mean_trade_return_pct": 1.446
+            },
+            "out_of_sample_2024_plus": {
+              "trades": 458,
+              "profit_factor": 1.275,
+              "mean_trade_return_pct": 2.054
+            }
+          },
+          "by_exit_year": {
+            "1992": {
+              "trades": 40,
+              "profit_factor": 1.344,
+              "mean_trade_return_pct": 3.763
+            },
+            "1993": {
+              "trades": 2,
+              "profit_factor": 4.814,
+              "mean_trade_return_pct": 11.012
+            },
+            "1994": {
+              "trades": 33,
+              "profit_factor": 2.532,
+              "mean_trade_return_pct": 4.887
+            },
+            "1995": {
+              "trades": 9,
+              "profit_factor": 0.818,
+              "mean_trade_return_pct": -0.372
+            },
+            "1996": {
+              "trades": 15,
+              "profit_factor": 0.125,
+              "mean_trade_return_pct": -6.675
+            },
+            "1997": {
+              "trades": 34,
+              "profit_factor": 1.837,
+              "mean_trade_return_pct": 2.365
+            },
+            "1998": {
+              "trades": 16,
+              "profit_factor": 2.135,
+              "mean_trade_return_pct": 2.597
+            },
+            "1999": {
+              "trades": 25,
+              "profit_factor": 3.869,
+              "mean_trade_return_pct": 1.998
+            },
+            "2000": {
+              "trades": 15,
+              "profit_factor": 0.992,
+              "mean_trade_return_pct": 0.081
+            },
+            "2001": {
+              "trades": 35,
+              "profit_factor": 0.559,
+              "mean_trade_return_pct": -1.612
+            },
+            "2002": {
+              "trades": 24,
+              "profit_factor": 1.768,
+              "mean_trade_return_pct": 3.957
+            },
+            "2003": {
+              "trades": 21,
+              "profit_factor": 0.824,
+              "mean_trade_return_pct": -0.593
+            },
+            "2004": {
+              "trades": 40,
+              "profit_factor": 0.477,
+              "mean_trade_return_pct": -3.42
+            },
+            "2005": {
+              "trades": 98,
+              "profit_factor": 1.072,
+              "mean_trade_return_pct": 0.275
+            },
+            "2006": {
+              "trades": 135,
+              "profit_factor": 1.51,
+              "mean_trade_return_pct": 1.699
+            },
+            "2007": {
+              "trades": 68,
+              "profit_factor": 1.44,
+              "mean_trade_return_pct": 3.32
+            },
+            "2008": {
+              "trades": 116,
+              "profit_factor": 0.54,
+              "mean_trade_return_pct": -3.098
+            },
+            "2009": {
+              "trades": 39,
+              "profit_factor": 7.684,
+              "mean_trade_return_pct": 22.421
+            },
+            "2010": {
+              "trades": 40,
+              "profit_factor": 0.828,
+              "mean_trade_return_pct": -0.474
+            },
+            "2011": {
+              "trades": 44,
+              "profit_factor": 0.942,
+              "mean_trade_return_pct": -0.175
+            },
+            "2012": {
+              "trades": 62,
+              "profit_factor": 0.864,
+              "mean_trade_return_pct": -0.384
+            },
+            "2013": {
+              "trades": 57,
+              "profit_factor": 1.289,
+              "mean_trade_return_pct": 1.34
+            },
+            "2014": {
+              "trades": 59,
+              "profit_factor": 0.927,
+              "mean_trade_return_pct": -0.012
+            },
+            "2015": {
+              "trades": 134,
+              "profit_factor": 0.692,
+              "mean_trade_return_pct": -2.687
+            },
+            "2016": {
+              "trades": 72,
+              "profit_factor": 1.588,
+              "mean_trade_return_pct": 2.727
+            },
+            "2017": {
+              "trades": 69,
+              "profit_factor": 0.649,
+              "mean_trade_return_pct": -1.475
+            },
+            "2018": {
+              "trades": 149,
+              "profit_factor": 0.768,
+              "mean_trade_return_pct": -1.073
+            },
+            "2019": {
+              "trades": 121,
+              "profit_factor": 1.047,
+              "mean_trade_return_pct": 0.353
+            },
+            "2020": {
+              "trades": 121,
+              "profit_factor": 0.692,
+              "mean_trade_return_pct": -1.86
+            },
+            "2021": {
+              "trades": 159,
+              "profit_factor": 1.452,
+              "mean_trade_return_pct": 2.278
+            },
+            "2022": {
+              "trades": 168,
+              "profit_factor": 1.031,
+              "mean_trade_return_pct": 0.487
+            },
+            "2023": {
+              "trades": 137,
+              "profit_factor": 2.241,
+              "mean_trade_return_pct": 3.512
+            },
+            "2024": {
+              "trades": 189,
+              "profit_factor": 0.924,
+              "mean_trade_return_pct": 0.309
+            },
+            "2025": {
+              "trades": 131,
+              "profit_factor": 2.102,
+              "mean_trade_return_pct": 3.582
+            },
+            "2026": {
+              "trades": 148,
+              "profit_factor": 1.263,
+              "mean_trade_return_pct": 2.879
+            }
+          }
+        }
+      },
+      "20": {
+        "1": {
+          "trades": 231,
+          "total_return_pct": -96.692,
+          "profit_factor": 0.905,
+          "realized_equity_max_drawdown_pct": -99.301,
+          "periods": {
+            "train_1990_2020": {
+              "trades": 163,
+              "profit_factor": 0.911,
+              "mean_trade_return_pct": 1.024
+            },
+            "validation_2021_2023": {
+              "trades": 33,
+              "profit_factor": 0.77,
+              "mean_trade_return_pct": -0.45
+            },
+            "out_of_sample_2024_plus": {
+              "trades": 33,
+              "profit_factor": 0.978,
+              "mean_trade_return_pct": 2.217
+            }
+          },
+          "by_exit_year": {
+            "1992": {
+              "trades": 6,
+              "profit_factor": 0.249,
+              "mean_trade_return_pct": -9.191
+            },
+            "1993": {
+              "trades": 1,
+              "profit_factor": "inf",
+              "mean_trade_return_pct": 26.076
+            },
+            "1994": {
+              "trades": 6,
+              "profit_factor": 1.209,
+              "mean_trade_return_pct": 7.215
+            },
+            "1995": {
+              "trades": 2,
+              "profit_factor": 0.093,
+              "mean_trade_return_pct": -4.702
+            },
+            "1996": {
+              "trades": 5,
+              "profit_factor": 0.198,
+              "mean_trade_return_pct": -5.06
+            },
+            "1997": {
+              "trades": 6,
+              "profit_factor": 1.773,
+              "mean_trade_return_pct": 3.561
+            },
+            "1998": {
+              "trades": 5,
+              "profit_factor": 3.901,
+              "mean_trade_return_pct": 5.261
+            },
+            "1999": {
+              "trades": 5,
+              "profit_factor": 8.11,
+              "mean_trade_return_pct": 12.596
+            },
+            "2000": {
+              "trades": 5,
+              "profit_factor": 1.208,
+              "mean_trade_return_pct": 3.428
+            },
+            "2001": {
+              "trades": 7,
+              "profit_factor": 0.338,
+              "mean_trade_return_pct": -5.856
+            },
+            "2002": {
+              "trades": 4,
+              "profit_factor": 1.146,
+              "mean_trade_return_pct": 7.579
+            },
+            "2003": {
+              "trades": 4,
+              "profit_factor": 0.0,
+              "mean_trade_return_pct": -9.54
+            },
+            "2008": {
+              "trades": 11,
+              "profit_factor": 1.012,
+              "mean_trade_return_pct": 11.994
+            },
+            "2009": {
+              "trades": 8,
+              "profit_factor": 2.159,
+              "mean_trade_return_pct": 7.115
+            },
+            "2010": {
+              "trades": 5,
+              "profit_factor": 3.457,
+              "mean_trade_return_pct": 8.653
+            },
+            "2011": {
+              "trades": 7,
+              "profit_factor": 0.143,
+              "mean_trade_return_pct": -7.655
+            },
+            "2012": {
+              "trades": 10,
+              "profit_factor": 2.171,
+              "mean_trade_return_pct": 5.15
+            },
+            "2013": {
+              "trades": 9,
+              "profit_factor": 1.209,
+              "mean_trade_return_pct": 1.458
+            },
+            "2014": {
+              "trades": 8,
+              "profit_factor": 0.846,
+              "mean_trade_return_pct": -0.112
+            },
+            "2015": {
+              "trades": 2,
+              "profit_factor": 0.084,
+              "mean_trade_return_pct": -1.256
+            },
+            "2016": {
+              "trades": 3,
+              "profit_factor": 0.0,
+              "mean_trade_return_pct": -7.332
+            },
+            "2017": {
+              "trades": 11,
+              "profit_factor": 0.836,
+              "mean_trade_return_pct": 0.22
+            },
+            "2018": {
+              "trades": 12,
+              "profit_factor": 0.377,
+              "mean_trade_return_pct": -7.023
+            },
+            "2019": {
+              "trades": 10,
+              "profit_factor": 1.042,
+              "mean_trade_return_pct": 1.393
+            },
+            "2020": {
+              "trades": 11,
+              "profit_factor": 0.407,
+              "mean_trade_return_pct": -3.765
+            },
+            "2021": {
+              "trades": 12,
+              "profit_factor": 0.51,
+              "mean_trade_return_pct": -2.649
+            },
+            "2022": {
+              "trades": 11,
+              "profit_factor": 1.396,
+              "mean_trade_return_pct": 3.973
+            },
+            "2023": {
+              "trades": 11,
+              "profit_factor": 0.025,
+              "mean_trade_return_pct": -5.73
+            },
+            "2024": {
+              "trades": 12,
+              "profit_factor": 0.683,
+              "mean_trade_return_pct": 1.539
+            },
+            "2025": {
+              "trades": 11,
+              "profit_factor": 3.682,
+              "mean_trade_return_pct": 6.421
+            },
+            "2026": {
+              "trades": 11,
+              "profit_factor": 0.546,
+              "mean_trade_return_pct": -3.396
+            }
+          }
+        },
+        "3": {
+          "trades": 641,
+          "total_return_pct": 453.229,
+          "profit_factor": 1.133,
+          "realized_equity_max_drawdown_pct": -81.194,
+          "periods": {
+            "train_1990_2020": {
+              "trades": 469,
+              "profit_factor": 1.001,
+              "mean_trade_return_pct": 1.155
+            },
+            "validation_2021_2023": {
+              "trades": 81,
+              "profit_factor": 1.763,
+              "mean_trade_return_pct": 4.363
+            },
+            "out_of_sample_2024_plus": {
+              "trades": 85,
+              "profit_factor": 1.033,
+              "mean_trade_return_pct": 1.716
+            }
+          },
+          "by_exit_year": {
+            "1992": {
+              "trades": 11,
+              "profit_factor": 0.15,
+              "mean_trade_return_pct": -10.933
+            },
+            "1993": {
+              "trades": 3,
+              "profit_factor": 2.2,
+              "mean_trade_return_pct": 6.792
+            },
+            "1994": {
+              "trades": 14,
+              "profit_factor": 1.946,
+              "mean_trade_return_pct": 8.804
+            },
+            "1995": {
+              "trades": 5,
+              "profit_factor": 0.135,
+              "mean_trade_return_pct": -4.327
+            },
+            "1996": {
+              "trades": 9,
+              "profit_factor": 0.245,
+              "mean_trade_return_pct": -6.098
+            },
+            "1997": {
+              "trades": 14,
+              "profit_factor": 3.804,
+              "mean_trade_return_pct": 5.523
+            },
+            "1998": {
+              "trades": 8,
+              "profit_factor": 11.171,
+              "mean_trade_return_pct": 10.173
+            },
+            "1999": {
+              "trades": 13,
+              "profit_factor": 3.654,
+              "mean_trade_return_pct": 6.795
+            },
+            "2000": {
+              "trades": 9,
+              "profit_factor": 3.0,
+              "mean_trade_return_pct": 9.422
+            },
+            "2001": {
+              "trades": 17,
+              "profit_factor": 0.392,
+              "mean_trade_return_pct": -4.821
+            },
+            "2002": {
+              "trades": 9,
+              "profit_factor": 1.046,
+              "mean_trade_return_pct": 2.39
+            },
+            "2003": {
+              "trades": 12,
+              "profit_factor": 1.002,
+              "mean_trade_return_pct": 0.33
+            },
+            "2004": {
+              "trades": 11,
+              "profit_factor": 0.444,
+              "mean_trade_return_pct": -7.637
+            },
+            "2005": {
+              "trades": 19,
+              "profit_factor": 0.661,
+              "mean_trade_return_pct": -1.287
+            },
+            "2006": {
+              "trades": 21,
+              "profit_factor": 3.349,
+              "mean_trade_return_pct": 7.766
+            },
+            "2007": {
+              "trades": 19,
+              "profit_factor": 2.655,
+              "mean_trade_return_pct": 12.108
+            },
+            "2008": {
+              "trades": 32,
+              "profit_factor": 0.558,
+              "mean_trade_return_pct": -1.17
+            },
+            "2009": {
+              "trades": 17,
+              "profit_factor": 2.918,
+              "mean_trade_return_pct": 6.461
+            },
+            "2010": {
+              "trades": 14,
+              "profit_factor": 0.957,
+              "mean_trade_return_pct": 0.113
+            },
+            "2011": {
+              "trades": 17,
+              "profit_factor": 0.512,
+              "mean_trade_return_pct": -3.101
+            },
+            "2012": {
+              "trades": 26,
+              "profit_factor": 1.384,
+              "mean_trade_return_pct": 2.379
+            },
+            "2013": {
+              "trades": 23,
+              "profit_factor": 0.718,
+              "mean_trade_return_pct": -1.414
+            },
+            "2014": {
+              "trades": 24,
+              "profit_factor": 1.192,
+              "mean_trade_return_pct": 1.474
+            },
+            "2015": {
+              "trades": 14,
+              "profit_factor": 0.601,
+              "mean_trade_return_pct": -3.021
+            },
+            "2016": {
+              "trades": 20,
+              "profit_factor": 1.758,
+              "mean_trade_return_pct": 5.116
+            },
+            "2017": {
+              "trades": 22,
+              "profit_factor": 1.162,
+              "mean_trade_return_pct": 1.375
+            },
+            "2018": {
+              "trades": 23,
+              "profit_factor": 0.388,
+              "mean_trade_return_pct": -5.667
+            },
+            "2019": {
+              "trades": 21,
+              "profit_factor": 0.865,
+              "mean_trade_return_pct": -0.03
+            },
+            "2020": {
+              "trades": 22,
+              "profit_factor": 0.871,
+              "mean_trade_return_pct": -0.477
+            },
+            "2021": {
+              "trades": 29,
+              "profit_factor": 2.25,
+              "mean_trade_return_pct": 10.07
+            },
+            "2022": {
+              "trades": 27,
+              "profit_factor": 2.025,
+              "mean_trade_return_pct": 5.594
+            },
+            "2023": {
+              "trades": 28,
+              "profit_factor": 2.204,
+              "mean_trade_return_pct": 6.629
+            },
+            "2024": {
+              "trades": 26,
+              "profit_factor": 0.687,
+              "mean_trade_return_pct": -1.633
+            },
+            "2025": {
+              "trades": 31,
+              "profit_factor": 2.116,
+              "mean_trade_return_pct": 4.707
+            },
+            "2026": {
+              "trades": 31,
+              "profit_factor": 0.851,
+              "mean_trade_return_pct": 0.176
+            }
+          }
+        },
+        "5": {
+          "trades": 965,
+          "total_return_pct": 330.647,
+          "profit_factor": 1.078,
+          "realized_equity_max_drawdown_pct": -68.383,
+          "periods": {
+            "train_1990_2020": {
+              "trades": 689,
+              "profit_factor": 1.048,
+              "mean_trade_return_pct": 1.513
+            },
+            "validation_2021_2023": {
+              "trades": 129,
+              "profit_factor": 1.276,
+              "mean_trade_return_pct": 2.199
+            },
+            "out_of_sample_2024_plus": {
+              "trades": 137,
+              "profit_factor": 0.953,
+              "mean_trade_return_pct": 0.735
+            }
+          },
+          "by_exit_year": {
+            "1992": {
+              "trades": 15,
+              "profit_factor": 0.444,
+              "mean_trade_return_pct": -6.943
+            },
+            "1993": {
+              "trades": 5,
+              "profit_factor": 6.405,
+              "mean_trade_return_pct": 21.09
+            },
+            "1994": {
+              "trades": 21,
+              "profit_factor": 2.218,
+              "mean_trade_return_pct": 10.461
+            },
+            "1995": {
+              "trades": 7,
+              "profit_factor": 0.075,
+              "mean_trade_return_pct": -5.969
+            },
+            "1996": {
+              "trades": 11,
+              "profit_factor": 0.251,
+              "mean_trade_return_pct": -5.547
+            },
+            "1997": {
+              "trades": 21,
+              "profit_factor": 2.128,
+              "mean_trade_return_pct": 3.948
+            },
+            "1998": {
+              "trades": 10,
+              "profit_factor": 15.232,
+              "mean_trade_return_pct": 10.952
+            },
+            "1999": {
+              "trades": 19,
+              "profit_factor": 2.899,
+              "mean_trade_return_pct": 4.798
+            },
+            "2000": {
+              "trades": 11,
+              "profit_factor": 3.015,
+              "mean_trade_return_pct": 7.901
+            },
+            "2001": {
+              "trades": 25,
+              "profit_factor": 0.363,
+              "mean_trade_return_pct": -4.975
+            },
+            "2002": {
+              "trades": 13,
+              "profit_factor": 1.624,
+              "mean_trade_return_pct": 4.994
+            },
+            "2003": {
+              "trades": 17,
+              "profit_factor": 1.409,
+              "mean_trade_return_pct": 2.005
+            },
+            "2004": {
+              "trades": 21,
+              "profit_factor": 0.617,
+              "mean_trade_return_pct": -3.497
+            },
+            "2005": {
+              "trades": 30,
+              "profit_factor": 0.723,
+              "mean_trade_return_pct": -1.273
+            },
+            "2006": {
+              "trades": 30,
+              "profit_factor": 3.137,
+              "mean_trade_return_pct": 7.305
+            },
+            "2007": {
+              "trades": 31,
+              "profit_factor": 2.112,
+              "mean_trade_return_pct": 13.211
+            },
+            "2008": {
+              "trades": 49,
+              "profit_factor": 0.554,
+              "mean_trade_return_pct": -2.349
+            },
+            "2009": {
+              "trades": 21,
+              "profit_factor": 4.725,
+              "mean_trade_return_pct": 8.612
+            },
+            "2010": {
+              "trades": 19,
+              "profit_factor": 0.835,
+              "mean_trade_return_pct": -0.657
+            },
+            "2011": {
+              "trades": 26,
+              "profit_factor": 0.749,
+              "mean_trade_return_pct": -1.419
+            },
+            "2012": {
+              "trades": 36,
+              "profit_factor": 1.318,
+              "mean_trade_return_pct": 2.43
+            },
+            "2013": {
+              "trades": 30,
+              "profit_factor": 0.839,
+              "mean_trade_return_pct": -0.593
+            },
+            "2014": {
+              "trades": 33,
+              "profit_factor": 1.631,
+              "mean_trade_return_pct": 3.052
+            },
+            "2015": {
+              "trades": 34,
+              "profit_factor": 1.009,
+              "mean_trade_return_pct": 1.85
+            },
+            "2016": {
+              "trades": 29,
+              "profit_factor": 1.455,
+              "mean_trade_return_pct": 3.258
+            },
+            "2017": {
+              "trades": 37,
+              "profit_factor": 0.492,
+              "mean_trade_return_pct": -2.827
+            },
+            "2018": {
+              "trades": 26,
+              "profit_factor": 0.522,
+              "mean_trade_return_pct": -3.971
+            },
+            "2019": {
+              "trades": 29,
+              "profit_factor": 1.071,
+              "mean_trade_return_pct": 0.403
+            },
+            "2020": {
+              "trades": 33,
+              "profit_factor": 0.554,
+              "mean_trade_return_pct": -2.604
+            },
+            "2021": {
+              "trades": 40,
+              "profit_factor": 2.295,
+              "mean_trade_return_pct": 7.922
+            },
+            "2022": {
+              "trades": 45,
+              "profit_factor": 1.024,
+              "mean_trade_return_pct": 0.292
+            },
+            "2023": {
+              "trades": 49,
+              "profit_factor": 1.63,
+              "mean_trade_return_pct": 3.138
+            },
+            "2024": {
+              "trades": 49,
+              "profit_factor": 0.642,
+              "mean_trade_return_pct": -2.014
+            },
+            "2025": {
+              "trades": 45,
+              "profit_factor": 1.809,
+              "mean_trade_return_pct": 4.082
+            },
+            "2026": {
+              "trades": 48,
+              "profit_factor": 0.766,
+              "mean_trade_return_pct": -1.098
+            }
+          }
+        },
+        "10": {
+          "trades": 1763,
+          "total_return_pct": 377.214,
+          "profit_factor": 1.081,
+          "realized_equity_max_drawdown_pct": -64.483,
+          "periods": {
+            "train_1990_2020": {
+              "trades": 1216,
+              "profit_factor": 1.067,
+              "mean_trade_return_pct": 1.549
+            },
+            "validation_2021_2023": {
+              "trades": 249,
+              "profit_factor": 1.276,
+              "mean_trade_return_pct": 2.585
+            },
+            "out_of_sample_2024_plus": {
+              "trades": 278,
+              "profit_factor": 1.004,
+              "mean_trade_return_pct": 0.702
+            }
+          },
+          "by_exit_year": {
+            "1992": {
+              "trades": 22,
+              "profit_factor": 0.786,
+              "mean_trade_return_pct": -1.694
+            },
+            "1993": {
+              "trades": 10,
+              "profit_factor": 4.822,
+              "mean_trade_return_pct": 14.881
+            },
+            "1994": {
+              "trades": 31,
+              "profit_factor": 2.347,
+              "mean_trade_return_pct": 7.535
+            },
+            "1995": {
+              "trades": 9,
+              "profit_factor": 0.054,
+              "mean_trade_return_pct": -6.737
+            },
+            "1996": {
+              "trades": 15,
+              "profit_factor": 0.323,
+              "mean_trade_return_pct": -4.417
+            },
+            "1997": {
+              "trades": 34,
+              "profit_factor": 2.355,
+              "mean_trade_return_pct": 4.53
+            },
+            "1998": {
+              "trades": 15,
+              "profit_factor": 30.136,
+              "mean_trade_return_pct": 14.596
+            },
+            "1999": {
+              "trades": 24,
+              "profit_factor": 4.269,
+              "mean_trade_return_pct": 6.584
+            },
+            "2000": {
+              "trades": 16,
+              "profit_factor": 1.865,
+              "mean_trade_return_pct": 3.847
+            },
+            "2001": {
+              "trades": 35,
+              "profit_factor": 0.372,
+              "mean_trade_return_pct": -4.667
+            },
+            "2002": {
+              "trades": 18,
+              "profit_factor": 3.424,
+              "mean_trade_return_pct": 12.647
+            },
+            "2003": {
+              "trades": 22,
+              "profit_factor": 1.771,
+              "mean_trade_return_pct": 2.746
+            },
+            "2004": {
+              "trades": 34,
+              "profit_factor": 0.836,
+              "mean_trade_return_pct": -1.008
+            },
+            "2005": {
+              "trades": 65,
+              "profit_factor": 1.157,
+              "mean_trade_return_pct": 0.972
+            },
+            "2006": {
+              "trades": 75,
+              "profit_factor": 2.184,
+              "mean_trade_return_pct": 5.161
+            },
+            "2007": {
+              "trades": 48,
+              "profit_factor": 1.732,
+              "mean_trade_return_pct": 8.3
+            },
+            "2008": {
+              "trades": 79,
+              "profit_factor": 0.5,
+              "mean_trade_return_pct": -3.838
+            },
+            "2009": {
+              "trades": 29,
+              "profit_factor": 6.847,
+              "mean_trade_return_pct": 9.414
+            },
+            "2010": {
+              "trades": 27,
+              "profit_factor": 1.227,
+              "mean_trade_return_pct": 1.474
+            },
+            "2011": {
+              "trades": 37,
+              "profit_factor": 0.983,
+              "mean_trade_return_pct": 0.095
+            },
+            "2012": {
+              "trades": 49,
+              "profit_factor": 0.851,
+              "mean_trade_return_pct": -0.794
+            },
+            "2013": {
+              "trades": 54,
+              "profit_factor": 2.464,
+              "mean_trade_return_pct": 8.462
+            },
+            "2014": {
+              "trades": 47,
+              "profit_factor": 1.69,
+              "mean_trade_return_pct": 3.046
+            },
+            "2015": {
+              "trades": 78,
+              "profit_factor": 0.869,
+              "mean_trade_return_pct": 0.16
+            },
+            "2016": {
+              "trades": 57,
+              "profit_factor": 1.666,
+              "mean_trade_return_pct": 4.018
+            },
+            "2017": {
+              "trades": 59,
+              "profit_factor": 0.702,
+              "mean_trade_return_pct": -1.553
+            },
+            "2018": {
+              "trades": 78,
+              "profit_factor": 0.428,
+              "mean_trade_return_pct": -5.153
+            },
+            "2019": {
+              "trades": 75,
+              "profit_factor": 1.094,
+              "mean_trade_return_pct": 0.616
+            },
+            "2020": {
+              "trades": 74,
+              "profit_factor": 0.467,
+              "mean_trade_return_pct": -3.177
+            },
+            "2021": {
+              "trades": 81,
+              "profit_factor": 2.497,
+              "mean_trade_return_pct": 7.935
+            },
+            "2022": {
+              "trades": 87,
+              "profit_factor": 0.661,
+              "mean_trade_return_pct": -2.32
+            },
+            "2023": {
+              "trades": 91,
+              "profit_factor": 1.416,
+              "mean_trade_return_pct": 2.312
+            },
+            "2024": {
+              "trades": 97,
+              "profit_factor": 0.808,
+              "mean_trade_return_pct": -0.743
+            },
+            "2025": {
+              "trades": 94,
+              "profit_factor": 1.832,
+              "mean_trade_return_pct": 3.83
+            },
+            "2026": {
+              "trades": 97,
+              "profit_factor": 0.698,
+              "mean_trade_return_pct": -2.094
+            }
+          }
+        }
+      }
+    }
+  }
 }
