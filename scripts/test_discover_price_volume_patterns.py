@@ -30,6 +30,9 @@ class DiscoveryTests(unittest.TestCase):
         self.assertIn("contraction_breakout_breadth_rising",r["results"])
         for x in r["results"].values():
             self.assertEqual(set(x["horizons"]),{"5","10","20"})
+            for groups in x["horizons"].values():
+                for sample in ("all_events","non_overlapping_per_stock"):
+                    self.assertIn("market_breadth_by_year",groups[sample])
     def test_duckdb_pipeline_synthetic(self):
         try: import duckdb
         except ImportError: self.skipTest("DuckDB installed in GitHub Actions")
