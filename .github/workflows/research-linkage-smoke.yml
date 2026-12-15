@@ -8,6 +8,7 @@ on:
       - "app.js"
       - "index.html"
       - "functions/api/report.js"
+      - "scripts/test_report_integration.mjs"
       - ".github/workflows/research-linkage-smoke.yml"
   pull_request:
     branches:
@@ -16,6 +17,7 @@ on:
       - "app.js"
       - "index.html"
       - "functions/api/report.js"
+      - "scripts/test_report_integration.mjs"
       - ".github/workflows/research-linkage-smoke.yml"
   workflow_dispatch:
 
@@ -34,6 +36,7 @@ jobs:
         run: |
           node --input-type=module --check < app.js
           node --input-type=module --check < functions/api/report.js
+          node scripts/test_report_integration.mjs
           python - <<'PY'
           from pathlib import Path
           page = Path("index.html").read_text(encoding="utf-8")
@@ -61,6 +64,8 @@ jobs:
               "announcement passed to report": "announcements:latestAnnouncements" in app,
               "report accepts announcements": "announcements:(Array.isArray(d.announcements)" in report,
               "report checks fundamental transmission": "公司基本面传导与预期差" in report,
+              "report computes the unified six-dimension engine": "buildIntegratedAnalysis(d)" in report,
+              "report enforces missing-data confirmation gates": 'startupConfirmation:"BLOCKED"' in report,
               "research framework event-first rule": "事件/消息/公告 → 公司基本面变化 → 盈利预期变化" in framework,
           }
           for name, ok in checks.items():

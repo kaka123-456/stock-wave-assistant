@@ -70,6 +70,17 @@
 - 缺失、未覆盖、抓取失败、时间不确定必须分开标记。
 - 失败实验和数据缺口保留，不降低既定严格五关。
 
+## 8. 点时事件索引与来源登记
+- `data/research/source-registry.json`：来源、字段、覆盖期、更新频率、发布时间证据、可靠性与未接入状态；同时给出六维数据覆盖状态。
+- `scripts/build_pit_linkage.py`：从已保存快照生成标准事件记录；系统可知时间以真实 `captured_at_utc` 为准，未知/日期级发布时间不会伪装成精确时点。
+- `.github/workflows/research-linkage-pit-audit.yml`：研究分支专用只读检查与90天 Artifact，不部署、不写入 main。
+- 输出是历史可得证据索引，不是公司受益判定、完整PIT财务库或经验证的主升浪策略。
+
+## 9. 运行时六维入口
+- 首页日报将公告源的逐源成功状态和新闻、政策、题材、技术、资金、龙虎榜数据一并传入 `/api/report`。
+- `/api/report` 通过证券代码归并候选，输出同股基本面、消息、政策、行业、技术、资金六维证据/缺失/冲突及生命周期候选；不做六分数相加。
+- 点时财务、业务受益关系和跨日生命周期持久状态尚未接入；缺失时禁止确认启动、趋势有效或退出。
+
 机器可读结构约束：
 - `schemas/linkage-event.schema.json`：规范化事件记录JSON Schema。
 - `schemas/security-event-link.schema.json`：事件—证券关联JSON Schema；主题线索不得直接标记为已核验正面关联，模型建议必须人工复核。

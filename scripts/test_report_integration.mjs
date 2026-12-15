@@ -1,0 +1,152 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const reportSource = await readFile(new URL("../functions/api/report.js", import.meta.url), "utf8");
+const { onRequestPost } = await import(`data:text/javascript;base64,${Buffer.from(reportSource).toString("base64")}`);
+
+const sample = {
+  date: "2026-03-02",
+  news: {
+    items: [{ title: "样例股份发布新能源产品进展", source: "测试新闻源", publishedAt: "2026-03-02T01:00:00Z" }],
+    availableSources: 1,
+    totalSources: 1,
+    sources: [{ source: "测试新闻源", ok: true }],
+  },
+  policy: {
+    source: "政府政策库",
+    items: [{ title: "新能源产业政策", date: "2026-03-01", source: "政府政策库", tags: ["新能源"] }],
+  },
+  announcements: [{
+    code: "600001",
+    name: "样例股份",
+    title: "样例股份风险提示公告",
+    sentiment: "negative",
+    eventCategory: "监管诉讼",
+    publishedAt: "2026-03-02T00:00:00.000Z",
+    source: "公告接口",
+    url: "https://example.test/announcement/1",
+  }],
+  limitup: {
+    date: "2026-03-02",
+    totalLimit: 12,
+    totalDown: 2,
+    totalBroken: 3,
+    maxBoards: 2,
+    ladder: [{ code: "600001", name: "样例股份", boards: 2, industry: "新能源" }],
+    items: [{ code: "600001", name: "样例股份" }],
+  },
+  themes: [{
+    name: "新能源",
+    limitUpCount: 1,
+    limitUpStocks: [{ code: "600001", name: "样例股份" }],
+  }],
+  themeMeta: { totalBoards: 172, processed: 172, failedBoards: 0, incompleteBoards: 0, done: true },
+  lhb: { date: "2026-03-02", items: [{ code: "600001", name: "样例股份", net: 100000 }] },
+  flow: {
+    source: "行情平台估算",
+    updatedAt: "2026-03-02T01:00:00Z",
+    stocks: [{ code: "600001", name: "样例股份", net5: 50000, netToday: 10000 }],
+  },
+  survey: { items: [] },
+  scan: {
+    date: "2026-03-02",
+    scanned: 1,
+    qualified: 1,
+    items: [{
+      code: "600001",
+      name: "样例股份",
+      stage: "即将突破观察",
+      score: 55,
+      boxDays: 180,
+      boxWidth: 24,
+      boxHigh: 10,
+      boxLow: 8,
+      volumeRatio: 0.8,
+      contraction: 0.85,
+      date: "2026-03-02",
+      reason: "接近箱顶",
+    }],
+  },
+  statuses: { news: "ok", policy: "ok", themes: "ok", lhb: "ok", flow: "ok", scan: "ok" },
+};
+
+async function analyze(input) {
+  const request = new Request("https://local.test/api/report", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const response = await onRequestPost({ request, env: {} });
+  assert.equal(response.status, 200);
+  return response.json();
+}
+
+const result = await analyze(sample);
+const assessment = result.integratedAnalysis;
+assert.ok(assessment, "report endpoint returns the computed integrated assessment");
+assert.equal(assessment.candidates.length, 1);
+const stock = assessment.candidates[0];
+assert.equal(stock.code, "600001");
+assert.deepEqual(Object.keys(stock.dimensions), ["fundamentals", "messages", "policy", "industry", "technical", "capital"]);
+assert.equal(stock.dimensions.fundamentals.status, "NOT_COVERED");
+assert.equal(stock.dimensions.messages.evidence.length, 2);
+assert.equal(stock.dimensions.policy.evidence.length, 1);
+assert.equal(stock.dimensions.industry.evidence[0].claim, "新能源");
+assert.equal(stock.dimensions.technical.evidence[0].claim, "即将突破观察");
+assert.equal(stock.dimensions.capital.evidence.length, 2);
+assert.equal(stock.lifecycle.currentStage, "RISK_WARNING");
+assert.equal(stock.lifecycle.startupConfirmation, "BLOCKED");
+assert.equal(stock.lifecycle.exitJudgment, "NOT_COVERED");
+assert.match(result.report, /六维同股联动判断/);
+assert.match(result.report, /证据不足，不确认主升浪/);
+
+const announcementOnly = structuredClone(sample);
+announcementOnly.news.items = [];
+announcementOnly.scan.items = [];
+announcementOnly.limitup.ladder = [];
+announcementOnly.themes = [];
+announcementOnly.lhb.items = [];
+announcementOnly.flow.stocks = [];
+announcementOnly.survey.items = [];
+const announcementResult = await analyze(announcementOnly);
+assert.deepEqual(announcementResult.integratedAnalysis.candidates[0].origins, ["公告/互动"]);
+assert.equal(announcementResult.integratedAnalysis.candidates[0].dimensions.messages.evidence.length, 1);
+
+const watch = structuredClone(sample);
+watch.announcements = [];
+watch.scan.items[0].stage = "即将突破观察";
+const watchResult = await analyze(watch);
+assert.equal(watchResult.integratedAnalysis.candidates[0].lifecycle.currentStage, "PRELAUNCH_WATCH");
+assert.equal(watchResult.integratedAnalysis.candidates[0].lifecycle.observationOnly, true);
+
+const conflicted = structuredClone(watch);
+conflicted.scan.date = "2026-03-03";
+const conflictResult = await analyze(conflicted);
+assert.equal(conflictResult.integratedAnalysis.marketDateConflicts.length, 1);
+assert.equal(conflictResult.integratedAnalysis.candidates[0].dimensions.technical.status, "CONFLICT");
+assert.equal(conflictResult.integratedAnalysis.candidates[0].lifecycle.currentStage, "STATE_UNCERTAIN");
+
+const stale = structuredClone(watch);
+stale.lhb.date = "2026-03-01";
+stale.lhb.items[0].net = -100000;
+const staleResult = await analyze(stale);
+assert.equal(staleResult.integratedAnalysis.marketDateConflicts.length, 0);
+assert.equal(staleResult.integratedAnalysis.marketDateDifferences[0].relation, "STALE");
+assert.equal(staleResult.integratedAnalysis.candidates[0].dimensions.capital.status, "STALE");
+assert.equal(staleResult.integratedAnalysis.candidates[0].dimensions.capital.conflicts.length, 0);
+assert.equal(staleResult.integratedAnalysis.candidates[0].lifecycle.currentStage, "PRELAUNCH_WATCH");
+
+const capitalConflict = structuredClone(watch);
+capitalConflict.lhb.items[0].net = -100000;
+const capitalConflictResult = await analyze(capitalConflict);
+assert.equal(capitalConflictResult.integratedAnalysis.candidates[0].dimensions.capital.status, "CONFLICT");
+assert.equal(capitalConflictResult.integratedAnalysis.candidates[0].overallStatus, "CONFLICT");
+
+const unavailableAnnouncements = structuredClone(watch);
+unavailableAnnouncements.news.items = [];
+unavailableAnnouncements.announcements = [];
+unavailableAnnouncements.statuses.announcements = "failed";
+const unavailableResult = await analyze(unavailableAnnouncements);
+assert.equal(unavailableResult.integratedAnalysis.candidates[0].dimensions.messages.status, "FETCH_FAILED");
+
+console.log("PASS report endpoint integrates six dimensions, source evidence, conflicts, and lifecycle gates");
