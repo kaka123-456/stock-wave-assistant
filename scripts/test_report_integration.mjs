@@ -22,7 +22,7 @@ const sample = {
     title: "样例股份风险提示公告",
     sentiment: "negative",
     eventCategory: "监管诉讼",
-    publishedAt: "2026-03-02T00:00:00.000Z",
+    publishedAt: "2026-03-02T01:00:00.000Z",
     source: "公告接口",
     url: "https://example.test/announcement/1",
   }],
@@ -70,15 +70,16 @@ const sample = {
   statuses: { news: "ok", policy: "ok", themes: "ok", lhb: "ok", flow: "ok", scan: "ok" },
 };
 
-async function analyze(input) {
+async function analyze(input, env = {}) {
   const request = new Request("https://local.test/api/report", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input),
   });
-  const response = await onRequestPost({ request, env: {} });
-  assert.equal(response.status, 200);
-  return response.json();
+  const response = await onRequestPost({ request, env });
+  const body = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(body));
+  return body;
 }
 
 const result = await analyze(sample);
@@ -93,12 +94,25 @@ assert.equal(stock.dimensions.messages.evidence.length, 2);
 assert.equal(stock.dimensions.policy.evidence.length, 1);
 assert.equal(stock.dimensions.industry.evidence[0].claim, "新能源");
 assert.equal(stock.dimensions.technical.evidence[0].claim, "即将突破观察");
-assert.equal(stock.dimensions.capital.evidence.length, 2);
+assert.equal(stock.dimensions.capital.evidence.length, 3);
+assert.equal(stock.dimensions.capital.evidence[2].source, "成交量/换手代理（非机构资金）");
 assert.equal(stock.lifecycle.currentStage, "RISK_WARNING");
 assert.equal(stock.lifecycle.startupConfirmation, "BLOCKED");
-assert.equal(stock.lifecycle.exitJudgment, "NOT_COVERED");
+assert.equal(stock.lifecycle.exitJudgment, "RISK_REVIEW");
 assert.match(result.report, /六维同股联动判断/);
 assert.match(result.report, /证据不足，不确认主升浪/);
+
+const originalFetch = globalThis.fetch;
+globalThis.fetch = async () => new Response(JSON.stringify({
+  choices: [{ message: { content: "模型解释文本" } }],
+}), { status: 200, headers: { "content-type": "application/json" } });
+try {
+  const aiResult = await analyze(sample, { AI_API_KEY: "test-key", AI_MODEL: "test-model" });
+  assert.equal(aiResult.mode, "ai");
+  assert.ok(aiResult.integratedAnalysis?.candidates.length, "AI response preserves the rule engine result for persistence");
+} finally {
+  globalThis.fetch = originalFetch;
+}
 
 const announcementOnly = structuredClone(sample);
 announcementOnly.news.items = [];
@@ -119,6 +133,43 @@ const watchResult = await analyze(watch);
 assert.equal(watchResult.integratedAnalysis.candidates[0].lifecycle.currentStage, "PRELAUNCH_WATCH");
 assert.equal(watchResult.integratedAnalysis.candidates[0].lifecycle.observationOnly, true);
 
+const withFinancial = structuredClone(watch);
+withFinancial.financials = [{
+  code: "600001",
+  asOf: "2026-03-02",
+  status: "AVAILABLE",
+  source: "测试点时财务源",
+  metrics: { revenue: 1_000_000, parentNetProfit: 80_000 },
+  tables: { income: { status: "AVAILABLE", noticeDate: "2026-02-28" } },
+}];
+const financialResult = await analyze(withFinancial);
+assert.equal(financialResult.integratedAnalysis.candidates[0].dimensions.fundamentals.status, "AVAILABLE");
+assert.equal(financialResult.integratedAnalysis.candidates[0].lifecycle.startupConfirmation, "BLOCKED");
+
+const restatedFinancial = structuredClone(withFinancial);
+restatedFinancial.financials[0].status = "PIT_UNVERIFIED";
+const restatedResult = await analyze(restatedFinancial);
+assert.equal(restatedResult.integratedAnalysis.candidates[0].dimensions.fundamentals.status, "PIT_UNVERIFIED");
+assert.equal(restatedResult.integratedAnalysis.candidates[0].lifecycle.startupConfirmation, "BLOCKED");
+
+const futureFinancial = structuredClone(withFinancial);
+futureFinancial.financials[0].asOf = "2026-03-03";
+const futureFinancialResult = await analyze(futureFinancial);
+assert.equal(futureFinancialResult.integratedAnalysis.candidates[0].dimensions.fundamentals.status, "CONFLICT");
+assert.equal(futureFinancialResult.integratedAnalysis.candidates[0].overallStatus, "CONFLICT");
+
+const undatedRisk = structuredClone(watch);
+undatedRisk.announcements = [{
+  code: "600001",
+  name: "样例股份",
+  title: "风险提示公告",
+  sentiment: "negative",
+  source: "测试公告源",
+}];
+const undatedRiskResult = await analyze(undatedRisk);
+assert.equal(undatedRiskResult.integratedAnalysis.candidates[0].dimensions.messages.evidence[0].excludedFromAsOf, true);
+assert.equal(undatedRiskResult.integratedAnalysis.candidates[0].lifecycle.currentStage, "PRELAUNCH_WATCH");
+
 const conflicted = structuredClone(watch);
 conflicted.scan.date = "2026-03-03";
 const conflictResult = await analyze(conflicted);
@@ -135,6 +186,41 @@ assert.equal(staleResult.integratedAnalysis.marketDateDifferences[0].relation, "
 assert.equal(staleResult.integratedAnalysis.candidates[0].dimensions.capital.status, "STALE");
 assert.equal(staleResult.integratedAnalysis.candidates[0].dimensions.capital.conflicts.length, 0);
 assert.equal(staleResult.integratedAnalysis.candidates[0].lifecycle.currentStage, "PRELAUNCH_WATCH");
+
+const staleTechnicalItem = structuredClone(watch);
+staleTechnicalItem.scan.items[0].date = "2026-03-01";
+const staleTechnicalResult = await analyze(staleTechnicalItem);
+assert.equal(staleTechnicalResult.integratedAnalysis.marketDateConflicts.length, 0);
+assert.equal(staleTechnicalResult.integratedAnalysis.candidates[0].dimensions.technical.status, "STALE");
+assert.equal(staleTechnicalResult.integratedAnalysis.candidates[0].lifecycle.currentStage, "STATE_UNCERTAIN");
+
+const tracked = structuredClone(watch);
+tracked.scan.items = [];
+tracked.scan.trackedItems = [{
+  code: "600001",
+  name: "样例股份",
+  stage: "常规跟踪中",
+  lifecycleSignal: "TRACKING_CONTEXT",
+  date: "2026-03-02",
+  boxLow: 8,
+  supportBreak: false,
+}];
+tracked.lifecycleState = { "600001": { stage: "STARTUP_CANDIDATE", asOf: "2026-03-01" } };
+const trackingResult = await analyze(tracked);
+assert.equal(trackingResult.integratedAnalysis.candidates[0].lifecycle.currentStage, "TREND_TRACKING");
+assert.deepEqual(trackingResult.integratedAnalysis.candidates[0].lifecycle.transition, {
+  from: "STARTUP_CANDIDATE",
+  to: "TREND_TRACKING",
+  asOf: "2026-03-02",
+});
+
+tracked.scan.trackedItems[0].stage = "支撑位失守复核";
+tracked.scan.trackedItems[0].lifecycleSignal = "EXIT_REVIEW";
+tracked.scan.trackedItems[0].supportBreak = true;
+tracked.lifecycleState["600001"] = { stage: "TREND_TRACKING", asOf: "2026-03-02" };
+const exitReviewResult = await analyze(tracked);
+assert.equal(exitReviewResult.integratedAnalysis.candidates[0].lifecycle.currentStage, "EXIT_REVIEW");
+assert.equal(exitReviewResult.integratedAnalysis.candidates[0].lifecycle.exitJudgment, "REVIEW_EXIT");
 
 const capitalConflict = structuredClone(watch);
 capitalConflict.lhb.items[0].net = -100000;

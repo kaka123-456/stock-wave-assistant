@@ -1,10 +1,28 @@
 {
   "schema_version": 1,
   "updated_at": "2026-12-15",
+  "implementation_references": [
+    {
+      "project": "yinkeke6-design/stock-wave-assistant",
+      "ref": "a2eff5fe8c7c52149a0a2920220d7978202056de",
+      "path": "scripts/mainwave/pit_financials.py",
+      "use": "Reviewed PIT notice-date and post-as-of update quarantine patterns; this branch implements a smaller Cloudflare-compatible connector with independent tests."
+    },
+    {
+      "project": "akfamily/akshare",
+      "ref": "default branch at review time",
+      "path": "README and public endpoint documentation",
+      "use": "Reviewed as a candidate and checked endpoint instability caveats; no dependency or package code was added."
+    }
+  ],
   "six_dimension_coverage": {
     "fundamentals": {
+      "status": "PIT_CONNECTOR_ADDED_UNVERIFIED",
+      "evidence": "The report flow now requests Eastmoney financial tables for up to eight technical/limit-up candidates and filters by REPORT_DATE and NOTICE_DATE; live endpoint access and historical coverage are not verified in this environment."
+    },
+    "company_business_linkage": {
       "status": "NOT_COVERED",
-      "evidence": "No historical financial-statement version set with first disclosure time was found in the repository."
+      "evidence": "Exact-code announcement leads remain separate from verified principal business, product, order, customer, capacity, or supply-chain evidence; these claims still block startup confirmation."
     },
     "news": {
       "status": "PARTIAL",
@@ -24,11 +42,11 @@
     },
     "capital": {
       "status": "PARTIAL",
-      "evidence": "Recent provider snapshots contain flow/LHB values; complete historical flow/ownership series is not established."
+      "evidence": "Recent provider snapshots contain flow/LHB values; the radar now also joins volume, turnover, and volatility-contraction proxies. Complete historical institutional flow/ownership series is not established."
     },
     "lifecycle": {
-      "status": "NOT_COVERED",
-      "evidence": "No verified persistent as-of watchlist history with entry, stage transitions, invalidation and exit evidence."
+      "status": "CLIENT_LOCAL_PARTIAL",
+      "evidence": "Current per-browser localStorage records dated stage transitions for up to 60 codes/90 events each; no server-side or cross-device history."
     }
   },
   "sources": [
@@ -98,6 +116,19 @@
       "limitations": ["Capital-flow figures are provider estimates; historical completeness and methodology continuity are not established."]
     },
     {
+      "source_id": "eastmoney_financial_pit",
+      "provider": "Eastmoney financial data center",
+      "url": "https://datacenter-web.eastmoney.com/",
+      "access": "Server-side /api/financial endpoint; four financial tables per code",
+      "coverage": "Not established; report requests at most eight current candidate/watchlist codes",
+      "frequency": "On-demand when generating a report",
+      "fields": ["report period", "notice date", "update date", "revenue", "net profit", "growth", "leverage", "operating cash flow"],
+      "publication_time_evidence": "Rows require NOTICE_DATE < as-of and REPORT_DATE <= as-of; same-day date-only notices are excluded; rows with UPDATE_DATE > as-of are quarantined as PIT_UNVERIFIED",
+      "reliability": "Medium/low for research screening; third-party endpoint, not the original exchange disclosure",
+      "status": "CODE_CONNECTED_LIVE_UNVERIFIED",
+      "limitations": ["The local environment could not resolve the data-center host during this run.", "Current tables may overwrite historical comparative values; post-as-of UPDATE_DATE rows are excluded, but absent update dates do not prove immutability.", "Coverage is capped at eight report candidates and is not a historical financial archive."]
+    },
+    {
       "source_id": "cninfo_disclosures",
       "provider": "CNINFO / China Securities Information Co.",
       "url": "https://www.cninfo.com.cn/",
@@ -109,6 +140,19 @@
       "reliability": "High as an official disclosure venue; access/API stability and full historical version retention unverified",
       "status": "NOT_CONNECTED",
       "limitations": ["Network access was unavailable during this run; no response or historic API coverage was verified."]
+    },
+    {
+      "source_id": "eastmoney_business_segments",
+      "provider": "Eastmoney company business analysis endpoint",
+      "url": "https://emweb.securities.eastmoney.com/PC_HSF10/BusinessAnalysis/PageAjax",
+      "access": "Reviewed in upstream beneficiary-evidence research; not connected in this branch",
+      "coverage": "Not established",
+      "frequency": "Endpoint-specific",
+      "fields": ["business segment name", "revenue", "revenue ratio", "gross margin", "REPORT_DATE"],
+      "publication_time_evidence": "The endpoint exposes REPORT_DATE but no NOTICE_DATE or immutable version timestamp",
+      "reliability": "Low for strict point-in-time beneficiary claims",
+      "status": "NOT_CONNECTED_PIT_UNVERIFIED",
+      "limitations": ["Report period is not publication time; never use these segments as verified historical benefit evidence without original disclosed source documents."]
     },
     {
       "source_id": "sse_szse",

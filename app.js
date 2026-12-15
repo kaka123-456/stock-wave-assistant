@@ -21,7 +21,7 @@ async function calendar(){
 }
 async function news(){try{const j=await json("/api/news");const all=j.items||[],evening=all.filter(x=>x.sourceId==="cctv_xwlb"),a=all.filter(x=>x.sourceId!=="cctv_xwlb").slice(0,15);$("newsRows").innerHTML=a.length?a.map(x=>row([x.priority||"待评估",x.title,(x.source||"公开来源")+" · "+publishedLabel(x.publishedAt)])).join(""):'<tr><td colspan="3" class="empty-cell">没有取得可核实的普通财经新闻</td></tr>';$("xwlbRows").innerHTML=evening.length?evening.slice(0,10).map(x=>'<tr><td>央视新闻联播</td><td><a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.title)+'</a>'+(x.summary?'<p>'+esc(x.summary)+'</p>':'')+'</td><td>'+esc(publishedLabel(x.publishedAt))+'</td></tr>').join(""):'<tr><td colspan="3" class="empty-cell">本次未采集到可核实的央视新闻联播文章；不能把其他财经新闻当作新闻联播内容。</td></tr>';$("newsStatusRows").innerHTML=(j.sources||[]).map(x=>row([x.source,x.ok?"成功":"失败",String(x.count||0),x.error||"已提取公开文章"])).join("")||'<tr><td colspan="4" class="empty-cell">暂无逐站状态</td></tr>';$("newsSource").textContent="资讯来源可用 "+(j.availableSources??0)+"/"+(j.totalSources??"—")+"；"+(j.note||"请点开原文核实。")}catch(e){empty("newsRows",e.message,3);empty("xwlbRows",e.message,3);empty("newsStatusRows",e.message,4);$("newsSource").textContent="新闻接口不可用："+e.message}}
 async function policy(){try{const j=await json("/api/policy");const items=j.items||[];if(items.length){const old=items.slice(0,8).map(x=>row(["政策",x.title,(x.date||"日期待核实")+" · "+(x.source||"政策原文")+(x.tags?.length?" · "+x.tags.join("/"): "")]));$("newsRows").innerHTML=old.join("")+$("newsRows").innerHTML}$("newsSource").textContent+="；政策原文：国务院政策文件库 "+(j.ok?"可用（"+items.length+"条）":"暂不可用")}catch(e){$("newsSource").textContent+="；政策："+e.message}}
-async function scan(){try{await json("/api/scan")}catch(e){console.warn("箱体形态扫描暂不可用：",e.message)}}
+async function scan(){try{const codes=readWatchlist().join(",");await json("/api/scan"+(codes?"?codes="+encodeURIComponent(codes):""))}catch(e){console.warn("箱体形态扫描暂不可用：",e.message)}}
 async function loadGoodNews(codes){
  latestAnnouncements=[];latestAnnouncementSources=[];
  if(!codes){$("goodNewsRows").innerHTML='<tr><td colspan="3" class="empty-cell">当日涨停池没有可查询代码。</td></tr>';return}
@@ -85,8 +85,35 @@ async function limitup(){
   $("coreRows").innerHTML='<tr><td colspan="4" class="empty-cell">真实连板数据暂不可用，不以普通涨幅榜代替。</td></tr>';
  }
 }
-const WATCH_KEY="stock-wave-watchlist-v1",WATCH_COOLDOWN_KEY="stock-wave-watch-cooldown-v1";
+const WATCH_KEY="stock-wave-watchlist-v1",WATCH_COOLDOWN_KEY="stock-wave-watch-cooldown-v1",LIFECYCLE_KEY="stock-wave-lifecycle-v1";
+let lifecycleStorageWarning="";
 function readWatchlist(){try{return JSON.parse(localStorage.getItem(WATCH_KEY)||"[]").filter(x=>/^\d{6}$/.test(x))}catch{return[]}}
+function readLifecycleState(){
+ try{
+  const parsed=JSON.parse(localStorage.getItem(LIFECYCLE_KEY)||"{}");
+  return Object.fromEntries(Object.entries(parsed).filter(([code,state])=>/^\d{6}$/.test(code)&&state&&typeof state==="object"&&typeof state.stage==="string").slice(-60).map(([code,state])=>[code,{stage:state.stage.slice(0,30),asOf:String(state.asOf||"").slice(0,10)}]));
+ }catch(error){lifecycleStorageWarning="状态历史读取失败："+error.message;console.warn(lifecycleStorageWarning);return{}}
+}
+function persistLifecycleState(analysis){
+ if(lifecycleStorageWarning)return false;
+ try{
+  const parsed=JSON.parse(localStorage.getItem(LIFECYCLE_KEY)||"{}");
+  const state=parsed&&typeof parsed==="object"&&!Array.isArray(parsed)?parsed:{};
+  for(const candidate of analysis?.candidates||[]){
+   if(!/^\d{6}$/.test(candidate.code)||!candidate.lifecycle?.currentStage)continue;
+   const previous=state[candidate.code]&&typeof state[candidate.code]==="object"?state[candidate.code]:{};
+   const history=Array.isArray(previous.history)?previous.history.filter(item=>item&&typeof item==="object"):[];
+   const entry={asOf:String(analysis.asOf||"").slice(0,10),stage:String(candidate.lifecycle.currentStage).slice(0,30),overallStatus:String(candidate.overallStatus||"").slice(0,30),transition:candidate.lifecycle.transition||null};
+   const last=history.at(-1);
+   if(!last||last.asOf!==entry.asOf||last.stage!==entry.stage)history.push(entry);
+   delete state[candidate.code];
+   state[candidate.code]={stage:entry.stage,asOf:entry.asOf,history:history.slice(-90)};
+  }
+  const bounded=Object.fromEntries(Object.entries(state).filter(([code])=>/^\d{6}$/.test(code)).slice(-60));
+  localStorage.setItem(LIFECYCLE_KEY,JSON.stringify(bounded));
+  return true;
+ }catch(error){lifecycleStorageWarning="主升浪状态历史未能保存在本机："+error.message;console.warn(lifecycleStorageWarning);return false}
+}
 function loadWatchlist(){const el=$("watchInput");if(el)el.value=readWatchlist().join(",");$("watchStatus").textContent=readWatchlist().length?"已保存 "+readWatchlist().length+" 只自选股；仅在本页面打开期间监控。":"尚未设置自选股。"}
 function saveWatchlist(){const raw=$("watchInput").value||"",parts=raw.split(/[，,\s]+/).map(x=>x.trim()).filter(Boolean),codes=[...new Set(parts.filter(x=>/^\d{6}$/.test(x)))],bad=parts.filter(x=>!/^\d{6}$/.test(x));if(bad.length){$("watchStatus").textContent="以下代码格式不正确（只接受6位沪深A股代码）："+bad.join("、");return}try{localStorage.setItem(WATCH_KEY,JSON.stringify(codes));$("watchStatus").textContent=codes.length?"已保存 "+codes.length+" 只自选股；同一股票同类异动5分钟内只提醒一次。":"已清空自选股盯盘。"}catch(e){$("watchStatus").textContent="保存失败："+e.message}}
 async function enableWatchNotifications(){if(!("Notification"in window)){$("watchStatus").textContent="当前浏览器不支持消息通知。";return}try{const p=await Notification.requestPermission();$("watchStatus").textContent=p==="granted"?"消息通知已允许；页面打开期间会检查自选股异动。":p==="denied"?"通知权限被拒绝，请在浏览器网站设置中允许通知。":"尚未允许通知。"}catch(e){$("watchStatus").textContent="申请通知权限失败："+e.message}}
@@ -98,8 +125,10 @@ async function generateAiReport(){
  $("aiReportStatus").textContent="正在读取新闻、政策、涨停池、公告、龙虎榜、资金和箱体数据。";
  $("aiReportText").textContent="数据读取中…";
  const names=["news","policy","limitup","lhb","flow","scan","survey"];
+ const trackedCodes=readWatchlist();
  const settled=await Promise.all(names.map(async name=>{
-  try{return[name,{ok:true,data:await json("/api/"+name)}]}
+  const url=name==="scan"&&trackedCodes.length?"/api/scan?codes="+encodeURIComponent(trackedCodes.join(",")):"/api/"+name;
+  try{return[name,{ok:true,data:await json(url)}]}
   catch(error){return[name,{ok:false,error:error.message,data:null}]}
  }));
  const data=Object.fromEntries(settled),lu=data.limitup.data;
@@ -108,7 +137,7 @@ async function generateAiReport(){
   $("aiReportText").textContent=settled.filter(([,result])=>!result.ok).map(([name,result])=>name+"："+result.error).join("\n");
   btn.disabled=false;btn.textContent="生成今日综合研判";return;
  }
- await loadGoodNews((lu.items||[]).map(item=>item.code).filter(Boolean).join(","));
+ await loadGoodNews([...new Set([...readWatchlist(),...(lu.items||[]).map(item=>item.code)].filter(Boolean))].join(","));
  let themes=[],themeStatus="未取得",themeStatusCode="failed",themeMeta=null;
  try{
   if(!latestThemeSnapshot||latestThemeSnapshot.date!==lu.date)await limitup();
@@ -125,15 +154,32 @@ async function generateAiReport(){
   Number(newsData.availableSources)<Number(newsData.totalSources)?"partial":"ok";
  const announcementStatus=latestAnnouncementSources.some(source=>source.ok)
   ?latestAnnouncementSources.some(source=>!source.ok)?"partial":"ok":"failed";
+ const financialCodes=/^\d{4}-\d{2}-\d{2}$/.test(String(lu.date||""))?[...new Set([
+  ...readWatchlist(),
+  ...(data.scan.data?.items||[]).map(item=>item.code),
+  ...(data.scan.data?.trackedItems||[]).map(item=>item.code),
+  ...(lu.ladder||[]).map(item=>item.code)
+ ].filter(code=>/^(0|3|6)\d{5}$/.test(String(code))))].slice(0,8):[];
+ const financialResults=await Promise.all(financialCodes.map(async code=>{
+  try{return await json("/api/financial?code="+encodeURIComponent(code)+"&asOf="+encodeURIComponent(lu.date))}
+  catch(error){return{code,asOf:lu.date,status:"FETCH_FAILED",source:"Eastmoney financial data center",limitations:[error.message]}}
+ }));
+ const financialStatus=!financialResults.length?"not_requested":
+  financialResults.every(result=>result.status==="AVAILABLE")?"ok":
+  financialResults.every(result=>result.status==="FETCH_FAILED")?"failed":"partial";
+ const scanStatus=!data.scan.ok?"failed":data.scan.data?.warnings?.length||data.scan.data?.failedBoards?"partial":"ok";
  const statuses={
   ...Object.fromEntries(settled.map(([name,result])=>[name,result.ok?"ok":"failed"])),
   news:newsStatus,announcements:announcementStatus,
+  financials:financialStatus,
+  scan:scanStatus,
   limitup:lu.warnings?.length?"partial":"ok",
   lhb:data.lhb.ok&&data.lhb.data?.warnings?.length?"partial":data.lhb.ok?"ok":"failed",
   themes:themeStatusCode
  };
  const payload={
   date:lu.date,news:newsData,policy:data.policy.data,announcements:latestAnnouncements,
+  financials:financialResults,lifecycleState:readLifecycleState(),
   limitup:lu,themes,themeMeta,lhb:data.lhb.data,flow:data.flow.data,
   scan:data.scan.data,survey:data.survey.data,statuses
  };
@@ -141,11 +187,13 @@ async function generateAiReport(){
   const response=await fetch("/api/report",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
   const result=await response.json();
   if(!response.ok||!result.ok)throw Error(result.error||"报告生成失败");
+  const historySaved=persistLifecycleState(result.integratedAnalysis);
   $("aiReportText").textContent=result.report;
   $("aiReportStatus").textContent=(result.mode==="ai"?"AI模型："+(result.model||"已配置"):
    result.mode==="rules_fallback"?"AI服务异常，已回退规则版":"规则版报告（尚未配置AI模型）")+"；"+themeStatus+
    "；接口状态："+settled.map(([name,value])=>name+":"+(value.ok?"成功":"失败")).join("、")+
-   "；公告："+announcementStatus+"；六维候选："+(result.integratedAnalysis?.candidateCount??0);
+   "；公告："+announcementStatus+"；六维候选："+(result.integratedAnalysis?.candidateCount??0)+
+   (historySaved?"；状态转移已记入本机历史":"；本机状态历史保存失败");
  }catch(error){
   $("aiReportStatus").textContent="报告生成失败："+error.message;
   $("aiReportText").textContent="请稍后重试；如果已配置AI服务，请检查模型地址、模型名称和API Key。";

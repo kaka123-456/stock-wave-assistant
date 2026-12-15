@@ -11,6 +11,15 @@ function compact(data){
  ].map(x=>String(x?.code||"")).filter(code=>/^\d{6}$/.test(code)));
  return {
   date:trim(d.date||d.limitup?.date||"",30),
+  financials:(Array.isArray(d.financials)?d.financials:[]).slice(0,12).map(x=>({
+   code:trim(x.code,10),asOf:trim(x.asOf,30),status:trim(x.status,30),source:trim(x.source,60),
+   metrics:Object.fromEntries(Object.entries(x.metrics||{}).map(([key,value])=>[trim(key,40),num(value)])),
+   tables:Object.fromEntries(Object.entries(x.tables||{}).map(([key,value])=>[trim(key,30),{
+    status:trim(value.status,30),reportDate:trim(value.reportDate,30),noticeDate:trim(value.noticeDate,30),
+    updateDate:trim(value.updateDate,30),sourceUrl:trim(value.sourceUrl,500)
+   }])),
+   limitations:(x.limitations||[]).slice(0,5).map(value=>trim(value,180))
+  })),
   news:(Array.isArray(d.news?.items)?d.news.items:[]).slice(0,12).map(x=>({title:trim(x.title,180),summary:trim(x.summary,300),source:trim(x.source,40),sourceId:trim(x.sourceId,40),publishedAt:trim(x.publishedAt,40),url:trim(x.url,500)})),
   newsStatus:{availableSources:num(d.news?.availableSources),totalSources:num(d.news?.totalSources),failedSources:(d.news?.sources||[]).filter(x=>!x.ok).map(x=>trim(x.source,40)).slice(0,10)},
   policy:{source:trim(d.policy?.source,60),items:(Array.isArray(d.policy?.items)?d.policy.items:[]).slice(0,8).map(x=>({title:trim(x.title,180),date:trim(x.date,30),summary:trim(x.summary,500),source:trim(x.source,60),url:trim(x.url,500),themes:(x.tags||x.themes||[]).slice(0,5).map(t=>trim(t.theme||t,50)),tools:(x.tools||[]).slice(0,5)}))},
@@ -20,7 +29,10 @@ function compact(data){
   lhb:{date:trim(d.lhb?.date,30),items:(d.lhb?.items||[]).slice(0,10).map(x=>({name:trim(x.name,30),code:trim(x.code,10),net:num(x.net),reason:trim(x.reason,120)})),institutions:(d.lhb?.institutions||[]).slice(0,8).map(x=>({name:trim(x.name,30),code:trim(x.code,10),net:num(x.net),buyTimes:num(x.buyTimes),sellTimes:num(x.sellTimes)})),departments:(d.lhb?.departments||[]).slice(0,8).map(x=>({name:trim(x.name,60),buy:num(x.buy),sell:num(x.sell),net:num(x.net),buyStocks:trim(x.buyStocks,100),buyCount:num(x.buyCount),sellCount:num(x.sellCount)})),warnings:(d.lhb?.warnings||[]).slice(0,8).map(x=>trim(x,180))},
   flow:{date:trim(d.flow?.date,30),updatedAt:trim(d.flow?.updatedAt,40),source:trim(d.flow?.source,60),stocks:(d.flow?.stocks||[]).slice(0,30).map(x=>({code:trim(x.code,10),name:trim(x.name,30),net5:num(x.net5),netToday:num(x.netToday)}))},
   survey:{month:trim(d.survey?.month,30),records:num(d.survey?.records),items:(d.survey?.items||[]).slice(0,5).map(x=>({name:trim(x.name,30),code:trim(x.code,10),orgCount:num(x.orgCount),surveyCount:num(x.surveyCount),lastDate:trim(x.lastDate,20)}))},
-  scan:{date:trim(d.scan?.date,30),scanned:Number(d.scan?.scanned)||0,qualified:Number(d.scan?.qualified)||0,items:(d.scan?.items||[]).slice(0,30).map(x=>({name:trim(x.name,30),code:trim(x.code,10),score:num(x.score),stage:trim(x.stage,30),price:num(x.price),change:num(x.change),boxDays:num(x.boxDays),boxWidth:num(x.boxWidth),boxHigh:num(x.boxHigh),boxLow:num(x.boxLow),volumeRatio:num(x.volumeRatio),contraction:num(x.contraction),date:trim(x.date,30),reason:trim(x.reason,180)}))},
+  scan:{date:trim(d.scan?.date,30),scanned:Number(d.scan?.scanned)||0,qualified:Number(d.scan?.qualified)||0,
+   items:(d.scan?.items||[]).slice(0,30).map(x=>({name:trim(x.name,30),code:trim(x.code,10),score:num(x.score),stage:trim(x.stage,30),lifecycleSignal:trim(x.lifecycleSignal,30),price:num(x.price),change:num(x.change),boxDays:num(x.boxDays),baseWindow:trim(x.baseWindow,40),boxWidth:num(x.boxWidth),boxHigh:num(x.boxHigh),boxLow:num(x.boxLow),volumeRatio:num(x.volumeRatio),contraction:num(x.contraction),turnoverPct:num(x.turnoverPct),ma20:num(x.ma20),ma60:num(x.ma60),supportBreak:!!x.supportBreak,date:trim(x.date,30),reason:trim(x.reason,180)})),
+   trackedItems:(d.scan?.trackedItems||[]).slice(0,15).map(x=>({name:trim(x.name,30),code:trim(x.code,10),score:num(x.score),stage:trim(x.stage,30),lifecycleSignal:trim(x.lifecycleSignal,30),price:num(x.price),change:num(x.change),boxDays:num(x.boxDays),baseWindow:trim(x.baseWindow,40),boxWidth:num(x.boxWidth),boxHigh:num(x.boxHigh),boxLow:num(x.boxLow),volumeRatio:num(x.volumeRatio),contraction:num(x.contraction),turnoverPct:num(x.turnoverPct),ma20:num(x.ma20),ma60:num(x.ma60),supportBreak:!!x.supportBreak,date:trim(x.date,30),reason:trim(x.reason,180)}))},
+  lifecycleState:Object.fromEntries(Object.entries(d.lifecycleState||{}).filter(([code,value])=>/^\d{6}$/.test(code)&&value&&typeof value==="object").slice(0,30).map(([code,value])=>[code,{stage:trim(value.stage,30),asOf:trim(value.asOf,30)}])),
   themeMeta:d.themeMeta?{totalBoards:num(d.themeMeta.totalBoards),processed:num(d.themeMeta.processed),failedBoards:num(d.themeMeta.failedBoards),incompleteBoards:num(d.themeMeta.incompleteBoards),done:!!d.themeMeta.done,scannedAll:!!d.themeMeta.scannedAll,stage:trim(d.themeMeta.stage,40),error:trim(d.themeMeta.error,300)}:null,
   statuses:Object.fromEntries(Object.entries(d.statuses||{}).map(([key,value])=>[trim(key,40),trim(value,20)]))
  };
@@ -30,6 +42,15 @@ function asDay(value){
  if(/^\d{4}-\d{2}-\d{2}$/.test(text))return text;
  const time=Date.parse(text);
  return Number.isFinite(time)?new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(time)):"";
+}
+function knownByAsOf(value,asOf){
+ const day=asDay(value);
+ if(!day||!asOf||day>asOf)return false;
+ if(day<asOf)return true;
+ const text=String(value||"").trim();
+ if(!/T\d{2}:\d{2}.*(?:Z|[+-]\d{2}:\d{2})$/i.test(text)||/T00:00:00(?:\.000)?Z$/i.test(text))return false;
+ const published=Date.parse(text),close=Date.parse(asOf+"T15:00:00+08:00");
+ return Number.isFinite(published)&&Number.isFinite(close)&&published<=close;
 }
 function sameDay(a,b){return !!a&&!!b&&a===b}
 function evidence(source,claim,extra={}){return{source,claim,...extra}}
@@ -43,20 +64,22 @@ function buildIntegratedAnalysis(d){
   .map(([source,date])=>({source,date,expected:asOf,relation:date>asOf?"FUTURE":"STALE"}));
  const dateConflicts=marketDateDifferences.filter(item=>item.relation==="FUTURE");
  const staleDates=marketDateDifferences.filter(item=>item.relation==="STALE");
- const newsItems=d.news.filter(x=>!asOf||!asDay(x.publishedAt)||asDay(x.publishedAt)<=asOf);
- const policyItems=d.policy.items.filter(x=>!asOf||!asDay(x.date)||asDay(x.date)<=asOf);
+ const newsItems=d.news.filter(x=>!asOf||knownByAsOf(x.publishedAt,asOf));
+ const policyItems=d.policy.items.filter(x=>!asOf||!!asDay(x.date)&&asDay(x.date)<asOf);
  const candidates=new Map();
+ const financialByCode=new Map(d.financials.map(item=>[item.code,item]));
  const addCandidate=(item,origin)=>{
   const code=String(item?.code||"");
   if(!/^\d{6}$/.test(code))return;
   const current=candidates.get(code)||{code,name:trim(item.name,40),origins:[],scan:null,limitup:null,industry:""};
   if(!current.name&&item.name)current.name=trim(item.name,40);
   if(!current.origins.includes(origin))current.origins.push(origin);
-  if(origin==="箱体扫描")current.scan=item;
+  if(origin==="箱体扫描"||origin==="自选跟踪")current.scan=item;
   if(origin==="涨停梯队"){current.limitup=item;current.industry=trim(item.industry,40)||current.industry}
   candidates.set(code,current);
  };
  d.scan.items.forEach(x=>addCandidate(x,"箱体扫描"));
+ d.scan.trackedItems.forEach(x=>addCandidate(x,"自选跟踪"));
  d.limitup.ladder.forEach(x=>addCandidate(x,"涨停梯队"));
  d.lhb.items.forEach(x=>addCandidate(x,"龙虎榜"));
  d.flow.stocks.forEach(x=>addCandidate(x,"资金流"));
@@ -64,24 +87,30 @@ function buildIntegratedAnalysis(d){
  d.announcements.forEach(x=>addCandidate(x,"公告/互动"));
  d.themes.forEach(theme=>theme.stocks.forEach(x=>addCandidate(x,"概念成分股")));
  const stockResults=[...candidates.values()].slice(0,30).map(stock=>{
-  const relatedAnnouncements=d.announcements.filter(x=>x.code===stock.code&&(!asOf||!asDay(x.publishedAt)||asDay(x.publishedAt)<=asOf));
+  const companyAnnouncements=d.announcements.filter(x=>x.code===stock.code);
+  const relatedAnnouncements=companyAnnouncements.filter(x=>!asOf||knownByAsOf(x.publishedAt,asOf));
+  const timeUncertainAnnouncements=companyAnnouncements.filter(x=>asOf&&
+   (!asDay(x.publishedAt)||asDay(x.publishedAt)===asOf&&!knownByAsOf(x.publishedAt,asOf)));
   const name=stock.name||"";
   const relatedNews=newsItems.filter(x=>x.title.includes(stock.code)||(name.length>=3&&x.title.includes(name))).map(x=>({
    title:x.title,source:x.source,publishedAt:x.publishedAt,url:x.url,
    relation:x.title.includes(stock.code)?"code_mention_candidate":"name_mention_candidate",
    timeStatus:"TIME_UNCERTAIN"
   }));
-  const announcementEvidence=relatedAnnouncements.map(x=>evidence(x.source||"公司公告/互动",x.title,{
+  const announcementEvidence=[...relatedAnnouncements,...timeUncertainAnnouncements].map(x=>evidence(x.source||"公司公告/互动",x.title,{
    publishedAt:x.publishedAt||null,url:x.url||null,sentiment:x.sentiment||"unclear",
-   eventCategory:x.eventCategory||"其他待核实",timeStatus:"DATE_ONLY_OR_UNVERIFIED"
+   eventCategory:x.eventCategory||"其他待核实",
+   timeStatus:knownByAsOf(x.publishedAt,asOf)?"DATE_ONLY_OR_UNVERIFIED":"TIME_UNCERTAIN",
+   excludedFromAsOf:!knownByAsOf(x.publishedAt,asOf)
   }));
   const newsEvidence=relatedNews.map(x=>evidence(x.source||"新闻",x.title,x));
-  const messageStatus=relatedAnnouncements.length||relatedNews.length?"PARTIAL":
+  const messageStatus=relatedAnnouncements.length||timeUncertainAnnouncements.length||relatedNews.length?"PARTIAL":
    d.statuses.announcements==="failed"||d.statuses.news==="failed"?"FETCH_FAILED":"DATA_INSUFFICIENT";
-  const messages=dimension(messageStatus,relatedAnnouncements.length?"存在按证券代码命中的近期公告/互动线索；不是已验证经营改善":
+  const messages=dimension(messageStatus,relatedAnnouncements.length?"存在按证券代码命中的点时公告/互动线索；不是已验证经营改善":
+   timeUncertainAnnouncements.length?"有按证券代码命中的公告线索，但发布时间未核验，未用于点时风险判断":
    relatedNews.length?"仅标题/名称命中候选，未确认公司实体关系":"没有可靠的个股事件关联证据",
    [...announcementEvidence,...newsEvidence],
-   relatedAnnouncements.length||relatedNews.length?["公告/新闻窗口有限，且未核验更正链、首次公开时点及业务兑现。"]:["没有可靠公司实体关联；未检索到不等于不存在。"]);
+   relatedAnnouncements.length||timeUncertainAnnouncements.length||relatedNews.length?["公告/新闻窗口有限，且未核验更正链、首次公开时点及业务兑现。"]:["没有可靠公司实体关联；未检索到不等于不存在。"]);
 
   const boardNames=d.themes.filter(theme=>theme.stocks.some(x=>x.code===stock.code)).map(theme=>theme.name);
   const policyMatches=policyItems.filter(item=>item.themes.some(tag=>
@@ -107,18 +136,25 @@ function buildIntegratedAnalysis(d){
    technicalEvidence.push(evidence("长周期箱体/量价扫描",stock.scan.stage,{
     date:stock.scan.date||d.scan.date||null,boxDays:stock.scan.boxDays,boxWidth:stock.scan.boxWidth,
     boxHigh:stock.scan.boxHigh,boxLow:stock.scan.boxLow,volumeRatio:stock.scan.volumeRatio,
-    contraction:stock.scan.contraction,score:stock.scan.score,reason:stock.scan.reason,
-    coverage:"最多8个强势板块×每板块15只成分股，非全市场"
+    contraction:stock.scan.contraction,turnoverPct:stock.scan.turnoverPct,ma20:stock.scan.ma20,ma60:stock.scan.ma60,
+    baseWindow:stock.scan.baseWindow,lifecycleSignal:stock.scan.lifecycleSignal,
+    supportBreak:stock.scan.supportBreak,score:stock.scan.score,reason:stock.scan.reason,
+    coverage:stock.origins.includes("自选跟踪")?"显式自选代码日线跟踪":"最多8个强势板块×每板块15只成分股，非全市场"
    }));
   }
-  const technicalConflict=dateConflicts.some(x=>x.source==="箱体扫描");
-  const technicalStale=stock.scan&&staleDates.some(x=>x.source==="箱体扫描");
-  const technical=dimension(stock.scan?(technicalConflict?"CONFLICT":technicalStale?"STALE":"PARTIAL"):
+  const globalTechnicalConflict=dateConflicts.some(x=>x.source==="箱体扫描");
+  const globalTechnicalStale=staleDates.some(x=>x.source==="箱体扫描");
+  const technicalDate=asDay(stock.scan?.date||d.scan.date);
+  const technicalConflict=globalTechnicalConflict||!!(stock.scan&&asOf&&technicalDate>asOf);
+  const technicalStale=!!(stock.scan&&(globalTechnicalStale||asOf&&technicalDate<asOf));
+  const technicalDateConflict=technicalConflict&&!globalTechnicalConflict
+   ?[{source:"箱体扫描（个股）",date:technicalDate,expected:asOf,relation:"FUTURE"}]:[];
+  const technical=dimension(stock.scan?(technicalConflict?"CONFLICT":technicalStale?"STALE":stock.scan.lifecycleSignal==="UNKNOWN"?"DATA_INSUFFICIENT":"PARTIAL"):
    d.statuses.scan==="failed"?"FETCH_FAILED":"DATA_INSUFFICIENT",
    technicalStale?"技术快照早于报告日期，当前结构未知":
    stock.scan?stock.scan.stage:"当前候选扫描没有该股；抽样未命中不代表结构失效",
-   technicalEvidence,stock.scan?["扫描为强势板块抽样，指标是观察信号，不是买入信号。"]:["没有该股票的技术快照，且扫描非全市场。"],
-   dateConflicts.filter(x=>x.source==="箱体扫描"));
+   technicalEvidence,stock.scan?["扫描为强势板块抽样，指标是观察信号，不是买入信号。",...(stock.scan.lifecycleSignal==="UNKNOWN"?["有效历史bars不足，状态不可判定。"]:[])]:["没有该股票的技术快照，且扫描非全市场。"],
+   [...dateConflicts.filter(x=>x.source==="箱体扫描"),...technicalDateConflict]);
 
   const capitalEvidence=[];
   for(const item of d.lhb.items.filter(x=>x.code===stock.code))capitalEvidence.push(evidence("龙虎榜个股汇总",
@@ -129,6 +165,9 @@ function buildIntegratedAnalysis(d){
   for(const item of d.flow.stocks.filter(x=>x.code===stock.code))capitalEvidence.push(evidence(d.flow.source||"行情平台资金流估算",
    "5日净流 "+money(item.net5)+"；当日 "+money(item.netToday),
    {date:asDay(d.flow.date||d.flow.updatedAt)||null,net5:item.net5,netToday:item.netToday,providerEstimate:true}));
+  if(stock.scan)capitalEvidence.push(evidence("成交量/换手代理（非机构资金）",
+   "近5/20日均量比 "+(stock.scan.volumeRatio??"未提供")+"；换手率 "+(stock.scan.turnoverPct??"未提供")+"%；波动收敛比 "+(stock.scan.contraction??"未提供"),
+   {date:stock.scan.date||d.scan.date||null,proxy:true,verifiedInstitutionalFlow:false}));
   const hasLhbEvidence=capitalEvidence.some(x=>x.source.includes("龙虎榜"));
   const hasFlowEvidence=capitalEvidence.some(x=>x.providerEstimate);
   const capitalMismatch=dateConflicts.filter(x=>
@@ -137,7 +176,9 @@ function buildIntegratedAnalysis(d){
   const capitalStale=staleDates.filter(x=>
    x.source==="龙虎榜"&&hasLhbEvidence||x.source==="资金流"&&hasFlowEvidence
   );
-  const alignedCapitalEvidence=capitalEvidence.filter(x=>!asOf||!asDay(x.date)||asDay(x.date)===asOf);
+  const alignedCapitalEvidence=capitalEvidence.filter(x=>!!asOf&&asDay(x.date)===asOf);
+  const alignedLhbEvidence=alignedCapitalEvidence.some(x=>x.source.includes("龙虎榜"));
+  const alignedFlowEvidence=alignedCapitalEvidence.some(x=>x.providerEstimate);
   const hasPositive=alignedCapitalEvidence.some(x=>Number(x.net)>0||Number(x.net5)>0);
   const hasNegative=alignedCapitalEvidence.some(x=>Number(x.net)<0||Number(x.net5)<0);
   const directionConflict=hasPositive&&hasNegative;
@@ -153,28 +194,87 @@ function buildIntegratedAnalysis(d){
    capitalEvidence,["资金流为行情平台估算；龙虎榜是披露样本；没有完整历史资金序列/机构持仓PIT。"],capitalConflicts);
 
   const negativeEvents=relatedAnnouncements.filter(x=>x.sentiment==="negative"||x.sentiment==="mixed");
-  const fundamental=dimension("NOT_COVERED","未知：未传入带报告期、首次披露时间及更正版本的历史财务/经营数据",[],
-   ["历史财务、业绩预告、订单兑现、收入利润现金流及点时版本未接入。"]);
-  const conflicts=[...dateConflicts,...messages.conflicts,...policies.conflicts,...industry.conflicts,...technical.conflicts,...capital.conflicts];
-  const currentStage=negativeEvents.length?"RISK_WARNING":dateConflicts.length||technicalStale?"STATE_UNCERTAIN":
-   stock.scan?.stage==="疑似假跌破修复观察"||stock.scan?.stage==="即将突破观察"?"PRELAUNCH_WATCH":
-   stock.scan?.stage==="刚刚放量突破"||stock.scan?.stage==="突破回踩确认"?"STARTUP_CANDIDATE":"UNOBSERVED";
+  const financial=financialByCode.get(stock.code);
+  const financialAsOf=asDay(financial?.asOf);
+  const financialDateConflict=!!(financialAsOf&&asOf&&financialAsOf>asOf);
+  const financialDateStale=!!(financial&&(!financialAsOf||asOf&&financialAsOf<asOf));
+  const financialEvidence=financial?[evidence(financial.source||"点时财务接口",
+   financial.status==="AVAILABLE"?"已取得披露时点不晚于分析日的财务表；单期指标不等于盈利趋势":"财务表状态："+financial.status,{
+    asOf:financial.asOf||asOf||null,metrics:financial.metrics,tables:financial.tables
+   })]:[];
+  const fundamentalStatus=financialDateConflict?"CONFLICT":financialDateStale?"STALE":
+   financial?.status==="AVAILABLE"?"AVAILABLE":
+   financial?.status==="PIT_UNVERIFIED"?"PIT_UNVERIFIED":
+   financial?.status==="PARTIAL"?"PARTIAL":
+   financial?.status==="FETCH_FAILED"?"FETCH_FAILED":"NOT_COVERED";
+  const fundamental=dimension(fundamentalStatus,
+   fundamentalStatus==="AVAILABLE"?"有按披露日期过滤的财务快照；需结合多个报告期验证盈利改善":
+   fundamentalStatus==="PIT_UNVERIFIED"?"供应商历史报表存在分析日后的更新，已隔离，不使用其指标":
+   fundamentalStatus==="PARTIAL"?"仅有部分可用点时财务表，盈利趋势仍不完整":
+   fundamentalStatus==="FETCH_FAILED"?"点时财务接口请求失败，不能据此判断":
+   "未知：未取得带报告期、首次披露时间及更正版本的历史财务/经营数据",
+   financialEvidence,financial?.limitations||["历史财务、业绩预告、订单兑现、收入利润现金流及点时版本仍需完整覆盖。"],
+   financialDateConflict?[{source:financial.source||"点时财务接口",date:financialAsOf,expected:asOf,relation:"FUTURE"}]:[]);
+  const conflicts=[...dateConflicts,...messages.conflicts,...policies.conflicts,...industry.conflicts,...technical.conflicts,...capital.conflicts,...fundamental.conflicts];
+  const previousState=d.lifecycleState[stock.code]||null;
+  const previousStage=previousState?.stage||null;
+  const activeStages=["STARTUP_CANDIDATE","STARTUP_CONFIRMED","TREND_TRACKING"];
+  const previouslyTracked=[...activeStages,"PRELAUNCH_WATCH"].includes(previousStage);
+  const noFreshTechnical=previouslyTracked&&(!stock.scan||stock.scan.lifecycleSignal==="UNKNOWN");
+  const supportBreak=stock.scan?.lifecycleSignal==="EXIT_REVIEW"||stock.scan?.supportBreak===true;
+  const technicalRisk=stock.scan?.lifecycleSignal==="RISK_WARNING";
+  const startupReady=fundamental.status==="AVAILABLE"&&industry.status==="AVAILABLE"&&
+   stock.scan?.lifecycleSignal==="STARTUP_CANDIDATE"&&(alignedLhbEvidence||alignedFlowEvidence)&&capital.status!=="STALE"&&!capitalConflicts.length&&
+   !dateConflicts.length&&!technicalConflict&&!technicalStale&&!negativeEvents.length;
+  const lifecycleRisk=negativeEvents.length>0||supportBreak||technicalRisk;
+  const currentStage=negativeEvents.length?"RISK_WARNING":
+   dateConflicts.length||technicalConflict||technicalStale||noFreshTechnical?"STATE_UNCERTAIN":
+   supportBreak&&activeStages.includes(previousStage)?"EXIT_REVIEW":
+   supportBreak?"RISK_WARNING":
+   technicalRisk?"RISK_WARNING":
+   startupReady?"STARTUP_CONFIRMED":
+   stock.scan?.lifecycleSignal==="STARTUP_CANDIDATE"?"STARTUP_CANDIDATE":
+   previousStage==="STARTUP_CANDIDATE"&&stock.scan?.lifecycleSignal==="TRACKING_CONTEXT"?"TREND_TRACKING":
+   previousStage==="TREND_TRACKING"&&stock.scan?.lifecycleSignal==="TRACKING_CONTEXT"?"TREND_TRACKING":
+   stock.scan?.lifecycleSignal==="PRELAUNCH_WATCH"||stock.scan?.stage==="疑似假跌破修复观察"||stock.scan?.stage==="即将突破观察"?"PRELAUNCH_WATCH":"UNOBSERVED";
+  const transition=previousStage&&previousStage!==currentStage?{
+   from:previousStage,to:currentStage,asOf:asOf||null
+  }:null;
+  const exitJudgment=currentStage==="EXIT_REVIEW"?"REVIEW_EXIT":
+   lifecycleRisk?"RISK_REVIEW":
+   previouslyTracked&&noFreshTechnical?"DATA_INSUFFICIENT":
+   previousStage?"NO_EXIT_TRIGGER":"NOT_TRACKED";
   const lifecycle={
    currentStage,
+   previousStage,
+   transition,
    observationOnly:currentStage==="PRELAUNCH_WATCH"||currentStage==="STARTUP_CANDIDATE",
-   startupConfirmation:"BLOCKED",
-   confirmationGaps:["点时基本面缺失","公司—业务/供应链映射未经验证","概念板块扫描不是全市场覆盖"],
-   riskEvidence:negativeEvents.map(x=>({title:x.title,source:x.source,publishedAt:x.publishedAt||null})),
-   trendTracking:"NOT_COVERED",
-   transitionHistory:"NOT_COVERED",
-   exitJudgment:"NOT_COVERED",
+   startupConfirmation:startupReady?"CONFIRMED":"BLOCKED",
+   confirmationGaps:[
+    fundamentalStatus==="AVAILABLE"?null:"点时基本面未完整可用",
+    "公司—主营业务/产品/订单/供应链映射未经验证",
+    industry.status==="AVAILABLE"?null:"公司业务受益证据尚未核实",
+    stock.scan?null:"当前报告没有该股技术样本",
+    capitalEvidence.length?null:"缺少同股资金证据",
+    dateConflicts.length||technicalConflict?"存在未来日期冲突":null
+   ].filter(Boolean),
+   riskEvidence:[
+    ...negativeEvents.map(x=>({type:"DISCLOSURE",title:x.title,source:x.source,publishedAt:x.publishedAt||null})),
+    ...(supportBreak?[{type:"TECHNICAL_SUPPORT_BREAK",date:stock.scan?.date||null,boxLow:stock.scan?.boxLow??null}]:[]),
+    ...(technicalRisk?[{type:"TECHNICAL_WEAKENING",date:stock.scan?.date||null,reason:stock.scan?.reason||null}]:[])
+   ],
+   trendTracking:currentStage==="TREND_TRACKING"?"TRACKING":"NOT_CONFIRMED",
+   transitionHistory:"CLIENT_LOCAL_STORAGE",
+   exitJudgment,
    note:negativeEvents.length?"负面/混合事件触发风险预警，不等同自动退出。":
+    currentStage==="EXIT_REVIEW"?"跟踪中的支撑位失守，进入退出复核；系统不自动卖出。":
     currentStage==="PRELAUNCH_WATCH"?"仅进入预启动观察，不是买入信号。":
     currentStage==="STARTUP_CANDIDATE"?"只有技术启动候选；未通过基本面、业务映射和历史验证门槛。":
+    currentStage==="TREND_TRACKING"?"延续跟踪技术结构；启动确认门槛仍独立计算。":
     "没有当前扫描证据；不把未入抽样池当作退出或失效。"
   };
   const dimensions={fundamentals:fundamental,messages,policy:policies,industry,technical,capital};
-  const criticalMissing=fundamental.status==="NOT_COVERED"||industry.status!=="AVAILABLE";
+  const criticalMissing=fundamental.status!=="AVAILABLE"||industry.status!=="AVAILABLE";
   const overallStatus=conflicts.length?"CONFLICT":criticalMissing?"DATA_INSUFFICIENT":"PARTIAL";
   return{
    code:stock.code,name:stock.name||null,asOf:asOf||null,origins:stock.origins,
@@ -196,8 +296,8 @@ function buildIntegratedAnalysis(d){
   candidateCount:candidates.size,
   candidates:stockResults,
   missingDimensions:{
-   fundamentals:"NOT_COVERED",verifiedCompanyBusinessMapping:"NOT_COVERED",
-   historicalFundFlows:"NOT_COVERED",persistentLifecycleHistory:"NOT_COVERED"
+   fundamentals:d.financials.length?"CANDIDATE_LEVEL_STATUS":"NOT_COVERED",verifiedCompanyBusinessMapping:"NOT_COVERED",
+   historicalFundFlows:"NOT_COVERED",persistentLifecycleHistory:"CLIENT_LOCAL_STORAGE"
   }
  };
 }
@@ -228,6 +328,8 @@ function fallback(d){
   lines.push("分析日期："+(integrated.asOf||"未提供")+"；候选 "+integrated.candidateCount+" 只；未来日期冲突 "+integrated.marketDateConflicts.length+" 项；较早快照 "+integrated.marketDateDifferences.filter(x=>x.relation==="STALE").length+" 项。");
   for(const stock of integrated.candidates.slice(0,12)){
    lines.push(stock.name+"（"+stock.code+"）综合："+stock.judgment+"；生命周期："+stock.lifecycle.currentStage+"。");
+   if(stock.lifecycle.transition)lines.push("  状态迁移："+stock.lifecycle.transition.from+" → "+stock.lifecycle.transition.to+"（"+(stock.lifecycle.transition.asOf||"日期未提供")+"）");
+   lines.push("  退出判断："+stock.lifecycle.exitJudgment+"；状态历史："+stock.lifecycle.transitionHistory);
    for(const [key,value] of Object.entries(stock.dimensions)){
     const sample=value.evidence.slice(0,2).map(x=>x.claim).join("；");
     lines.push("  "+DIMENSION_LABELS[key]+" ["+value.status+"] "+value.judgment+(sample?"；证据："+sample:"")+(value.gaps.length?"；缺口："+value.gaps[0]:""));
@@ -262,9 +364,9 @@ export async function onRequestPost({request,env}){
    const raw=await response.text();if(!response.ok)throw new Error("AI服务 HTTP "+response.status+"："+raw.slice(0,300));
    const result=JSON.parse(raw),text=result?.choices?.[0]?.message?.content;
    if(!text)throw new Error("AI服务未返回有效文本");
-   return json({ok:true,mode:"ai",report:String(text).slice(0,14000),data:d,model:env.AI_MODEL});
+   return json({ok:true,mode:"ai",report:String(text).slice(0,14000),data:d,integratedAnalysis:d.integratedAnalysis,model:env.AI_MODEL});
   }catch(aiError){
-   return json({ok:true,mode:"rules_fallback",report:ruleReport,data:d,aiError:(aiError?.message||"AI服务不可用").slice(0,300),note:"AI服务异常，已回退为基于公开数据字段的规则版报告。"});
+   return json({ok:true,mode:"rules_fallback",report:ruleReport,data:d,integratedAnalysis:d.integratedAnalysis,aiError:(aiError?.message||"AI服务不可用").slice(0,300),note:"AI服务异常，已回退为基于公开数据字段的规则版报告。"});
   }
  }catch(e){return json({ok:false,error:"生成研判报告失败："+(e?.message||"未知错误")},502)}
 }
