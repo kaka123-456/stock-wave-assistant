@@ -79,7 +79,7 @@
 ## 9. 运行时六维入口
 - 首页日报将公告源的逐源成功状态和新闻、政策、题材、技术、资金、龙虎榜数据一并传入 `/api/report`。
 - `/api/report` 通过证券代码归并候选，输出同股六维证据/缺失/冲突，不做六分数相加；候选最多8只按需调用 `/api/financial`。
-- 财务读取要求 `REPORT_DATE <= asOf`、`NOTICE_DATE < asOf`，排除同日日期级发布并隔离分析日后 `UPDATE_DATE`；接口 live access 未验证，缺失/部分/PIT_UNVERIFIED 均阻断启动确认。
+- 财务读取要求 `REPORT_DATE <= asOf`、`NOTICE_DATE < asOf`，排除同日日期级发布并隔离分析日后 `UPDATE_DATE`。GitHub Actions 已对 002594 的2012Q1真实样本验证接口连通及后续更新隔离；其余表/年份/证券覆盖仍未知，缺失/部分/PIT_UNVERIFIED 均阻断启动确认。
 - `.github/workflows/research-financial-pit-probe.yml` 是手动单样本真实接口探测，Artifact 明确把财务验证与完整历史链路验收分开。
 - `/api/scan` 现在能读取250交易日底部窗口；浏览器自选代码最多15只补充逐日跟踪上下文。量价/换手是代理指标，不等于机构资金。
 - 生命周期阶段迁移由六维结果与自选日线驱动，代码改为 Cloudflare D1 append-only 历史（`RESEARCH_LIFECYCLE_DB`）；必须配置研究/预览绑定并应用迁移，未配置或读写错误会在响应中明确返回，不作已持久化声明。缺少最新扫描会转为状态不确定，不推断退出。经过核实的公司主营业务/订单/供应链受益映射仍未接入，启动确认保持阻断。

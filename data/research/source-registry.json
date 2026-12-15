@@ -11,14 +11,14 @@
     {
       "project": "akfamily/akshare",
       "ref": "default branch at review time",
-      "path": "README and public endpoint documentation",
-      "use": "Reviewed as a candidate and checked endpoint instability caveats; no dependency or package code was added."
+      "path": "stock/finance/stock_disclosure_cninfo.py; stock/holder/stock_hold.py",
+      "use": "Reused the CNINFO stock-code/orgId lookup and disclosure-query field structure for a bounded manual source probe; reviewed Sina quarterly institution-holding methods as candidates. No package dependency was added."
     }
   ],
   "six_dimension_coverage": {
     "fundamentals": {
-      "status": "PIT_CONNECTOR_ADDED_UNVERIFIED",
-      "evidence": "The report flow now requests Eastmoney financial tables for up to eight technical/limit-up candidates and filters by REPORT_DATE and NOTICE_DATE; live endpoint access and historical coverage are not verified in this environment."
+      "status": "LIVE_SINGLE_CASE_PARTIAL_PIT_VERIFIED",
+      "evidence": "A GitHub Actions probe on 2026-12-15 fetched BYD (002594), as-of 2012-07-09: 2012-03-31 rows with 2012-04-26 notice dates were returned. Balance was AVAILABLE; main/income/cashflow rows had 2013-04-26 UPDATE_DATE and were quarantined as PIT_UNVERIFIED. This confirms one historical row and the gate, not general coverage."
     },
     "company_business_linkage": {
       "status": "PARTIAL_ISSUER_STATEMENT_LEADS",
@@ -125,8 +125,8 @@
       "fields": ["report period", "notice date", "update date", "revenue", "net profit", "growth", "leverage", "operating cash flow"],
       "publication_time_evidence": "Rows require NOTICE_DATE < as-of and REPORT_DATE <= as-of; same-day date-only notices are excluded; rows with UPDATE_DATE > as-of are quarantined as PIT_UNVERIFIED",
       "reliability": "Medium/low for research screening; third-party endpoint, not the original exchange disclosure",
-      "status": "CODE_CONNECTED_LIVE_UNVERIFIED",
-      "limitations": ["The local environment could not resolve the data-center host during this run.", "Current tables may overwrite historical comparative values; post-as-of UPDATE_DATE rows are excluded, but absent update dates do not prove immutability.", "Coverage is capped at eight report candidates and is not a historical financial archive."]
+      "status": "LIVE_SINGLE_CASE_PARTIAL_PIT_VERIFIED",
+      "limitations": ["A single 002594 historical probe found 2012Q1 records but only the balance table passed point-in-time update checks; the other three tables were quarantined after later UPDATE_DATE values.", "The local environment could not resolve the data-center host; a research GitHub Actions runner could.", "Current tables may overwrite historical comparative values; absent update dates do not prove immutability.", "Coverage is capped at eight report candidates and is not a historical financial archive."]
     },
     {
       "source_id": "cninfo_disclosures",

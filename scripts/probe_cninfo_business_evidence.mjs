@@ -30,12 +30,22 @@ try {
   if (!/^\d{6}$/.test(code) || !/^\d{4}-\d{2}-\d{2}$/.test(asOf)) {
     throw new Error("Expected a six-digit code and YYYY-MM-DD as-of date");
   }
+  const listingResponse = await fetch("https://www.cninfo.com.cn/new/data/szse_stock.json", {
+    headers: { "User-Agent": "Mozilla/5.0", "Referer": "https://www.cninfo.com.cn/" },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!listingResponse.ok) throw new Error(`CNINFO issuer-list HTTP ${listingResponse.status}`);
+  const listing = await listingResponse.json();
+  const issuer = (listing.stockList || []).find(item => String(item.code) === code);
+  if (!issuer?.orgId) throw new Error(`CNINFO issuer list has no orgId for ${code}`);
+  const year = Number(asOf.slice(0, 4));
+  const startDate = `${year - 2}-01-01`;
   const form = new URLSearchParams({
-    stock: code,
     tabName: "fulltext",
-    column: code.startsWith("6") ? "sse" : "szse",
-    plate: code.startsWith("6") ? "sh" : "sz",
-    seDate: `${Number(asOf.slice(0, 4)) - 2}-01-01~${asOf}`,
+    column: "szse",
+    plate: "",
+    stock: `${code},${issuer.orgId}`,
+    seDate: `${startDate}~${asOf}`,
     pageNum: "1",
     pageSize: "50",
     isHLtitle: "true",
@@ -61,7 +71,7 @@ try {
   const rows = Array.isArray(payload.announcements) ? payload.announcements : [];
   const reports = rows.filter(row => /年度报告|半年度报告|年报|半年报/.test(String(row.announcementTitle || "")));
   result.status = reports.length ? "DOCUMENTS_FOUND" : "NO_ANNUAL_REPORT_MATCH";
-  result.totalRecords = Number(payload.totalRecordNum) || rows.length;
+  result.totalRecords = Number(payload.totalAnnouncement) || rows.length;
   for (const row of reports.slice(0, 5)) {
     const publishedAt = disclosedAt(row.announcementTime);
     const adjunctUrl = String(row.adjunctUrl || "");

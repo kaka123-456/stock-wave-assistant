@@ -38,7 +38,7 @@
 - 证券关联只在公告明确含证券代码时创建；政策行业标签保留为低置信行业线索，不推导公司受益。财报、业务分部、供应链、历史资金流和生命周期跟踪缺失会在产物中明确列出。
 - `.github/workflows/research-linkage-pit-audit.yml` 仅在 `research/**` 分支变更或手动触发时运行，读取仓库已保存快照并上传90天研究 Artifact；仅 `contents: read`，不调用 Pages、无生产部署、无仓库写入。
 - 当前归档证据仅覆盖 2026-12-09 至 2026-12-14，因此可验证规范化和时间防泄漏行为，不能支持跨年政策/公告解释或完整历史主升浪案例。
-- `/api/financial` 新增按 `REPORT_DATE`、`NOTICE_DATE` 的点时过滤；`NOTICE_DATE` 必须早于分析日，分析日当天仅有日期精度的披露被排除；供应商 `UPDATE_DATE` 晚于分析日则隔离并标为 `PIT_UNVERIFIED`。本次环境无法解析 Eastmoney 数据中心域名，接口仅通过 mock 响应测试，不能宣称取得真实历史财务覆盖。
+- `/api/financial` 新增按 `REPORT_DATE`、`NOTICE_DATE` 的点时过滤；`NOTICE_DATE` 必须早于分析日，分析日当天仅有日期精度的披露被排除；供应商 `UPDATE_DATE` 晚于分析日则隔离并标为 `PIT_UNVERIFIED`。GitHub Actions 的真实样本 `002594 / 2012-07-09` 返回2012-03-31财务行：资产负债表通过，主要财务、利润表、现金流表因后续更新被隔离；只证明存在这一历史报表期，不能证明其余年份/证券完整。
 - `.github/workflows/research-financial-pit-probe.yml` 可手动探测单一历史代码/日期，并仅上传30天研究 Artifact；它不写仓库数据、不部署，也不声称完成公司受益、技术和资金的端到端案例。
 - `/api/scan` 现请求320根日线，使250根历史底部bars（最近20根之外）可计算；只有120根历史bars时降级。自选最多15代码进入每日技术上下文。生命周期代码现通过 D1 `RESEARCH_LIFECYCLE_DB` 按证券代码追加日期、阶段与迁移记录；应用 `migrations/0001_research_lifecycle.sql` 并配置研究环境绑定前，接口返回 `NOT_CONFIGURED`，本分支没有部署或伪称已验证远端持久化。
 - 资金维度将量比、换手和波动收敛作为量价代理明确列示，不冒充机构资金。公司主营业务、订单、客户及产能仍无经源文档核验的映射，相关候选继续阻断启动确认。
