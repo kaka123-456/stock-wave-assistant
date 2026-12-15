@@ -82,6 +82,36 @@ async function analyze(input, env = {}) {
   return body;
 }
 
+function memoryD1(initialRows = []) {
+  const rows = [...initialRows];
+  return {
+    rows,
+    prepare(sql) {
+      return {
+        sql,
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        async first() {
+          const code = this.values[0];
+          return rows.filter(row => row.code === code)
+            .sort((a, b) => a.as_of.localeCompare(b.as_of) || a.id - b.id)
+            .map(row => ({ asOf: row.as_of, stage: row.stage })).at(-1) || null;
+        },
+      };
+    },
+    async batch(statements) {
+      return statements.map(statement => {
+        const [code, as_of, stage, overall_status, transition_json, recorded_at, minimumDate] = statement.values;
+        const latestDate = rows.filter(row => row.code === code).map(row => row.as_of).sort().at(-1) || "";
+        const duplicate = rows.some(row => row.code === code && row.as_of === as_of && row.stage === stage);
+        if (as_of < latestDate || as_of < minimumDate || duplicate) return { meta: { changes: 0 } };
+        rows.push({ id: rows.length + 1, code, as_of, stage, overall_status, transition_json, recorded_at });
+        return { meta: { changes: 1 } };
+      });
+    },
+  };
+}
+
 const result = await analyze(sample);
 const assessment = result.integratedAnalysis;
 assert.ok(assessment, "report endpoint returns the computed integrated assessment");
@@ -99,6 +129,7 @@ assert.equal(stock.dimensions.capital.evidence[2].source, "成交量/换手代�
 assert.equal(stock.lifecycle.currentStage, "RISK_WARNING");
 assert.equal(stock.lifecycle.startupConfirmation, "BLOCKED");
 assert.equal(stock.lifecycle.exitJudgment, "RISK_REVIEW");
+assert.equal(result.lifecyclePersistence.status, "NOT_CONFIGURED");
 assert.match(result.report, /六维同股联动判断/);
 assert.match(result.report, /证据不足，不确认主升浪/);
 
@@ -132,6 +163,26 @@ watch.scan.items[0].stage = "即将突破观察";
 const watchResult = await analyze(watch);
 assert.equal(watchResult.integratedAnalysis.candidates[0].lifecycle.currentStage, "PRELAUNCH_WATCH");
 assert.equal(watchResult.integratedAnalysis.candidates[0].lifecycle.observationOnly, true);
+
+const issuerEvidence = structuredClone(watch);
+issuerEvidence.announcements = [{
+  code: "600001",
+  name: "样例股份",
+  title: "公司动力电池产品新增客户订单",
+  answer: "公司回复称动力电池产品已经向客户交付。",
+  sentiment: "positive",
+  publishedAt: "2026-03-01T10:00:00+08:00",
+  source: "巨潮互动易",
+  sourceId: "cninfo_irm",
+  url: "https://irm.cninfo.com.cn/ircs/question/questionDetail?questionId=1",
+}];
+const issuerEvidenceResult = await analyze(issuerEvidence);
+const issuerIndustry = issuerEvidenceResult.integratedAnalysis.candidates[0].dimensions.industry;
+assert.ok(issuerIndustry.evidence.some(item =>
+  item.relation === "issuer_business_disclosure_lead" && item.claimTypes.includes("订单/合同")
+));
+assert.equal(issuerIndustry.status, "PARTIAL");
+assert.equal(issuerEvidenceResult.integratedAnalysis.candidates[0].lifecycle.startupConfirmation, "BLOCKED");
 
 const withFinancial = structuredClone(watch);
 withFinancial.financials = [{
@@ -205,22 +256,41 @@ tracked.scan.trackedItems = [{
   boxLow: 8,
   supportBreak: false,
 }];
-tracked.lifecycleState = { "600001": { stage: "STARTUP_CANDIDATE", asOf: "2026-03-01" } };
-const trackingResult = await analyze(tracked);
+const lifecycleDb = memoryD1([{
+  id: 1,
+  code: "600001",
+  as_of: "2026-03-01",
+  stage: "STARTUP_CANDIDATE",
+  overall_status: "PARTIAL",
+}]);
+const trackingResult = await analyze(tracked, { RESEARCH_LIFECYCLE_DB: lifecycleDb });
 assert.equal(trackingResult.integratedAnalysis.candidates[0].lifecycle.currentStage, "TREND_TRACKING");
 assert.deepEqual(trackingResult.integratedAnalysis.candidates[0].lifecycle.transition, {
   from: "STARTUP_CANDIDATE",
   to: "TREND_TRACKING",
   asOf: "2026-03-02",
 });
+assert.equal(trackingResult.lifecyclePersistence.status, "OK");
+assert.equal(lifecycleDb.rows.at(-1).stage, "TREND_TRACKING");
 
 tracked.scan.trackedItems[0].stage = "支撑位失守复核";
 tracked.scan.trackedItems[0].lifecycleSignal = "EXIT_REVIEW";
 tracked.scan.trackedItems[0].supportBreak = true;
-tracked.lifecycleState["600001"] = { stage: "TREND_TRACKING", asOf: "2026-03-02" };
-const exitReviewResult = await analyze(tracked);
+const exitReviewResult = await analyze(tracked, { RESEARCH_LIFECYCLE_DB: lifecycleDb });
 assert.equal(exitReviewResult.integratedAnalysis.candidates[0].lifecycle.currentStage, "EXIT_REVIEW");
 assert.equal(exitReviewResult.integratedAnalysis.candidates[0].lifecycle.exitJudgment, "REVIEW_EXIT");
+assert.equal(exitReviewResult.lifecyclePersistence.status, "OK");
+assert.equal(lifecycleDb.rows.at(-1).stage, "EXIT_REVIEW");
+assert.equal(lifecycleDb.rows.length, 3);
+const olderLifecycleReport = structuredClone(tracked);
+olderLifecycleReport.date = "2026-03-01";
+olderLifecycleReport.limitup.date = "2026-03-01";
+olderLifecycleReport.scan.date = "2026-03-01";
+olderLifecycleReport.scan.trackedItems[0].date = "2026-03-01";
+const olderLifecycleResult = await analyze(olderLifecycleReport, { RESEARCH_LIFECYCLE_DB: lifecycleDb });
+assert.equal(olderLifecycleResult.integratedAnalysis.candidates[0].lifecycle.previousStage, null);
+assert.equal(olderLifecycleResult.lifecyclePersistence.records, 0);
+assert.equal(lifecycleDb.rows.at(-1).stage, "EXIT_REVIEW");
 
 const capitalConflict = structuredClone(watch);
 capitalConflict.lhb.items[0].net = -100000;

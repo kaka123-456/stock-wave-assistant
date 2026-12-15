@@ -10,9 +10,12 @@ on:
       - "functions/api/report.js"
       - "functions/api/financial.js"
       - "functions/api/scan.js"
+      - "migrations/0001_research_lifecycle.sql"
       - "scripts/test_report_integration.mjs"
       - "scripts/test_financial_pit.mjs"
       - "scripts/test_scan_integration.mjs"
+      - "scripts/probe_financial_pit_live.mjs"
+      - "scripts/probe_cninfo_business_evidence.mjs"
       - ".github/workflows/research-linkage-smoke.yml"
   pull_request:
     branches:
@@ -23,11 +26,25 @@ on:
       - "functions/api/report.js"
       - "functions/api/financial.js"
       - "functions/api/scan.js"
+      - "migrations/0001_research_lifecycle.sql"
       - "scripts/test_report_integration.mjs"
       - "scripts/test_financial_pit.mjs"
       - "scripts/test_scan_integration.mjs"
+      - "scripts/probe_financial_pit_live.mjs"
+      - "scripts/probe_cninfo_business_evidence.mjs"
       - ".github/workflows/research-linkage-smoke.yml"
   workflow_dispatch:
+    inputs:
+      live_financial_probe:
+        description: Probe one real Eastmoney historical financial record
+        required: false
+        type: boolean
+        default: false
+      live_cninfo_business_probe:
+        description: Probe one historical CNINFO issuer report and excerpt
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -75,7 +92,7 @@ jobs:
               "report accepts announcements": "announcements:(Array.isArray(d.announcements)" in report,
               "report checks fundamental transmission": "公司基本面传导与预期差" in report,
               "report computes the unified six-dimension engine": "buildIntegratedAnalysis(d)" in report,
-              "report enforces missing-data confirmation gates": 'startupConfirmation:"BLOCKED"' in report,
+              "report enforces missing-data confirmation gates": 'startupConfirmation:startupReady?"CONFIRMED":"BLOCKED"' in report,
               "research framework event-first rule": "事件/消息/公告 → 公司基本面变化 → 盈利预期变化" in framework,
           }
           for name, ok in checks.items():
@@ -83,3 +100,23 @@ jobs:
           if not all(checks.values()):
               raise SystemExit(1)
           PY
+      - name: Probe live Eastmoney PIT financial data
+        if: inputs.live_financial_probe
+        run: node scripts/probe_financial_pit_live.mjs /tmp/financial-pit-live.json
+      - name: Preserve live financial probe result
+        if: inputs.live_financial_probe && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: research-financial-pit-live-${{ github.run_id }}
+          path: /tmp/financial-pit-live.json
+          retention-days: 30
+      - name: Probe CNINFO historical company disclosure
+        if: inputs.live_cninfo_business_probe
+        run: node scripts/probe_cninfo_business_evidence.mjs 002594 2012-07-09 /tmp/cninfo-business-probe.json
+      - name: Preserve CNINFO business evidence probe
+        if: inputs.live_cninfo_business_probe && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: research-cninfo-business-probe-${{ github.run_id }}
+          path: /tmp/cninfo-business-probe.json
+          retention-days: 30

@@ -82,7 +82,7 @@
 - 财务读取要求 `REPORT_DATE <= asOf`、`NOTICE_DATE < asOf`，排除同日日期级发布并隔离分析日后 `UPDATE_DATE`；接口 live access 未验证，缺失/部分/PIT_UNVERIFIED 均阻断启动确认。
 - `.github/workflows/research-financial-pit-probe.yml` 是手动单样本真实接口探测，Artifact 明确把财务验证与完整历史链路验收分开。
 - `/api/scan` 现在能读取250交易日底部窗口；浏览器自选代码最多15只补充逐日跟踪上下文。量价/换手是代理指标，不等于机构资金。
-- 生命周期阶段迁移由六维结果与自选日线驱动，迁移历史保存在当前浏览器 localStorage（非服务器级/跨设备状态）；缺少最新扫描会转为状态不确定，不推断退出。经过核实的公司主营业务/订单/供应链受益映射仍未接入，启动确认保持阻断。
+- 生命周期阶段迁移由六维结果与自选日线驱动，代码改为 Cloudflare D1 append-only 历史（`RESEARCH_LIFECYCLE_DB`）；必须配置研究/预览绑定并应用迁移，未配置或读写错误会在响应中明确返回，不作已持久化声明。缺少最新扫描会转为状态不确定，不推断退出。经过核实的公司主营业务/订单/供应链受益映射仍未接入，启动确认保持阻断。
 
 机器可读结构约束：
 - `schemas/linkage-event.schema.json`：规范化事件记录JSON Schema。

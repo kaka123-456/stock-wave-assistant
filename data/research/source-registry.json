@@ -21,8 +21,8 @@
       "evidence": "The report flow now requests Eastmoney financial tables for up to eight technical/limit-up candidates and filters by REPORT_DATE and NOTICE_DATE; live endpoint access and historical coverage are not verified in this environment."
     },
     "company_business_linkage": {
-      "status": "NOT_COVERED",
-      "evidence": "Exact-code announcement leads remain separate from verified principal business, product, order, customer, capacity, or supply-chain evidence; these claims still block startup confirmation."
+      "status": "PARTIAL_ISSUER_STATEMENT_LEADS",
+      "evidence": "Exact-code, as-of-filtered CNINFO IR replies and Eastmoney announcement titles with explicit order/product/customer/capacity terms now enter the industry dimension as issuer-statement leads. Original documents, policy transmission, and earnings realization remain unverified and block startup confirmation."
     },
     "news": {
       "status": "PARTIAL",
@@ -45,8 +45,8 @@
       "evidence": "Recent provider snapshots contain flow/LHB values; the radar now also joins volume, turnover, and volatility-contraction proxies. Complete historical institutional flow/ownership series is not established."
     },
     "lifecycle": {
-      "status": "CLIENT_LOCAL_PARTIAL",
-      "evidence": "Current per-browser localStorage records dated stage transitions for up to 60 codes/90 events each; no server-side or cross-device history."
+      "status": "SERVER_D1_CODE_ADDED_BINDING_UNCONFIGURED",
+      "evidence": "The report endpoint appends date/stage/transition records to a Cloudflare D1 binding and loads the latest prior state. The migration is checked in, but this branch has no configured research D1 binding or deployed runtime verification."
     }
   },
   "sources": [
@@ -153,6 +153,19 @@
       "reliability": "Low for strict point-in-time beneficiary claims",
       "status": "NOT_CONNECTED_PIT_UNVERIFIED",
       "limitations": ["Report period is not publication time; never use these segments as verified historical benefit evidence without original disclosed source documents."]
+    },
+    {
+      "source_id": "sina_institutional_holders_candidate",
+      "provider": "Sina Finance via AKShare adapter",
+      "url": "https://vip.stock.finance.sina.com.cn/q/go.php/vComStockHold/kind/jgcg/index.phtml",
+      "access": "AKShare stock_institute_hold / stock_institute_hold_detail source indexed on GitHub; not installed or connected",
+      "coverage": "AKShare documentation describes quarterly periods from 2005; current endpoint completeness not verified",
+      "frequency": "Quarterly report periods",
+      "fields": ["issuer code", "fund/institution name", "share count", "holding ratio", "reporting quarter"],
+      "publication_time_evidence": "Report quarter is not first public disclosure time; requires official filing or CNINFO disclosure-date join before point-in-time use",
+      "reliability": "Candidate only; secondary-source holdings and endpoint availability are unverified",
+      "status": "CANDIDATE_NOT_VALIDATED",
+      "limitations": ["Current environment DNS could not resolve Sina.", "Do not interpret quarter-end holdings as transaction flow or as information available on the quarter-end date.", "No rows are passed to the model."]
     },
     {
       "source_id": "sse_szse",
