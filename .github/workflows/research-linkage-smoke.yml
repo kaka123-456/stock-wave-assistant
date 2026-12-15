@@ -110,6 +110,11 @@ jobs:
           name: research-financial-pit-live-${{ github.run_id }}
           path: /tmp/financial-pit-live.json
           retention-days: 30
+      - name: Install PDF text extractor for the single-source probe
+        if: inputs.live_cninfo_business_probe
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
       - name: Probe CNINFO historical company disclosure
         if: inputs.live_cninfo_business_probe
         run: node scripts/probe_cninfo_business_evidence.mjs 002594 2012-07-09 /tmp/cninfo-business-probe.json
