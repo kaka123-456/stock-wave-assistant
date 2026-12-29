@@ -34,18 +34,18 @@ jobs:
       - run: python -m pip install --upgrade pip pytest
       - run: python -m pytest -q tests/test_validate_collector_artifact.py tests/test_run_unified_33_domain_acceptance.py
       - name: Run the 33-domain acceptance suite
-        if: github.event_name == 'workflow_dispatch'
+        if: always()
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           args=()
-          if [ "${{ inputs.verify_github_runs }}" = "true" ]; then args+=(--verify-github-runs); fi
+          if [ "${{ inputs.verify_github_runs }}" = "true" ] && [ "${{ github.event_name }}" = "workflow_dispatch" ]; then args+=(--verify-github-runs); fi
           python scripts/run_unified_33_domain_acceptance.py \
             --artifact-root "${{ inputs.artifact_root || 'artifacts/collectors' }}" \
             --output-dir reports/33-domain-acceptance "${args[@]}"
       - name: Upload unified acceptance report
-        if: always() && github.event_name == 'workflow_dispatch'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: unified-33-domain-acceptance-report
