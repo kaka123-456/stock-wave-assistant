@@ -235,6 +235,43 @@ else:
             result["exit_code"] = resumed.returncode
             if resumed.returncode != 0:
                 result["stderr_tail"] = resumed.stderr[-4000:]
+        if PR == 188:
+            # The CNINFO collector emits one isolated v2 package per dataset.
+            # Do not synthesize a single shared manifest for multiple domains.
+            expected_cninfo_domains = (
+                "company_product_patent_certification_history",
+                "company_products_technology_patents",
+                "company_customer_supplier_order_history",
+                "customers_suppliers_orders_capacity_yield",
+                "announcement_fulltext_pdf_archive",
+            )
+            cninfo_root = ROOT / "artifacts" / "collectors"
+            cninfo_status = {}
+            for dataset_id in expected_cninfo_domains:
+                package = cninfo_root / dataset_id
+                manifest_file = package / "manifest.json"
+                raw_file = package / "raw.jsonl"
+                normalized_file = package / "normalized.jsonl"
+                checkpoint_file = package / "checkpoint.json"
+                required_files = (manifest_file, raw_file, normalized_file, checkpoint_file)
+                if not all(path.is_file() for path in required_files):
+                    cninfo_status[dataset_id] = "MISSING_PACKAGE_FILES"
+                    continue
+                try:
+                    package_manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+                    cninfo_status[dataset_id] = {
+                        "contract_version": package_manifest.get("contract_version"),
+                        "strict_pit_ready": package_manifest.get("strict_pit_ready"),
+                        "coverage_complete": package_manifest.get("coverage", {}).get("complete"),
+                        "manifest_sha256": hashlib.sha256(manifest_file.read_bytes()).hexdigest(),
+                    }
+                except (OSError, json.JSONDecodeError) as exc:
+                    cninfo_status[dataset_id] = f"INVALID_MANIFEST:{type(exc).__name__}"
+            result["cninfo_domain_packages"] = cninfo_status
+            result["cninfo_packages_complete"] = all(
+                isinstance(value, dict) and value.get("contract_version") == "v2"
+                for value in cninfo_status.values()
+            )
         manifests = sorted(OUT.rglob("manifest.json"))
         if manifests:
             manifest_path = manifests[0]
