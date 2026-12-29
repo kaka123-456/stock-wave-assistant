@@ -103,3 +103,25 @@ def test_smoke_result_manifest_hash_is_refreshed_after_normalization(tmp_path):
     result = json.loads((smoke_root / "smoke-result.json").read_text(encoding="utf-8"))
     expected_hash = hashlib.sha256((domain / "manifest.json").read_bytes()).hexdigest()
     assert result["contract_artifact"]["manifest_sha256"] == expected_hash
+
+
+def test_stale_coverage_evidence_hash_is_not_silently_rewritten(tmp_path):
+    root = tmp_path / "collectors"
+    domain = root / "example_domain"
+    _write(domain / "expected.jsonl", '{"unit_id":"u1","year":2026,"entity_id":"issuer-1"}\\n')
+    evidence = {
+        "coverage_schema": "longxing.coverage-reconciliation.v1",
+        "expected_units_file": "expected.jsonl",
+    }
+    _write(domain / "coverage-evidence.json", json.dumps(evidence))
+    _write(domain / "manifest.json", json.dumps({
+        "dataset_id": "example_domain",
+        "coverage": {"complete": False, "limitations": ["bounded only"],
+                     "evidence": [{"path": "coverage-evidence.json", "sha256": "stale"}]},
+    }))
+    before = (domain / "coverage-evidence.json").read_bytes()
+    result = normalize_coverage_evidence(root)
+    after = (domain / "coverage-evidence.json").read_bytes()
+    assert after == before
+    assert result["updated_evidence_files"] == 0
+    assert result["skipped_references"]
