@@ -170,7 +170,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           pattern: 33-domain-bounded-source-smoke-pr*
-          path: .
+          path: artifacts/
           merge-multiple: true
       - name: Run fail-closed unified acceptance on produced domain artifacts
         run: |
