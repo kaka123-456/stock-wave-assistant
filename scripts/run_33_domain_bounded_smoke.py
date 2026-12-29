@@ -1301,12 +1301,11 @@ else:
                     if isinstance(normalized_name, str) and (OUT / normalized_name).is_file():
                         normalized_sources.append(OUT / normalized_name)
                 raw_path = contract_root / "raw.jsonl"
-                with raw_path.open("w", encoding="utf-8") as raw_out:
-                    for source_path in raw_sources:
-                        with source_path.open(encoding="utf-8") as source_in:
-                            for line in source_in:
-                                if line.strip():
-                                    raw_out.write(line.rstrip("\n") + "\n")
+                raw_source_rows = []
+                for source_path in raw_sources:
+                    for line in source_path.read_text(encoding="utf-8").splitlines():
+                        if line.strip():
+                            raw_source_rows.append(json.loads(line))
                 normalized_path = contract_root / "normalized.jsonl"
                 normalized_rows = []
                 source_lines = []
@@ -1319,9 +1318,11 @@ else:
                 seen_ids = set()
                 for line in source_lines:
                     row = json.loads(line)
+                    source_record = row.get("source_record") if isinstance(row.get("source_record"), dict) else row
+                    canonical_source = json.dumps(source_record, ensure_ascii=False, sort_keys=True, default=str, separators=(",", ":"))
                     source_id = row.get("source_record_id")
                     if not isinstance(source_id, str) or not source_id:
-                        source_id = hashlib.sha256(line.encode("utf-8")).hexdigest()
+                        source_id = hashlib.sha256(canonical_source.encode("utf-8")).hexdigest()
                     if source_id in seen_ids:
                         continue
                     seen_ids.add(source_id)
@@ -1343,6 +1344,30 @@ else:
                     normalized["observed_at"] = captured_at
                     normalized["captured_at"] = captured_at
                     normalized_rows.append(normalized)
+                normalized_by_source = {}
+                for normalized in normalized_rows:
+                    source_record = normalized.get("source_record") if isinstance(normalized.get("source_record"), dict) else normalized
+                    canonical_source = json.dumps(source_record, ensure_ascii=False, sort_keys=True, default=str, separators=(",", ":"))
+                    normalized_by_source[hashlib.sha256(canonical_source.encode("utf-8")).hexdigest()] = normalized["source_record_id"]
+                raw_envelopes = []
+                for original in raw_source_rows:
+                    source_record = original.get("source_record") if isinstance(original.get("source_record"), dict) else original
+                    if not isinstance(source_record, dict):
+                        source_record = original
+                    canonical_source = json.dumps(source_record, ensure_ascii=False, sort_keys=True, default=str, separators=(",", ":"))
+                    source_hash = hashlib.sha256(canonical_source.encode("utf-8")).hexdigest()
+                    source_id = normalized_by_source.get(source_hash) or original.get("source_record_id") or source_hash
+                    raw_envelopes.append({
+                        "dataset_id": dataset_id,
+                        "source_record_id": source_id,
+                        "source_record": source_record,
+                        "captured_at": original.get("captured_at") or payload.get("captured_at"),
+                        "source_url": original.get("source_url") or original.get("url"),
+                    })
+                raw_path.write_text(
+                    "".join(json.dumps(row, ensure_ascii=False, default=str) + "\n" for row in raw_envelopes),
+                    encoding="utf-8",
+                )
                 normalized_path.write_text(
                     "".join(json.dumps(row, ensure_ascii=False, default=str) + "\n" for row in normalized_rows),
                     encoding="utf-8",
