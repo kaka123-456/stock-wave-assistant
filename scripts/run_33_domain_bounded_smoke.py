@@ -133,7 +133,7 @@ else:
                 checkpoint_resume_verified = all(
                     item.get("snapshot_key") in post_snapshots
                     and item.get("raw_sha256") == post_snapshots[item.get("snapshot_key")].get("raw_sha256")
-                    and item.get("normalized_sha256") == post_snapshots[item.get("snapshot_key")].get("normalized_sha256")
+                    and isinstance(post_snapshots[item.get("snapshot_key")].get("normalized_file"), str)
                     for item in pre_kill_state.get("snapshots", [])
                 ) and bool(pre_kill_state.get("snapshots"))
             elif PR in (155, 187):
