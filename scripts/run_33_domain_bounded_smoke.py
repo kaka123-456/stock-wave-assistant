@@ -44,7 +44,7 @@ COMMANDS = {
   165: ["scripts/collect_industry_commodity_price_inventory.py", "--trade-date","20261223","--output-dir",str(OUT),"--commodities","铜"],
   170: ["scripts/collect_historical_price_limit_st_rules.py", "--build-inputs-from-baostock","--start-date","2026-12-23","--end-date","2026-12-23","--max-securities","2","--output-dir",str(OUT)],
   171: ["scripts/collect_pledge_reduction_unlocks_history.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--timeout-seconds","60","--max-pages-per-feed","1"],
-  180: ["scripts/collect_historical_suspension_resumption.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0","--max-tasks","1"],
+  180: ["scripts/collect_historical_suspension_resumption.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0","--max-tasks","1","--resume"],
   186: ["scripts/collect_shareholder_top10_history.py", "--securities-file",str(codes),"--quarters-file",str(quarters),"--output-dir",str(OUT),"--retries","1"],
   187: ["scripts/collect_institutional_fund_holdings_history.py", "--start-year","2025","--end-year","2025","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
   188: ["scripts/collect_company_operating_evidence_cninfo.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--page-size","1","--max-pages","1"],
@@ -78,7 +78,7 @@ else:
     command = [sys.executable, *COMMANDS[PR]]
     result["command_entrypoint"] = COMMANDS[PR][0]
     try:
-        if PR == 161:
+        if PR in (161, 180):
             # Force-stop the live collector immediately after its first durable
             # feed checkpoint, then restart the same date. The collector's own
             # test pause is deliberately bounded and only used in this CI probe.
@@ -96,7 +96,11 @@ else:
                 if checkpoint_path.is_file():
                     try:
                         state = json.loads(checkpoint_path.read_text(encoding="utf-8"))
-                        if state.get("completed"):
+                        completed_tasks = state.get("completed") or [
+                            key for key, task in state.get("tasks", {}).items()
+                            if isinstance(task, dict) and task.get("status") in {"candidate_rows_acquired", "empty_response_acquired"}
+                        ]
+                        if completed_tasks:
                             pre_kill_checkpoint = hashlib.sha256(checkpoint_path.read_bytes()).hexdigest()
                             process.kill()
                             first_stdout, first_stderr = process.communicate(timeout=15)
@@ -159,22 +163,7 @@ else:
             result["counts"] = payload.get("counts", {})
             result["coverage_complete"] = payload.get("coverage_complete", payload.get("coverage", {}).get("complete", False) if isinstance(payload.get("coverage"),dict) else False)
             result["strict_pit_ready"] = payload.get("strict_pit_ready", False)
-            if PR == 180:
-                pagination = payload.get("pagination", {})
-                result["resume_probe"] = {
-                    **result.get("resume_probe", {}),
-                    "manifest_resumed": pagination.get("resumed") is True,
-                    "manifest_resume_verified": pagination.get("resume_verified") is True,
-                    "skipped_completed_count": payload.get("skipped_completed_count", 0),
-                    "checkpoint_sha256": payload.get("checkpoint_sha256"),
-                    "verified": (
-                        result.get("resume_probe", {}).get("second_process_exit_code") == 0
-                        and pagination.get("resumed") is True
-                        and pagination.get("resume_verified") is True
-                        and payload.get("skipped_completed_count", 0) >= 1
-                    ),
-                }
-            if PR == 161:
+            if PR in (161, 180):
                 pagination = payload.get("pagination", {})
                 tests = payload.get("tests", {})
                 result["forced_kill_resume_probe"] = {
@@ -220,19 +209,27 @@ else:
             # T3 contract layout only after live C7 + forced-kill C2 evidence is
             # present. Coverage remains explicitly partial; this is not a T1/PIT
             # claim and does not upgrade the other domains.
-            if PR == 161 and result.get("forced_kill_resume_probe", {}).get("verified") is True:
-                dataset_id = "market_daily_breadth_turnover_sentiment_history"
+            if PR in (161, 180) and result.get("forced_kill_resume_probe", {}).get("verified") is True:
+                dataset_id = payload["dataset_id"]
                 contract_root = ROOT / "artifacts" / "collectors" / dataset_id
                 contract_root.mkdir(parents=True, exist_ok=True)
-                entrypoint_source = ROOT / payload["collector_entrypoint"]
+                entrypoint_value = payload["collector_entrypoint"]
+                entrypoint_source = ROOT / entrypoint_value
+                if not entrypoint_source.is_file():
+                    entrypoint_source = OUT / entrypoint_value
                 entrypoint_copy = OUT / "collector_entrypoint.py"
-                shutil.copy2(entrypoint_source, entrypoint_copy)
+                if entrypoint_source.resolve() != entrypoint_copy.resolve():
+                    shutil.copy2(entrypoint_source, entrypoint_copy)
                 payload["collector_entrypoint"] = {
                     "path": "collector_entrypoint.py",
                     "sha256": hashlib.sha256(entrypoint_copy.read_bytes()).hexdigest(),
                 }
-                payload["acceptance_tier"] = "T3_MARKET_AUXILIARY"
-                payload["primary_key_fields"] = ["primary_key"]
+                if PR == 161:
+                    payload["acceptance_tier"] = "T3_MARKET_AUXILIARY"
+                    payload["primary_key_fields"] = ["primary_key"]
+                else:
+                    payload["acceptance_tier"] = "T2_CORPORATE_CONTEXT"
+                    payload["primary_key_fields"] = ["row_sha256"]
                 for index, task in enumerate(payload.get("tasks", [])):
                     evidence_rel = f"task-evidence/task-{index + 1:03d}.json"
                     evidence_path = OUT / evidence_rel
