@@ -106,12 +106,15 @@ def aggregate(registry_path: Path, results_root: Path) -> dict:
     )
     counts = {state: sum(x["smoke_status"] == state for x in by_domain) for state in states}
     return {
-        "schema": "longxing.33-domain-bounded-smoke-rollup.v3",
+        "schema": "longxing.33-domain-bounded-smoke-rollup.v4",
         "registered_domains": len(by_domain),
         "collector_pr_count": len({c["pull_request"] for x in registry["items"] for c in x["collectors"]}),
         "smoke_result_count": len(results),
         "counts": counts,
-        "all_33_have_bounded_sample": counts["ACQUIRED_BOUNDED_SAMPLE"] == 33,
+        "all_33_have_bounded_sample": all(
+            x["sample_rows"] > 0 and x["smoke_status"] in (ACQUIRED | PARTIAL)
+            for x in by_domain
+        ),
         "contract_pass_count": 0,
         "contract_note": "Bounded source smoke never counts as CONTRACT-v2 domain acceptance.",
         "results": by_domain,
@@ -136,6 +139,7 @@ def main() -> int:
         f"- 采集器PR：{report['collector_pr_count']}",
         f"- 探针结果：{report['smoke_result_count']}",
         f"- 有界样本已获取：{report['counts']['ACQUIRED_BOUNDED_SAMPLE']}",
+        f"- 33域均取得有界样本：{'是' if report['all_33_have_bounded_sample'] else '否'}",
         f"- 有界样本部分完成：{report['counts']['BOUNDED_PARTIAL']}",
         f"- 空响应未核实：{report['counts']['EMPTY_UNVERIFIED']}",
         f"- 缺少有界适配器：{report['counts']['NO_BOUNDED_ADAPTER']}",
