@@ -128,10 +128,21 @@ def validate_domain(manifest_path: Path, expected_id: str, expected_tier: str) -
 
     pagination = manifest.get("pagination") if isinstance(manifest.get("pagination"), dict) else {}
     mode = pagination.get("mode")
-    if mode not in PAGINATION_MODES:
+    # Collectors may paginate by durable business units (date/feed, security/
+    # quarter, index, etc.) rather than HTTP page numbers. Accept only the
+    # explicit durable-checkpoint convention, never an arbitrary description.
+    durable_unit_mode = (
+        isinstance(mode, str)
+        and mode.startswith("per-")
+        and mode.endswith("durable checkpoint")
+    )
+    if mode not in PAGINATION_MODES and not durable_unit_mode:
         errors.append(f"pagination.mode unsupported: {mode!r}")
-    if not isinstance(pagination.get("pages_fetched"), int) or pagination.get("pages_fetched", 0) < 1:
-        errors.append("pagination.pages_fetched must be a positive integer")
+    pages_fetched = pagination.get("pages_fetched")
+    if not isinstance(pages_fetched, int) or isinstance(pages_fetched, bool) or pages_fetched < 1:
+        task_count = len(manifest.get("tasks", [])) if isinstance(manifest.get("tasks"), list) else 0
+        if not durable_unit_mode or task_count < 1:
+            errors.append("pagination.pages_fetched must be positive, or durable-unit mode must contain recorded tasks")
     if pagination.get("resumed") is not True:
         errors.append("pagination.resumed must be true after forced interruption")
     if pagination.get("resume_verified") is not True:
