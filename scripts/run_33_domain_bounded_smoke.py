@@ -44,7 +44,7 @@ feeds = write("official-policy-feeds.txt", "https://www.gov.cn/zhengce/zuixin/ZU
 # Only the newest hardened PR for a shared collector family runs a live probe.
 # PR145 uses AkShare/Eastmoney all-securities-by-report-period; BaoStock smoke timed out on live socket reads.
 COMMANDS = {
-  145: ["scripts/collect_baostock_corporate_actions.py", "--source","eastmoney","--report-periods","20260930","--output",str(OUT)],
+  145: ["scripts/collect_baostock_corporate_actions.py", "--source","eastmoney","--report-periods","20260930","--output",str(OUT),"--contract-artifact-root","artifacts/collectors"],
   147: ["scripts/collect_cninfo_announcements.py", "--start-date","2026-12-01","--end-date","2026-12-23","--markets","sh","--output",str(OUT),"--page-size","1","--max-pages","1","--delay","0","--contract-artifact-root","artifacts/collectors"],
   149: ["scripts/collect_margin_financing_history.py", "--calendar",str(date_csv),"--output-dir",str(OUT),"--retries","3","--sleep-seconds","0"],
   150: ["scripts/collect_block_trade_history.py", "--calendar",str(date_csv),"--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
@@ -225,7 +225,7 @@ else:
                 # unchanged; only this smoke process uses short explicit bounds.
                 probe_env["BAOSTOCK_LOGIN_ATTEMPTS"] = "2"
                 probe_env["BAOSTOCK_SOCKET_TIMEOUT_SECONDS"] = "15"
-            if PR in (147, 170, 188, 190, 191):
+            if PR in (145, 147, 170, 188, 190, 191):
                 # This harness runs only after the mapped collector's regression
                 # test step succeeded in the same integration job.
                 probe_env["COLLECTOR_UNIT_TESTS_PASSED"] = "1"
@@ -522,28 +522,30 @@ else:
             # The collectors emit one isolated v2 package per dataset.
             # Do not synthesize a single shared manifest for multiple domains.
             expected_cninfo_domains = (
-                ("announcement_fulltext_pdf_archive",) if PR == 147 else (
-                    ("historical_price_limit_rules","historical_st_board_rules") if PR == 170 else (
-                        (
-                            "company_product_patent_certification_history",
-                            "company_customer_supplier_order_history",
-                            "production_capacity_mass_production_yield_history",
-                            "company_products_technology_patents",
-                            "customers_suppliers_orders_capacity_yield",
-                        ) if PR == 188 else (
-                            "announcement_correction_version_history",
-                            "financial_statement_restatement_versions",
-                        ) if PR == 190 else (
-                            "issuer_legal_entity_control_asset_history",
-                            "security_listing_delisting_name_change_history",
-                            "security_identifier_crosswalk_history",
-                            "security_board_st_risk_status_history",
+                ("corporate_action_event_history",) if PR == 145 else (
+                    ("announcement_fulltext_pdf_archive",) if PR == 147 else (
+                        ("historical_price_limit_rules","historical_st_board_rules") if PR == 170 else (
+                            (
+                                "company_product_patent_certification_history",
+                                "company_customer_supplier_order_history",
+                                "production_capacity_mass_production_yield_history",
+                                "company_products_technology_patents",
+                                "customers_suppliers_orders_capacity_yield",
+                            ) if PR == 188 else (
+                                (
+                                    "announcement_correction_version_history",
+                                    "financial_statement_restatement_versions",
+                                ) if PR == 190 else (
+                                    "issuer_legal_entity_control_asset_history",
+                                    "security_listing_delisting_name_change_history",
+                                    "security_identifier_crosswalk_history",
+                                    "security_board_st_risk_status_history",
+                                )
+                            )
                         )
                     )
                 )
             )
-            cninfo_root = ROOT / "artifacts" / "collectors"
-            cninfo_status = {}
             for dataset_id in expected_cninfo_domains:
                 package = cninfo_root / dataset_id
                 manifest_file = package / "manifest.json"
