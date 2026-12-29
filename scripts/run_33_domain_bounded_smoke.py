@@ -330,7 +330,7 @@ else:
                     "run_id": run_id,
                 }
                 evidence_path = package_root / "forced-kill-resume-evidence.json"
-                evidence_path.write_text(json.dumps(resume_evidence, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                evidence_path.write_text(json.dumps(resume_evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 package_manifest["pagination"]["resumed"] = True
                 package_manifest["pagination"]["resume_verified"] = True
                 package_manifest["tests"].update({
@@ -341,7 +341,7 @@ else:
                         "sha256": hashlib.sha256(evidence_path.read_bytes()).hexdigest(),
                     },
                 })
-                manifest_path.write_text(json.dumps(package_manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                manifest_path.write_text(json.dumps(package_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         if PR == 191 and result.get("forced_kill_resume_probe", {}).get("verified") is True:
             run_id = os.environ.get("GITHUB_RUN_ID")
             lifecycle_domains = (
