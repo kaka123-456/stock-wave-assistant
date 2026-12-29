@@ -7,11 +7,17 @@ on:
       - "scripts/run_unified_33_domain_acceptance.py"
       - "scripts/validate_collector_artifact.py"
       - "data/research/33-core-data-gap-collector-tracker.json"
+      - "data/research/33-domain-collector-integration-registry.json"
+      - "scripts/verify_33_domain_collector_registry.py"
+      - "tests/test_verify_33_domain_collector_registry.py"
   push:
     branches:
       - feat/unified-33-domain-acceptance-clean-20261229
     paths:
       - ".github/workflows/33-domain-collector-integration.yml"
+      - "data/research/33-domain-collector-integration-registry.json"
+      - "scripts/verify_33_domain_collector_registry.py"
+      - "tests/test_verify_33_domain_collector_registry.py"
 
 permissions:
   contents: read
@@ -62,3 +68,14 @@ jobs:
             exit 1
           fi
           python -m pytest -q "${tests[@]}"
+
+  registry-contract:
+    name: Fixed 33-domain registry contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip pytest
+      - run: python -m pytest -q tests/test_verify_33_domain_collector_registry.py
