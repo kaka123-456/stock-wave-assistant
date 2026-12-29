@@ -144,7 +144,13 @@ else:
                 if process.poll() is None:
                     process.kill()
                 first_stdout, first_stderr = process.communicate(timeout=15)
-                raise RuntimeError("live collector did not reach a durable checkpoint before forced termination")
+                visible_files = sorted(str(p.relative_to(OUT)) for p in OUT.rglob("*") if p.is_file())
+                raise RuntimeError(
+                    "live collector did not reach a durable checkpoint before forced termination; "
+                    f"exit_code={process.returncode}; checkpoint_path={checkpoint_path}; "
+                    f"checkpoint_exists={checkpoint_path.is_file()}; files={visible_files[:30]}; "
+                    f"stdout_tail={first_stdout[-2000:]!r}; stderr_tail={first_stderr[-2000:]!r}"
+                )
             resume_env = os.environ.copy()
             resume_env["COLLECTOR_FORCED_KILL_RESUME_CONFIRMED"] = "1"
             resume_env["COLLECTOR_UNIT_TESTS_PASSED"] = "1"
