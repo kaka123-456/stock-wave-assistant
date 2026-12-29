@@ -249,8 +249,8 @@ def validate_coverage_evidence(
     ):
         errors.append(f"{label} requested range does not match manifest time_window")
     method = payload.get("method")
-    if method not in {"cursor", "full_dump"}:
-        errors.append(f"{label} method must be cursor or full_dump")
+    if method not in {"cursor", "full_dump", "date_window", "snapshot"}:
+        errors.append(f"{label} method must match a supported pagination mode")
     expected = payload.get("expected_units")
     observed = payload.get("observed_units")
     missing = payload.get("missing_units")
