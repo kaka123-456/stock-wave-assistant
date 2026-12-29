@@ -170,7 +170,7 @@ jobs:
   unified-contract-acceptance:
     name: "Unified 33-domain contract acceptance from collector evidence"
     if: always()
-    needs: collector-branch-tests
+    needs: [collector-branch-tests, registry-contract, contract-v2-validator]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
