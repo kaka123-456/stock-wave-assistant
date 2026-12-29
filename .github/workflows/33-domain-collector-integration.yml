@@ -10,6 +10,8 @@ on:
       - "data/research/33-domain-collector-integration-registry.json"
       - "scripts/verify_33_domain_collector_registry.py"
       - "scripts/run_33_domain_bounded_smoke.py"
+      - "scripts/aggregate_33_domain_smoke_results.py"
+      - "tests/test_aggregate_33_domain_smoke_results.py"
       - "tests/test_verify_33_domain_collector_registry.py"
   workflow_dispatch:
 
@@ -122,7 +124,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: python -m pip install --upgrade pip pytest
-      - run: python -m pytest -q tests/test_verify_33_domain_collector_registry.py
+      - run: python -m pytest -q tests/test_verify_33_domain_collector_registry.py tests/test_aggregate_33_domain_smoke_results.py
 
   bounded-smoke-rollup:
     name: Roll up bounded source evidence for all 33 domains
