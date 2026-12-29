@@ -98,7 +98,7 @@ else:
     command = [sys.executable, *COMMANDS[PR]]
     result["command_entrypoint"] = COMMANDS[PR][0]
     try:
-        if PR in (145, 147, 149, 150, 151, 153, 155, 161, 164, 165, 170, 180, 186, 187, 188, 190, 191):
+        if PR in (145, 147, 149, 150, 151, 153, 155, 160, 161, 164, 165, 170, 180, 186, 187, 188, 190, 191):
             # Force-stop the live collector immediately after its first durable
             # feed checkpoint, then restart the same date. The collector's own
             # test pause is deliberately bounded and only used in this CI probe.
@@ -108,7 +108,7 @@ else:
                 command, cwd=ROOT, text=True, stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE, env=first_env,
             )
-            checkpoint_name = "collector_state.json" if PR in (149, 150, 151, 153, 155, 186, 187) else ("profit-pool-history/checkpoint.json" if PR == 165 else "checkpoint.json")
+            checkpoint_name = "collector_state.json" if PR in (149, 150, 151, 153, 155, 160, 186, 187) else ("profit-pool-history/checkpoint.json" if PR == 165 else "checkpoint.json")
             checkpoint_path = OUT / checkpoint_name
             deadline = time.monotonic() + 180
             forced_kill = False
@@ -198,7 +198,7 @@ else:
                         and isinstance(post_snapshots[item.get("snapshot_key")].get("normalized_file"), str)
                         for item in pre_snapshots
                     ) and bool(pre_snapshots)
-            elif PR in (149, 150, 151, 153, 155, 186, 187):
+            elif PR in (149, 150, 151, 153, 155, 160, 186, 187):
                 checkpoint_key = "completed_dates" if PR == 150 else ("completed_ranges" if PR == 151 else "completed_tasks")
                 pre_completed = set(pre_kill_state.get(checkpoint_key, []))
                 post_completed = set(post_resume_state.get(checkpoint_key, []))
@@ -1512,6 +1512,10 @@ else:
                             "task": task,
                         }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                         normalized_task = dict(task)
+                        source_status = normalized_task.get("status")
+                        if source_status in {"candidate_rows_acquired", "skipped_completed"}:
+                            normalized_task["source_status"] = source_status
+                            normalized_task["status"] = "acquired"
                         normalized_task["evidence"] = {
                             "path": f"task-evidence/{evidence_path.name}",
                             "sha256": hashlib.sha256(evidence_path.read_bytes()).hexdigest(),
