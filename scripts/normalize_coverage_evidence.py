@@ -42,6 +42,15 @@ def normalize_coverage_evidence(artifact_root: Path, smoke_root: Path | None = N
             if resolved_evidence is None:
                 continue
             evidence_relative, evidence_path = resolved_evidence
+            declared_evidence_hash = reference.get("sha256")
+            actual_evidence_hash = hashlib.sha256(evidence_path.read_bytes()).hexdigest()
+            if declared_evidence_hash != actual_evidence_hash:
+                skipped_references.append({
+                    "dataset_id": manifest.get("dataset_id"),
+                    "field": "coverage.evidence",
+                    "value": "declared SHA-256 does not match evidence file",
+                })
+                continue
             try:
                 evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError):
