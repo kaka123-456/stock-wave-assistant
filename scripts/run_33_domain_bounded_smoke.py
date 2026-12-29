@@ -738,7 +738,12 @@ else:
                     source_tasks = [{"source_url": spec["source_url"], "status": "candidate_rows_acquired", "row_count": len(normalized_rows)}]
                 package_tasks = []
                 for task_index, original_task in enumerate(source_tasks, 1):
-                    task = original_task if isinstance(original_task, dict) else {"source": str(original_task)}
+                    task = dict(original_task) if isinstance(original_task, dict) else {"source": str(original_task)}
+                    if not task.get("task_id"):
+                        task["task_id"] = str(
+                            task.get("feed") or task.get("query_date") or task.get("url")
+                            or task.get("source_url") or f"task-{task_index:04d}"
+                        )
                     evidence_path = evidence_dir / f"task-{task_index:04d}.json"
                     evidence_payload = {
                         "source_url": task.get("source_url") or task.get("url") or spec["source_url"],
@@ -784,7 +789,7 @@ else:
                 expected_units = [str(task.get("task_id")) for task in package_tasks if task.get("task_id")]
                 observed_units = [
                     str(task.get("task_id")) for task in package_tasks
-                    if task.get("task_id") and task.get("status") in ("acquired", "empty_response_acquired")
+                    if task.get("task_id") and task.get("status") in ("acquired", "acquired_unverified", "empty_response_acquired")
                 ]
                 expected_path = package_root / "expected-units.jsonl"
                 observed_path = package_root / "observed-units.jsonl"
