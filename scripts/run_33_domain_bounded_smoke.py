@@ -239,7 +239,7 @@ else:
                 # unchanged; only this smoke process uses short explicit bounds.
                 probe_env["BAOSTOCK_LOGIN_ATTEMPTS"] = "2"
                 probe_env["BAOSTOCK_SOCKET_TIMEOUT_SECONDS"] = "15"
-            if PR in (145, 147, 165, 170, 188, 190, 191):
+            if PR in (145, 147, 165, 170, 171, 188, 190, 191):
                 # This harness runs only after the mapped collector's regression
                 # test step succeeded in the same integration job.
                 probe_env["COLLECTOR_UNIT_TESTS_PASSED"] = "1"
@@ -486,6 +486,19 @@ else:
                     query_start = query_end = None
                 start_value = date_range.get("start") or query_start or captured_date
                 end_value = date_range.get("end") or query_end or start_value
+                coverage_path = package_root / "coverage-evidence.json"
+                coverage_payload = {
+                    "coverage_schema": "longxing.coverage-reconciliation.v1",
+                    "dataset_id": spec["dataset_id"],
+                    "method": f"bounded_legacy_collector_pr_{PR}_task_inventory",
+                    "source_url": spec["source_url"],
+                    "query_range": query_range,
+                    "tasks": package_tasks,
+                    "coverage_complete": False,
+                    "limitations": ["Bounded provider smoke only; full historical coverage is not established.",
+                                    "The adapter preserves provider records and does not infer missing publication timestamps."],
+                }
+                coverage_path.write_text(json.dumps(coverage_payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
                 package_manifest = {
                     "schema": "longxing.collector-contract.v2",
                     "contract_version": "v2",
@@ -506,6 +519,7 @@ else:
                     "coverage": {
                         "complete": False,
                         "universe": f"bounded provider records emitted by PR #{PR}; not a full historical universe",
+                        "evidence": [{"path": "coverage-evidence.json", "sha256": hashlib.sha256(coverage_path.read_bytes()).hexdigest()}],
                         "limitations": [str(x) for x in (legacy.get("limitations") or ["Bounded smoke only; full-history coverage is not established."])],
                     },
                     "pagination": {
@@ -564,6 +578,7 @@ else:
                     ("announcement_fulltext_pdf_archive",) if PR == 147 else (
                         ("industry_price_inventory_capacity_history","industry_supply_demand_profit_pool_history") if PR == 165 else (
                         ("historical_price_limit_rules","historical_st_board_rules") if PR == 170 else (
+                            ("pledge_reduction_unlocks_history",) if PR == 171 else (
                             (
                                 "company_product_patent_certification_history",
                                 "company_customer_supplier_order_history",
@@ -580,6 +595,7 @@ else:
                                     "security_identifier_crosswalk_history",
                                     "security_board_st_risk_status_history",
                                 )
+                            )
                             )
                         )
                         )
