@@ -268,6 +268,7 @@ else:
                     "sha256": hashlib.sha256(resume_path.read_bytes()).hexdigest(),
                 }
                 manifest_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                result["manifest_sha256"] = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
                 shutil.copytree(OUT, contract_root, dirs_exist_ok=True)
                 result["contract_artifact"] = {
                     "dataset_id": dataset_id,
