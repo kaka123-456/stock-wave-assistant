@@ -240,10 +240,8 @@ else:
             # Do not synthesize a single shared manifest for multiple domains.
             expected_cninfo_domains = (
                 "company_product_patent_certification_history",
-                "company_products_technology_patents",
                 "company_customer_supplier_order_history",
-                "customers_suppliers_orders_capacity_yield",
-                "announcement_fulltext_pdf_archive",
+                "production_capacity_mass_production_yield_history",
             )
             cninfo_root = ROOT / "artifacts" / "collectors"
             cninfo_status = {}
