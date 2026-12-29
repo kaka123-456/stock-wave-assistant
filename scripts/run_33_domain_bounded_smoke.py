@@ -345,8 +345,16 @@ else:
                         "collector_manifest_sha256": hashlib.sha256((OUT / "manifest.json").read_bytes()).hexdigest(),
                     }
                     evidence_path.write_text(json.dumps(evidence_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    original_status = task.get("status")
+                    mapped_status = original_status
+                    if original_status in ("acquired", "success", "completed"):
+                        mapped_status = "candidate_rows_acquired"
+                    elif original_status in ("partial_pages_pending", "skipped_completed", "running"):
+                        mapped_status = "acquired_unverified"
                     package_tasks.append({
                         **task,
+                        "source_status": original_status,
+                        "status": mapped_status,
                         "evidence": {"path": f"task-evidence/{evidence_path.name}", "sha256": hashlib.sha256(evidence_path.read_bytes()).hexdigest()},
                     })
                 entrypoint_source = ROOT / COMMANDS[PR][0]
@@ -354,7 +362,8 @@ else:
                 shutil.copy2(entrypoint_source, entrypoint_copy)
                 run_id = os.environ.get("GITHUB_RUN_ID")
                 counts = legacy.get("counts") if isinstance(legacy.get("counts"), dict) else {}
-                start_value = legacy.get("date_range", {}).get("start") or legacy.get("query_range", {}).get("start_date") or "2026-12-23"
+                captured_date = str(legacy.get("captured_at") or "2026-12-29")[:10]
+                start_value = legacy.get("date_range", {}).get("start") or legacy.get("query_range", {}).get("start_date") or captured_date
                 end_value = legacy.get("date_range", {}).get("end") or legacy.get("query_range", {}).get("end_date") or start_value
                 package_manifest = {
                     "schema": "longxing.collector-contract.v2",
