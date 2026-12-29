@@ -1,0 +1,97 @@
+import hashlib
+import json
+from pathlib import Path
+
+from scripts.run_unified_33_domain_collector_preflight import validate_domain
+
+
+def _write(path: Path, content: str) -> dict:
+    path.write_text(content, encoding="utf-8")
+    return {"path": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+
+
+def _artifact(tmp_path: Path) -> Path:
+    root = tmp_path / "sample_domain"
+    root.mkdir()
+    entry = _write(root / "collector.py", "print('collector')\n")
+    raw_row = {
+        "dataset_id": "sample_domain",
+        "source_record_id": "row-1",
+        "source_record": {"date": "2026-12-23"},
+    }
+    normalized_row = {
+        "dataset_id": "sample_domain",
+        "source_record_id": "row-1",
+        "report_period": None,
+        "source_public_at": "UNKNOWN",
+        "known_at": "UNKNOWN",
+        "captured_at": "2026-12-30T00:00:00+00:00",
+    }
+    raw = _write(root / "raw.jsonl", json.dumps(raw_row) + "\n")
+    normalized = _write(root / "normalized.jsonl", json.dumps(normalized_row) + "\n")
+    checkpoint = _write(root / "checkpoint.json", json.dumps({"completed": ["task-1"]}) + "\n")
+    resume = _write(root / "resume.json", json.dumps({"forced_kill": True, "resumed": True}) + "\n")
+    manifest = {
+        "dataset_id": "sample_domain",
+        "acceptance_tier": "T2_CORPORATE_CONTEXT",
+        "collector_entrypoint": entry,
+        "files": {"raw": raw, "normalized": normalized},
+        "pagination": {
+            "mode": "date_window",
+            "pages_fetched": 1,
+            "resumed": True,
+            "resume_verified": True,
+            "checkpoint": checkpoint,
+        },
+        "tests": {
+            "unit_tests_passed": True,
+            "live_api_passed": True,
+            "forced_kill_resume_passed": True,
+            "forced_kill_resume_evidence": resume,
+        },
+        "tasks": [{"task_id": "task-1", "status": "acquired", "row_count": 1}],
+        "coverage": {
+            "complete": False,
+            "universe": "bounded test scope",
+            "limitations": ["bounded sample only"],
+        },
+        "timestamp_limitations": ["Source does not provide historical first-known-at time."],
+        "strict_pit_ready": False,
+    }
+    path = root / "manifest.json"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    return path
+
+
+def test_preflight_accepts_bounded_collector_ready_but_not_full_history(tmp_path):
+    path = _artifact(tmp_path)
+    result = validate_domain(path, "sample_domain", "T2_CORPORATE_CONTEXT")
+    assert result["status"] == "READY", result["errors"]
+    assert result["coverage_complete"] is False
+    assert result["strict_pit_ready"] is False
+    assert result["warnings"]
+
+
+def test_preflight_blocks_unverified_checkpoint_resume(tmp_path):
+    path = _artifact(tmp_path)
+    manifest = json.loads(path.read_text())
+    manifest["pagination"]["resume_verified"] = False
+    path.write_text(json.dumps(manifest))
+    result = validate_domain(path, "sample_domain", "T2_CORPORATE_CONTEXT")
+    assert result["status"] == "BLOCKED"
+    assert any("resume_verified" in error for error in result["errors"])
+
+
+def test_preflight_blocks_raw_normalized_identity_mismatch(tmp_path):
+    path = _artifact(tmp_path)
+    root = path.parent
+    raw = root / "raw.jsonl"
+    row = json.loads(raw.read_text())
+    row["source_record_id"] = "different-row"
+    raw.write_text(json.dumps(row) + "\n")
+    manifest = json.loads(path.read_text())
+    manifest["files"]["raw"]["sha256"] = hashlib.sha256(raw.read_bytes()).hexdigest()
+    path.write_text(json.dumps(manifest))
+    result = validate_domain(path, "sample_domain", "T2_CORPORATE_CONTEXT")
+    assert result["status"] == "BLOCKED"
+    assert any("source_record_id sets do not match" in error for error in result["errors"])
