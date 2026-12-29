@@ -82,6 +82,21 @@ else:
         result["exit_code"] = completed.returncode
         result["stdout_tail"] = completed.stdout[-4000:]
         result["stderr_tail"] = completed.stderr[-4000:]
+
+        # C2 checkpoint-resume probe for the suspension/resumption collector:
+        # run the same bounded date in a second process against the persisted
+        # checkpoint. This verifies cross-process resume without pretending that
+        # one sampled date is historical coverage or a forced-kill proof.
+        if PR == 180 and completed.returncode == 0:
+            resumed = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, timeout=300)
+            result["resume_probe"] = {
+                "second_process_exit_code": resumed.returncode,
+                "stdout_tail": resumed.stdout[-2000:],
+                "stderr_tail": resumed.stderr[-2000:],
+            }
+            result["exit_code"] = resumed.returncode
+            if resumed.returncode != 0:
+                result["stderr_tail"] = resumed.stderr[-4000:]
         manifests = sorted(OUT.rglob("manifest.json"))
         if manifests:
             manifest_path = manifests[0]
@@ -94,6 +109,21 @@ else:
             result["counts"] = payload.get("counts", {})
             result["coverage_complete"] = payload.get("coverage_complete", payload.get("coverage", {}).get("complete", False) if isinstance(payload.get("coverage"),dict) else False)
             result["strict_pit_ready"] = payload.get("strict_pit_ready", False)
+            if PR == 180:
+                pagination = payload.get("pagination", {})
+                result["resume_probe"] = {
+                    **result.get("resume_probe", {}),
+                    "manifest_resumed": pagination.get("resumed") is True,
+                    "manifest_resume_verified": pagination.get("resume_verified") is True,
+                    "skipped_completed_count": payload.get("skipped_completed_count", 0),
+                    "checkpoint_sha256": payload.get("checkpoint_sha256"),
+                    "verified": (
+                        result.get("resume_probe", {}).get("second_process_exit_code") == 0
+                        and pagination.get("resumed") is True
+                        and pagination.get("resume_verified") is True
+                        and payload.get("skipped_completed_count", 0) >= 1
+                    ),
+                }
             statuses = [str(t.get("status") or "unknown") for t in payload.get("tasks",[]) if isinstance(t,dict)]
             result["task_status_counts"] = {s: statuses.count(s) for s in sorted(set(statuses))}
             counts = result.get("counts", {})
