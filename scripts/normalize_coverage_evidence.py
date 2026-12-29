@@ -109,7 +109,7 @@ def normalize_coverage_evidence(artifact_root: Path, smoke_root: Path | None = N
                     package["manifest_sha256"] = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
                     changed = True
             if changed:
-                result_path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                result_path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 refreshed_smoke_results += 1
     return {
         "updated_manifests": updated_manifests,
