@@ -4,7 +4,8 @@ from __future__ import annotations
 import argparse, json
 from pathlib import Path
 
-ACQUIRED = {"ACQUIRED_BOUNDED_SAMPLE", "BOUNDED_PARTIAL"}
+ACQUIRED = {"ACQUIRED_BOUNDED_SAMPLE"}
+PARTIAL = {"BOUNDED_PARTIAL"}
 SUPERSEDED = {"SKIPPED_SUPERSEDED"}
 
 
@@ -29,8 +30,9 @@ def aggregate(registry_path: Path, results_root: Path) -> dict:
             if dataset_id in r.get("dataset_ids", []) and r.get("status") not in SUPERSEDED
         ]
         acquired = [r for r in relevant if r.get("status") in ACQUIRED]
-        blocked = [r for r in relevant if r.get("status") not in ACQUIRED]
-        if acquired and blocked:
+        partial = [r for r in relevant if r.get("status") in PARTIAL]
+        blocked = [r for r in relevant if r.get("status") not in ACQUIRED and r.get("status") not in PARTIAL]
+        if partial or (acquired and blocked):
             state = "BOUNDED_PARTIAL"
         elif acquired:
             state = "ACQUIRED_BOUNDED_SAMPLE"
@@ -48,7 +50,7 @@ def aggregate(registry_path: Path, results_root: Path) -> dict:
             "smoke_status": state,
             "collector_prs": sorted({c["pull_request"] for c in item["collectors"]}),
             "evidence_prs": sorted({r.get("pull_request") for r in relevant if isinstance(r.get("pull_request"), int)}),
-            "sample_rows": max([r.get("sample_row_count", 0) for r in acquired
+            "sample_rows": max([r.get("sample_row_count", 0) for r in acquired + partial
                                 if isinstance(r.get("sample_row_count", 0), int)] or [0]),
             "evidence_files": [r.get("result_file") for r in relevant],
             "blocked_evidence_count": len(blocked),
