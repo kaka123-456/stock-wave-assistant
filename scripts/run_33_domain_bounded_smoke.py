@@ -363,8 +363,17 @@ else:
                 run_id = os.environ.get("GITHUB_RUN_ID")
                 counts = legacy.get("counts") if isinstance(legacy.get("counts"), dict) else {}
                 captured_date = str(legacy.get("captured_at") or "2026-12-29")[:10]
-                start_value = legacy.get("date_range", {}).get("start") or legacy.get("query_range", {}).get("start_date") or captured_date
-                end_value = legacy.get("date_range", {}).get("end") or legacy.get("query_range", {}).get("end_date") or start_value
+                date_range = legacy.get("date_range") if isinstance(legacy.get("date_range"), dict) else {}
+                query_range = legacy.get("query_range")
+                if isinstance(query_range, dict):
+                    query_start = query_range.get("start_date") or query_range.get("start")
+                    query_end = query_range.get("end_date") or query_range.get("end")
+                elif isinstance(query_range, (list, tuple)) and len(query_range) >= 2:
+                    query_start, query_end = query_range[0], query_range[1]
+                else:
+                    query_start = query_end = None
+                start_value = date_range.get("start") or query_start or captured_date
+                end_value = date_range.get("end") or query_end or start_value
                 package_manifest = {
                     "schema": "longxing.collector-contract.v2",
                     "contract_version": "v2",
