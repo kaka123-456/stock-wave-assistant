@@ -164,6 +164,22 @@ jobs:
           python-version: "3.11"
       - name: Aggregate bounded source evidence by dataset ID
         run: python scripts/aggregate_33_domain_smoke_results.py --results-root reports/bounded-smoke --output-dir reports/33-domain-bounded-smoke
+      - name: Diagnose bounded artifacts against CONTRACT-v2 without granting acceptance
+        run: |
+          set +e
+          python scripts/run_unified_33_domain_acceptance.py --artifact-root reports/bounded-smoke/collectors --output-dir reports/33-domain-bounded-artifact-diagnostics
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ] && [ "$status" -ne 2 ]; then exit "$status"; fi
+          printf '%s\\n' "DIAGNOSTIC ONLY: bounded smoke artifacts are samples, not full-history CONTRACT-v2 acceptance evidence." > reports/33-domain-bounded-artifact-diagnostics/DIAGNOSTIC-ONLY.txt
+      - name: Upload bounded artifact diagnostics (not acceptance)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 33-domain-bounded-artifact-diagnostics
+          path: reports/33-domain-bounded-artifact-diagnostics/
+          if-no-files-found: warn
+          retention-days: 30
       - name: Upload 33-domain bounded smoke roll-up
         if: always()
         uses: actions/upload-artifact@v4
