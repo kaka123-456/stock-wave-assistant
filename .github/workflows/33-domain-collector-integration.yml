@@ -104,10 +104,47 @@ jobs:
             echo "Checking ${script} --help"
             python "${script}" --help >/dev/null
           done
+      - name: Probe authenticated Fuyao price-limit endpoint shape
+        if: ${{ matrix.pr == 170 }}
+        env:
+          HITHINK_FINANCE_API_KEY: ${{ secrets.HITHINK_FINANCE_API_KEY }}
+        shell: bash
+        run: |
+          set +x
+          if [ -z "${HITHINK_FINANCE_API_KEY:-}" ]; then
+            echo "FUYAO_PROBE=SECRET_MISSING"
+            exit 0
+          fi
+          for path in /openapi.json /api/a-share/prices /api/a-share/special-data/limit-up-statistics; do
+            safe_name=$(echo "$path" | tr '/' '_')
+            code=$(curl --silent --show-error --output "/tmp/fuyao-probe-${safe_name}.json" --write-out "%{http_code}" --max-time 15 -H "X-api-key: ${HITHINK_FINANCE_API_KEY}" -H "Accept: application/json" "https://fuyao.aicubes.cn$path" || true)
+            echo "FUYAO_PATH=$path HTTP_STATUS=$code"
+            python - "$path" "/tmp/fuyao-probe-${safe_name}.json" <<'PY'
+          import json,sys
+          path,file=sys.argv[1:]
+          try:
+              obj=json.load(open(file,encoding="utf-8"))
+          except Exception:
+              print("RESPONSE=NON_JSON_OR_EMPTY")
+              raise SystemExit(0)
+          if path.endswith("openapi.json"):
+              paths=obj.get("paths",{})
+              matches=[p for p in paths if "limit" in p.lower() or "price" in p.lower()]
+              print("OPENAPI_MATCHES="+json.dumps(matches[:40],ensure_ascii=False))
+          else:
+              print("API_CODE="+str(obj.get("code")))
+              print("API_MESSAGE="+str(obj.get("message",""))[:240])
+              data=obj.get("data")
+              print("DATA_TYPE="+type(data).__name__)
+              if isinstance(data,dict): print("DATA_KEYS="+json.dumps(list(data)[:40],ensure_ascii=False))
+              if isinstance(data,list): print("DATA_ROWS="+str(len(data)))
+          PY
+          done
       - name: Run bounded live-source smoke for the mapped collector
         env:
           PR_NUMBER: ${{ matrix.pr }}
           TUSHARE_TOKEN: ${{ secrets.TUSHARE_TOKEN }}
+          HITHINK_FINANCE_API_KEY: ${{ secrets.HITHINK_FINANCE_API_KEY }}
         run: timeout --signal=TERM --kill-after=15s 180s python "$RUNNER_TEMP/run_33_domain_bounded_smoke.py" "$PR_NUMBER"
       - name: Normalize hashed coverage evidence references without changing completeness
         if: always()
