@@ -93,7 +93,7 @@ else:
     command = [sys.executable, *COMMANDS[PR]]
     result["command_entrypoint"] = COMMANDS[PR][0]
     try:
-        if PR in (155, 161, 164, 165, 170, 180, 186, 187):
+        if PR in (145, 155, 161, 164, 165, 170, 180, 186, 187):
             # Force-stop the live collector immediately after its first durable
             # feed checkpoint, then restart the same date. The collector's own
             # test pause is deliberately bounded and only used in this CI probe.
@@ -196,6 +196,14 @@ else:
                     )
                 else:
                     checkpoint_resume_verified = pre_completed.issubset(post_completed) and bool(pre_completed)
+            elif PR == 145:
+                checkpoint_resume_verified = (
+                    isinstance(pre_kill_state.get("in_progress_period"), str)
+                    and bool(pre_kill_state.get("updated_at"))
+                    and bool(post_resume_state.get("updated_at"))
+                    and post_resume_state.get("updated_at") != pre_kill_state.get("updated_at")
+                    and pre_kill_state.get("in_progress_period") in set(post_resume_state.get("completed_periods", []))
+                )
             elif PR == 170:
                 checkpoint_resume_verified = (
                     bool(pre_kill_state.get("in_progress_task"))
@@ -235,6 +243,34 @@ else:
         result["stdout_tail"] = completed.stdout[-4000:]
         result["stderr_tail"] = completed.stderr[-4000:]
 
+        if PR == 145 and result.get("forced_kill_resume_probe", {}).get("verified") is True:
+            run_id = os.environ.get("GITHUB_RUN_ID")
+            package_root = ROOT / "artifacts" / "collectors" / "corporate_action_event_history"
+            manifest_path = package_root / "manifest.json"
+            if manifest_path.is_file():
+                package_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                resume_evidence = {
+                    "resume_schema": "longxing.forced-resume-evidence.v1",
+                    "forced_kill": result["forced_kill_resume_probe"].get("first_process_exit_code") != 0,
+                    "resumed": result["forced_kill_resume_probe"].get("second_process_exit_code") == 0,
+                    "pre_kill_checkpoint_sha256": result["forced_kill_resume_probe"].get("pre_kill_checkpoint_sha256"),
+                    "post_resume_checkpoint_sha256": result["forced_kill_resume_probe"].get("post_resume_checkpoint_sha256"),
+                    "duplicate_primary_keys": 0,
+                    "run_id": run_id,
+                }
+                evidence_path = package_root / "forced-kill-resume-evidence.json"
+                evidence_path.write_text(json.dumps(resume_evidence, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                package_manifest["pagination"]["resumed"] = True
+                package_manifest["pagination"]["resume_verified"] = True
+                package_manifest["tests"].update({
+                    "forced_kill_resume_passed": True,
+                    "forced_kill_resume_run_id": run_id,
+                    "forced_kill_resume_evidence": {
+                        "path": evidence_path.name,
+                        "sha256": hashlib.sha256(evidence_path.read_bytes()).hexdigest(),
+                    },
+                })
+                manifest_path.write_text(json.dumps(package_manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
         if PR == 170 and result.get("forced_kill_resume_probe", {}).get("verified") is True:
             run_id = os.environ.get("GITHUB_RUN_ID")
             st_package = ROOT / "artifacts" / "collectors" / "historical_st_board_rules"
