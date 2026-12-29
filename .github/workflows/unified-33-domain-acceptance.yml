@@ -39,10 +39,18 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            ARTIFACT_ROOT="${{ inputs.artifact_root }}"
+            VERIFY_GITHUB_RUNS="${{ inputs.verify_github_runs }}"
+          else
+            ARTIFACT_ROOT="artifacts/collectors"
+            VERIFY_GITHUB_RUNS="false"
+          fi
+          if [ -z "$ARTIFACT_ROOT" ]; then ARTIFACT_ROOT="artifacts/collectors"; fi
           args=()
-          if [ "${{ inputs.verify_github_runs }}" = "true" ] && [ "${{ github.event_name }}" = "workflow_dispatch" ]; then args+=(--verify-github-runs); fi
+          if [ "$VERIFY_GITHUB_RUNS" = "true" ]; then args+=(--verify-github-runs); fi
           python scripts/run_unified_33_domain_acceptance.py \
-            --artifact-root "${{ inputs.artifact_root || 'artifacts/collectors' }}" \
+            --artifact-root "$ARTIFACT_ROOT" \
             --output-dir reports/33-domain-acceptance "${args[@]}"
       - name: Upload unified acceptance report
         if: always()
