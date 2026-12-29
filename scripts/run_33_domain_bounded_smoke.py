@@ -456,7 +456,7 @@ else:
                         "raw_record_sha256": raw_record_hash,
                         "capture_run_id": os.environ.get("GITHUB_RUN_ID"),
                     }
-                    evidence_path.write_text(json.dumps(evidence_payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                    evidence_path.write_text(json.dumps(evidence_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                     normalized["known_at_evidence"] = {
                         "path": f"row-evidence/{evidence_name}",
                         "sha256": hashlib.sha256(evidence_path.read_bytes()).hexdigest(),
