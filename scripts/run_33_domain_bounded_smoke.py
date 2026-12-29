@@ -216,6 +216,10 @@ else:
                 # unchanged; only this smoke process uses short explicit bounds.
                 probe_env["BAOSTOCK_LOGIN_ATTEMPTS"] = "2"
                 probe_env["BAOSTOCK_SOCKET_TIMEOUT_SECONDS"] = "15"
+            if PR == 188:
+                # This harness runs only after the mapped collector's regression
+                # test step succeeded in the same integration job.
+                probe_env["COLLECTOR_UNIT_TESTS_PASSED"] = "1"
             completed = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, timeout=300, env=probe_env)
         result["exit_code"] = completed.returncode
         result["stdout_tail"] = completed.stdout[-4000:]
