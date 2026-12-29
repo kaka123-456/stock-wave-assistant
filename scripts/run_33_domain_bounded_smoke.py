@@ -55,7 +55,7 @@ COMMANDS = {
   155: ["scripts/collect_insider_management_share_trade_history.py", "--codes-file",str(codes),"--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
   157: ["scripts/collect_research_visits_history.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
   160: ["scripts/collect_index_constituents_weights_history.py", "--index-codes-file",str(index_codes),"--output-dir",str(OUT),"--retries","1"],
-  161: ["scripts/collect_market_daily_breadth_sentiment_history.py", "--dates-file",str(date_txt),"--output-dir",str(OUT),"--retries","1"],
+  161: ["scripts/collect_market_daily_breadth_sentiment_history.py", "--dates-file",str(date_txt),"--output-dir",str(OUT),"--retries","3"],
   164: ["scripts/collect_macro_economic_time_series.py", "--output-dir",str(OUT)],
   165: ["scripts/collect_industry_commodity_price_inventory.py", "--trade-date","20261223","--output-dir",str(OUT),"--commodities","铜","--profit-pool-start-year","1990","--profit-pool-end-year","2025","--profit-pool-artifact-root","artifacts/collectors","--contract-artifact-root","artifacts/collectors"],
   170: ["scripts/collect_historical_price_limit_st_rules.py", "--trade-dates-file",str(OUT / "trade_dates.txt"),"--securities-file",str(OUT / "securities.txt"),"--output-dir",str(OUT),"--contract-artifact-root","artifacts/collectors"],
