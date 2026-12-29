@@ -412,6 +412,8 @@ else:
                     return rows
                 source_rows = read_jsonl(source_path)
                 raw_rows, normalized_rows = [], []
+                row_evidence_dir = package_root / "row-evidence"
+                row_evidence_dir.mkdir(parents=True, exist_ok=True)
                 for row_index, original in enumerate(source_rows, 1):
                     if not isinstance(original, dict):
                         continue
@@ -441,6 +443,24 @@ else:
                     normalized.setdefault("captured_at", legacy.get("captured_at") or datetime.now(timezone.utc).isoformat())
                     if normalized.get("known_at") in (None, "", "UNKNOWN"):
                         normalized["known_at"] = normalized["captured_at"]
+                    normalized["observed_at"] = normalized.get("observed_at") or normalized["captured_at"]
+                    raw_record_hash = hashlib.sha256(
+                        json.dumps(source_record, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
+                    ).hexdigest()
+                    evidence_name = "known-at-" + hashlib.sha256(source_record_id.encode("utf-8")).hexdigest()[:20] + ".json"
+                    evidence_path = row_evidence_dir / evidence_name
+                    evidence_payload = {
+                        "dataset_id": spec["dataset_id"],
+                        "source_record_id": source_record_id,
+                        "known_at": normalized["known_at"],
+                        "raw_record_sha256": raw_record_hash,
+                        "capture_run_id": os.environ.get("GITHUB_RUN_ID"),
+                    }
+                    evidence_path.write_text(json.dumps(evidence_payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                    normalized["known_at_evidence"] = {
+                        "path": f"row-evidence/{evidence_name}",
+                        "sha256": hashlib.sha256(evidence_path.read_bytes()).hexdigest(),
+                    }
                     normalized_rows.append(normalized)
                 raw_path = package_root / "raw.jsonl"
                 normalized_path = package_root / "normalized.jsonl"
