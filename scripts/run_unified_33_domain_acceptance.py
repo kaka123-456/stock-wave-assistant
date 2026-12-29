@@ -6,7 +6,10 @@ import argparse
 import json
 from pathlib import Path
 
-from scripts.validate_collector_artifact import DATASET_ACCEPTANCE_TIERS, validate
+try:
+    from scripts.validate_collector_artifact import DATASET_ACCEPTANCE_TIERS, validate
+except ModuleNotFoundError:  # direct execution: python scripts/run_unified_33_domain_acceptance.py
+    from validate_collector_artifact import DATASET_ACCEPTANCE_TIERS, validate
 
 
 def run_suite(artifact_root: Path, verify_github_runs: bool = False) -> dict:
