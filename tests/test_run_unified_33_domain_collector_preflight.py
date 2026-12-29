@@ -95,3 +95,18 @@ def test_preflight_blocks_raw_normalized_identity_mismatch(tmp_path):
     result = validate_domain(path, "sample_domain", "T2_CORPORATE_CONTEXT")
     assert result["status"] == "BLOCKED"
     assert any("source_record_id sets do not match" in error for error in result["errors"])
+
+ 
+def test_preflight_blocks_unproven_forced_kill_evidence(tmp_path):
+    path = _artifact(tmp_path)
+    root = path.parent
+    evidence_path = root / "resume.json"
+    evidence = json.loads(evidence_path.read_text())
+    evidence["forced_kill"] = False
+    evidence_path.write_text(json.dumps(evidence))
+    manifest = json.loads(path.read_text())
+    manifest["tests"]["forced_kill_resume_evidence"]["sha256"] = hashlib.sha256(evidence_path.read_bytes()).hexdigest()
+    path.write_text(json.dumps(manifest))
+    result = validate_domain(path, "sample_domain", "T2_CORPORATE_CONTEXT")
+    assert result["status"] == "BLOCKED"
+    assert any("non-zero forced-kill exit" in error for error in result["errors"])
