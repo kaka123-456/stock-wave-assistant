@@ -21,6 +21,16 @@
           "pull_request": 158,
           "entrypoint": "scripts/collect_shareholder_top10_history.py",
           "test": "tests/test_collect_shareholder_top10_history.py"
+        },
+        {
+          "pull_request": 186,
+          "entrypoint": "scripts/collect_shareholder_top10_history.py",
+          "test": "tests/test_collect_shareholder_top10_history.py"
+        },
+        {
+          "pull_request": 187,
+          "entrypoint": "scripts/collect_institutional_fund_holdings_history.py",
+          "test": "tests/test_collect_institutional_fund_holdings_history.py"
         }
       ],
       "integration_state": "source_mapped_test_matrix_pending",
@@ -451,6 +461,11 @@
           "pull_request": 170,
           "entrypoint": "scripts/collect_historical_price_limit_st_rules.py",
           "test": "tests/test_historical_price_limit_st_rules.py"
+        },
+        {
+          "pull_request": 191,
+          "entrypoint": "scripts/collect_security_lifecycle_control_events_cninfo.py",
+          "test": "tests/test_security_lifecycle_control_events_cninfo.py"
         }
       ],
       "integration_state": "source_mapped_test_matrix_pending",
