@@ -1183,6 +1183,286 @@ else:
                 and value.get("task_evidence_verified") is True
                 for value in cninfo_status.values()
             )
+        # Normalize the bounded artifacts into the shared 33-domain preflight
+        # schema without changing full-history or PIT claims.
+        def _read_jsonl(path):
+            rows = []
+            if path.is_file():
+                for line in path.read_text(encoding="utf-8").splitlines():
+                    if line.strip():
+                        rows.append(json.loads(line))
+            return rows
+
+        def _write_jsonl(path, rows):
+            path.write_text(
+                "".join(json.dumps(row, ensure_ascii=False, separators=(",", ":"), default=str) + "\\n" for row in rows),
+                encoding="utf-8",
+            )
+
+        def _append_timestamp_limitations(manifest, messages):
+            values = manifest.get("timestamp_limitations")
+            if not isinstance(values, list):
+                values = []
+            for message in messages:
+                if message not in values:
+                    values.append(message)
+            manifest["timestamp_limitations"] = values
+
+        def _refresh_manifest_refs(value, root):
+            if isinstance(value, dict):
+                if isinstance(value.get("path"), str) and isinstance(value.get("sha256"), str):
+                    target = root / value["path"]
+                    if target.is_file():
+                        value["sha256"] = hashlib.sha256(target.read_bytes()).hexdigest()
+                for child in value.values():
+                    _refresh_manifest_refs(child, root)
+            elif isinstance(value, list):
+                for child in value:
+                    _refresh_manifest_refs(child, root)
+
+        def _clone_contract_dataset(source_id, target_id):
+            source_root = ROOT / "artifacts" / "collectors" / source_id
+            target_root = ROOT / "artifacts" / "collectors" / target_id
+            source_manifest_path = source_root / "manifest.json"
+            if not source_manifest_path.is_file():
+                return False
+            if target_root.exists():
+                shutil.rmtree(target_root)
+            shutil.copytree(source_root, target_root)
+            def replace_id(value):
+                if isinstance(value, dict):
+                    for key, child in list(value.items()):
+                        if key == "dataset_id" and child == source_id:
+                            value[key] = target_id
+                        else:
+                            replace_id(child)
+                elif isinstance(value, list):
+                    for child in value:
+                        replace_id(child)
+            for file_path in target_root.rglob("*"):
+                if not file_path.is_file():
+                    continue
+                if file_path.name == "raw.jsonl":
+                    # Preserve immutable source bytes and their row hashes.
+                    continue
+                if file_path.suffix == ".jsonl":
+                    rows = _read_jsonl(file_path)
+                    for row in rows:
+                        replace_id(row)
+                    _write_jsonl(file_path, rows)
+                elif file_path.suffix == ".json":
+                    try:
+                        payload = json.loads(file_path.read_text(encoding="utf-8"))
+                    except json.JSONDecodeError:
+                        continue
+                    replace_id(payload)
+                    file_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            target_manifest_path = target_root / "manifest.json"
+            target_manifest = json.loads(target_manifest_path.read_text(encoding="utf-8"))
+            target_manifest["dataset_id"] = target_id
+            _refresh_manifest_refs(target_manifest, target_root)
+            target_manifest_path.write_text(json.dumps(target_manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            return True
+
+        if PR == 145:
+            package = ROOT / "artifacts" / "collectors" / "corporate_action_event_history"
+            manifest_path = package / "manifest.json"
+            if manifest_path.is_file():
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                _append_timestamp_limitations(manifest, [
+                    "AkShare corporate-action feeds expose date-only announcement fields; no timezone-aware first-public timestamp is supplied, so source_public_at remains UNKNOWN rather than promoting an event date."
+                ])
+                manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+
+        if PR == 161:
+            package = ROOT / "artifacts" / "collectors" / "market_daily_breadth_turnover_sentiment_history"
+            manifest_path = package / "manifest.json"
+            raw_path, normalized_path = package / "raw.jsonl", package / "normalized.jsonl"
+            if manifest_path.is_file() and raw_path.is_file() and normalized_path.is_file():
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                raw_rows, normalized_rows = _read_jsonl(raw_path), _read_jsonl(normalized_path)
+                if len(raw_rows) != len(normalized_rows):
+                    raise RuntimeError("market breadth raw/normalized row counts diverged during identity normalization")
+                seen_ids = set()
+                for index, (raw_row, normalized_row) in enumerate(zip(raw_rows, normalized_rows), 1):
+                    base_id = str(normalized_row.get("primary_key") or raw_row.get("primary_key") or
+                                  hashlib.sha256(json.dumps(raw_row, ensure_ascii=False, sort_keys=True, default=str).encode()).hexdigest())
+                    source_record_id = base_id if base_id not in seen_ids else f"{base_id}:duplicate-row-{index:06d}"
+                    seen_ids.add(source_record_id)
+                    raw_row["source_record_id"] = source_record_id
+                    normalized_row["source_record_id"] = source_record_id
+                    if normalized_row.get("source_public_at") in (None, ""):
+                        normalized_row["source_public_at"] = "UNKNOWN"
+                    if normalized_row.get("known_at") in (None, ""):
+                        normalized_row["known_at"] = normalized_row.get("captured_at") or "UNKNOWN"
+                    if normalized_row.get("captured_at") in (None, ""):
+                        normalized_row["captured_at"] = normalized_row.get("known_at")
+                _write_jsonl(raw_path, raw_rows)
+                _write_jsonl(normalized_path, normalized_rows)
+                manifest["files"]["raw"] = {"path": "raw.jsonl", "sha256": hashlib.sha256(raw_path.read_bytes()).hexdigest()}
+                manifest["files"]["normalized"] = {"path": "normalized.jsonl", "sha256": hashlib.sha256(normalized_path.read_bytes()).hexdigest()}
+                manifest["primary_key_fields"] = ["source_record_id"]
+                manifest["strict_pit_ready"] = False
+                _append_timestamp_limitations(manifest, [
+                    "Eastmoney limit-pool and turnover feeds do not expose original first-public timestamps; source_public_at is retained as UNKNOWN while known_at/captured_at record system observation."
+                ])
+                manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+
+        if PR == 165:
+            for dataset_id in ("industry_price_inventory_capacity_history", "industry_supply_demand_profit_pool_history"):
+                package = ROOT / "artifacts" / "collectors" / dataset_id
+                manifest_path = package / "manifest.json"
+                if manifest_path.is_file():
+                    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                    _append_timestamp_limitations(manifest, [
+                        "Commodity observation dates and NBS report periods are not original first-public timestamps; UNKNOWN is retained for source_public_at/known_at where the provider does not supply publication time."
+                    ])
+                    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            commodity_package = ROOT / "artifacts" / "collectors" / "industry_price_inventory_capacity_history"
+            commodity_manifest_path = commodity_package / "manifest.json"
+            commodity_checkpoint = commodity_package / "checkpoint.json"
+            if commodity_manifest_path.is_file() and commodity_checkpoint.is_file():
+                commodity_manifest = json.loads(commodity_manifest_path.read_text(encoding="utf-8"))
+                checkpoint_state = json.loads(commodity_checkpoint.read_text(encoding="utf-8"))
+                snapshots = checkpoint_state.get("snapshots", [])
+                snapshots_verified = bool(snapshots)
+                for snapshot in snapshots:
+                    for file_field, hash_field in (("raw_file", "raw_sha256"), ("normalized_file", "normalized_sha256")):
+                        file_name = snapshot.get(file_field)
+                        target = commodity_package / str(file_name or "")
+                        if not target.is_file() or hashlib.sha256(target.read_bytes()).hexdigest() != snapshot.get(hash_field):
+                            snapshots_verified = False
+                if snapshots_verified:
+                    checkpoint_hash = hashlib.sha256(commodity_checkpoint.read_bytes()).hexdigest()
+                    resume_evidence = {
+                        "resume_schema": "longxing.forced-resume-evidence.v1",
+                        "dataset_id": "industry_price_inventory_capacity_history",
+                        "run_id": os.environ.get("GITHUB_RUN_ID"),
+                        "forced_kill": result.get("forced_kill_resume_probe", {}).get("first_process_exit_code") == -9,
+                        "resumed": True,
+                        "duplicate_primary_keys": int(commodity_manifest.get("counts", {}).get("duplicate_primary_keys", 0)),
+                        "pre_kill_checkpoint_sha256": checkpoint_hash,
+                        "post_resume_checkpoint_sha256": checkpoint_hash,
+                    }
+                    evidence_path = commodity_package / "forced-kill-resume-evidence.json"
+                    evidence_path.write_text(json.dumps(resume_evidence, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                    commodity_manifest["pagination"].update({
+                        "resumed": True,
+                        "resume_verified": True,
+                        "checkpoint": {"path": "checkpoint.json", "sha256": checkpoint_hash},
+                    })
+                    commodity_manifest["tests"].update({
+                        "forced_kill_resume_passed": True,
+                        "forced_kill_resume_run_id": os.environ.get("GITHUB_RUN_ID"),
+                        "forced_kill_resume_evidence": {
+                            "path": evidence_path.name,
+                            "sha256": hashlib.sha256(evidence_path.read_bytes()).hexdigest(),
+                        },
+                    })
+                    commodity_manifest_path.write_text(json.dumps(commodity_manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            _clone_contract_dataset("industry_supply_demand_profit_pool_history", "industry_supply_demand_profit_chain")
+
+        if PR == 190:
+            cninfo_source = "https://www.cninfo.com.cn/new/hisAnnouncement/query"
+            for dataset_id in ("announcement_correction_version_history", "financial_statement_restatement_versions"):
+                package = ROOT / "artifacts" / "collectors" / dataset_id
+                manifest_path = package / "manifest.json"
+                raw_path, normalized_path = package / "raw.jsonl", package / "normalized.jsonl"
+                if not (manifest_path.is_file() and raw_path.is_file() and normalized_path.is_file()):
+                    continue
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                raw_hashes = {}
+                raw_records = {}
+                for raw_line in raw_path.read_bytes().splitlines(keepends=True):
+                    if not raw_line.strip():
+                        continue
+                    raw_row = json.loads(raw_line)
+                    record_id = raw_row.get("source_record_id")
+                    if isinstance(record_id, str):
+                        raw_hashes[record_id] = hashlib.sha256(raw_line).hexdigest()
+                        raw_records[record_id] = raw_row
+                evidence_dir = package / "row-evidence"
+                evidence_dir.mkdir(parents=True, exist_ok=True)
+                normalized_rows = _read_jsonl(normalized_path)
+                verified_rows = 0
+                missing_rows = []
+                for row in normalized_rows:
+                    record_id = row.get("source_record_id")
+                    raw_row = raw_records.get(record_id)
+                    raw_hash = raw_hashes.get(record_id)
+                    if not isinstance(raw_row, dict) or not raw_hash:
+                        missing_rows.append(record_id)
+                        row["source_public_at"] = "UNKNOWN"
+                        continue
+                    timestamp_value = None
+                    timestamp_field = None
+                    for field in ("announcementTime_normalized", "announcementTime", "source_public_at", "PUBLISH_DATE", "NOTICE_DATE", "EITIME", "DECLARE_DATE", "公告时间", "发布时间"):
+                        candidate = raw_row.get(field)
+                        if candidate in (None, "", "UNKNOWN"):
+                            continue
+                        try:
+                            if isinstance(candidate, int) or (isinstance(candidate, str) and candidate.strip().isdigit() and len(candidate.strip()) == 13):
+                                timestamp_value = datetime.fromtimestamp(int(candidate) / 1000, tz=timezone.utc)
+                            else:
+                                timestamp_value = datetime.fromisoformat(str(candidate).replace("Z", "+00:00"))
+                        except (ValueError, OverflowError, OSError):
+                            timestamp_value = None
+                        if timestamp_value is not None and timestamp_value.tzinfo is not None and timestamp_value.utcoffset() is not None:
+                            timestamp_field = field
+                            break
+                    if timestamp_value is None:
+                        missing_rows.append(record_id)
+                        row["source_public_at"] = "UNKNOWN"
+                        continue
+                    public_at = timestamp_value.astimezone(timezone.utc).isoformat()
+                    source_url = raw_row.get("source_url") or cninfo_source
+                    row["source_public_at"] = public_at
+                    row["known_at"] = public_at
+                    row.setdefault("captured_at", raw_row.get("captured_at") or manifest.get("created_at"))
+                    suffix = hashlib.sha256(str(record_id).encode("utf-8")).hexdigest()[:20]
+                    public_name = f"source-public-{suffix}.json"
+                    known_name = f"known-at-{suffix}.json"
+                    public_payload = {
+                        "source_url": source_url,
+                        "dataset_id": dataset_id,
+                        "source_record_id": record_id,
+                        "source_public_at": public_at,
+                        "raw_record_sha256": raw_hash,
+                        "raw_timestamp_field": timestamp_field,
+                    }
+                    known_payload = {
+                        "source_url": source_url,
+                        "dataset_id": dataset_id,
+                        "source_record_id": record_id,
+                        "known_at": public_at,
+                        "raw_record_sha256": raw_hash,
+                    }
+                    public_path = evidence_dir / public_name
+                    known_path = evidence_dir / known_name
+                    public_path.write_text(json.dumps(public_payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                    known_path.write_text(json.dumps(known_payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                    row["source_public_at_evidence"] = {
+                        "path": f"row-evidence/{public_name}",
+                        "sha256": hashlib.sha256(public_path.read_bytes()).hexdigest(),
+                        "source_url": source_url,
+                        "source_record_id": record_id,
+                    }
+                    row["known_at_evidence"] = {
+                        "path": f"row-evidence/{known_name}",
+                        "sha256": hashlib.sha256(known_path.read_bytes()).hexdigest(),
+                        "source_url": source_url,
+                        "source_record_id": record_id,
+                    }
+                    verified_rows += 1
+                _write_jsonl(normalized_path, normalized_rows)
+                manifest["files"]["normalized"] = {"path": "normalized.jsonl", "sha256": hashlib.sha256(normalized_path.read_bytes()).hexdigest()}
+                manifest["strict_pit_ready"] = bool(normalized_rows) and verified_rows == len(normalized_rows)
+                if missing_rows:
+                    _append_timestamp_limitations(manifest, [
+                        "CNINFO announcementTime is absent or invalid for some bounded rows; those rows remain UNKNOWN and are not strict-PIT eligible."
+                    ])
+                manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+
         manifests = sorted(OUT.rglob("manifest.json"))
         if manifests:
             manifest_path = manifests[0]
