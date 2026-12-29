@@ -9,4 +9,4 @@ def test_all_33_domains_are_bound_to_collector_entrypoints_and_tests():
         "T2_CORPORATE_CONTEXT": 15,
         "T3_MARKET_AUXILIARY": 6,
     }
-    assert len(result["collector_pull_requests"]) == 28
+    assert len(result["collector_pull_requests"]) == 29
