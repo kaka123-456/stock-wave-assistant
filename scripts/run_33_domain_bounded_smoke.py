@@ -5,7 +5,7 @@ This deliberately does not run full-market/full-history jobs and never upgrades 
 bounded smoke artifact to a domain CONTRACT pass.
 """
 from __future__ import annotations
-import hashlib, json, os, shutil, subprocess, sys, time
+import gzip, hashlib, json, os, shutil, subprocess, sys, time
 from pathlib import Path
 
 
@@ -312,6 +312,24 @@ else:
                 if data_path is not None and data_path.is_file():
                     with data_path.open(encoding="utf-8") as data_stream:
                         row_candidates.append(sum(1 for line in data_stream if line.strip()))
+            # Some collectors (notably corporate actions) publish their canonical
+            # JSONL as a gzip shard and enumerate it in file_inventory rather than
+            # data_file. Verify the declared bytes before counting persisted rows.
+            for inventory_item in payload.get("file_inventory", []):
+                if not isinstance(inventory_item, dict):
+                    continue
+                rel = inventory_item.get("path")
+                if not isinstance(rel, str) or not (rel.endswith(".jsonl") or rel.endswith(".jsonl.gz")):
+                    continue
+                data_path = (OUT / rel).resolve()
+                if not data_path.is_relative_to(OUT.resolve()) or not data_path.is_file():
+                    continue
+                expected_hash = inventory_item.get("sha256")
+                if isinstance(expected_hash, str) and hashlib.sha256(data_path.read_bytes()).hexdigest() != expected_hash:
+                    raise ValueError(f"file_inventory hash mismatch: {rel}")
+                opener = gzip.open if rel.endswith(".gz") else open
+                with opener(data_path, "rt", encoding="utf-8") as data_stream:
+                    row_candidates.append(sum(1 for line in data_stream if line.strip()))
             result["sample_row_count"] = max(row_candidates or [0])
 
             # The market-breadth collector already emits both immutable raw and
