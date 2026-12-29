@@ -18,16 +18,6 @@
           "test": "tests/test_collect_institutional_fund_holdings_history.py"
         },
         {
-          "pull_request": 158,
-          "entrypoint": "scripts/collect_shareholder_top10_history.py",
-          "test": "tests/test_collect_shareholder_top10_history.py"
-        },
-        {
-          "pull_request": 186,
-          "entrypoint": "scripts/collect_shareholder_top10_history.py",
-          "test": "tests/test_collect_shareholder_top10_history.py"
-        },
-        {
           "pull_request": 187,
           "entrypoint": "scripts/collect_institutional_fund_holdings_history.py",
           "test": "tests/test_collect_institutional_fund_holdings_history.py"
