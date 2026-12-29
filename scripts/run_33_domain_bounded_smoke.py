@@ -227,7 +227,8 @@ else:
                     and bool(post_resume_state.get("updated_at"))
                     and post_resume_state.get("updated_at") != pre_kill_state.get("updated_at")
                     and post_resume_state.get("in_progress_task") is None
-                    and pre_task.get("task_id") in set(post_resume_state.get("attempted_task_ids", []))
+                    and pre_task.get("task_id") in set(post_resume_state.get("completed_pages", []))
+                    and post_resume_state.get("last_attempt", {}).get("status") == "acquired"
                 )
             elif PR == 191:
                 pre_task = pre_kill_state.get("in_progress_task")
