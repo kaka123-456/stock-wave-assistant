@@ -498,7 +498,7 @@ else:
                     "limitations": ["Bounded provider smoke only; full historical coverage is not established.",
                                     "The adapter preserves provider records and does not infer missing publication timestamps."],
                 }
-                coverage_path.write_text(json.dumps(coverage_payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                coverage_path.write_text(json.dumps(coverage_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 package_manifest = {
                     "schema": "longxing.collector-contract.v2",
                     "contract_version": "v2",
