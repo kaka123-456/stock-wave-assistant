@@ -218,7 +218,7 @@
         {
           "pull_request": 159,
           "entrypoint": "scripts/collect_pledge_reduction_unlocks_history.py",
-          "test": "tests/test_pledge_reduction_unlocks_history.py"
+          "test": "tests/test_collect_pledge_reduction_unlocks_history.py"
         },
         {
           "pull_request": 171,
