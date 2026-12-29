@@ -49,7 +49,7 @@ COMMANDS = {
   147: ["scripts/collect_cninfo_announcements.py", "--start-date","2026-12-01","--end-date","2026-12-23","--markets","sh","--output",str(OUT),"--page-size","1","--max-pages","2","--delay","0","--contract-artifact-root","artifacts/collectors"],
   149: ["scripts/collect_margin_financing_history.py", "--calendar",str(date_csv),"--output-dir",str(OUT),"--retries","3","--sleep-seconds","0"],
   150: ["scripts/collect_block_trade_history.py", "--calendar",str(date_csv),"--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
-  151: ["scripts/collect_lhb_institutional_history.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
+  151: ["scripts/collect_lhb_institutional_history.py", "--start-date","20261222","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
   153: ["scripts/collect_share_capital_free_float_history.py", "--codes-file",str(share_capital_codes),"--start-date","20100101","--end-date","20261223","--output-dir",str(OUT),"--retries","2","--sleep-seconds","0"],
   154: ["scripts/collect_policy_news_original_source_archive.py", "--feeds-file",str(feeds),"--archive-articles","--max-articles","3","--output-dir",str(OUT)],
   155: ["scripts/collect_insider_management_share_trade_history.py", "--codes-file",str(codes),"--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
@@ -98,7 +98,7 @@ else:
     command = [sys.executable, *COMMANDS[PR]]
     result["command_entrypoint"] = COMMANDS[PR][0]
     try:
-        if PR in (145, 147, 149, 150, 153, 155, 161, 164, 165, 170, 180, 186, 187, 188, 190, 191):
+        if PR in (145, 147, 149, 150, 151, 153, 155, 161, 164, 165, 170, 180, 186, 187, 188, 190, 191):
             # Force-stop the live collector immediately after its first durable
             # feed checkpoint, then restart the same date. The collector's own
             # test pause is deliberately bounded and only used in this CI probe.
@@ -108,7 +108,7 @@ else:
                 command, cwd=ROOT, text=True, stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE, env=first_env,
             )
-            checkpoint_name = "collector_state.json" if PR in (149, 150, 153, 155, 186, 187) else ("profit-pool-history/checkpoint.json" if PR == 165 else "checkpoint.json")
+            checkpoint_name = "collector_state.json" if PR in (149, 150, 151, 153, 155, 186, 187) else ("profit-pool-history/checkpoint.json" if PR == 165 else "checkpoint.json")
             checkpoint_path = OUT / checkpoint_name
             deadline = time.monotonic() + 180
             forced_kill = False
@@ -119,7 +119,7 @@ else:
                         state = json.loads(checkpoint_path.read_text(encoding="utf-8"))
                         completed_tasks = (
                             state.get("completed") or state.get("snapshots")
-                            or state.get("completed_tasks") or state.get("completed_dates") or [
+                            or state.get("completed_tasks") or state.get("completed_dates") or state.get("completed_ranges") or [
                                 key for key, task in state.get("tasks", {}).items()
                                 if isinstance(task, dict) and task.get("status") in {"candidate_rows_acquired", "empty_response_acquired"}
                             ]
@@ -130,6 +130,7 @@ else:
                         has_durable_task_attempt = (
                             isinstance(state.get("completed_tasks"), list)
                             or isinstance(state.get("completed_dates"), list)
+                            or isinstance(state.get("completed_ranges"), list)
                             or isinstance(state.get("completed"), list)
                             or isinstance(state.get("snapshots"), list)
                             or (isinstance(state.get("in_progress_task"), str) and bool(state.get("in_progress_task")))
@@ -197,8 +198,8 @@ else:
                         and isinstance(post_snapshots[item.get("snapshot_key")].get("normalized_file"), str)
                         for item in pre_snapshots
                     ) and bool(pre_snapshots)
-            elif PR in (149, 150, 153, 155, 186, 187):
-                checkpoint_key = "completed_dates" if PR == 150 else "completed_tasks"
+            elif PR in (149, 150, 151, 153, 155, 186, 187):
+                checkpoint_key = "completed_dates" if PR == 150 else ("completed_ranges" if PR == 151 else "completed_tasks")
                 pre_completed = set(pre_kill_state.get(checkpoint_key, []))
                 post_completed = set(post_resume_state.get(checkpoint_key, []))
                 if PR == 186 and not pre_completed:
