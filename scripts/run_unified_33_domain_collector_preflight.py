@@ -158,6 +158,8 @@ def validate_domain(manifest_path: Path, expected_id: str, expected_tier: str) -
         for field in ("pre_kill_checkpoint_sha256", "post_resume_checkpoint_sha256"):
             if not isinstance(resume_evidence.get(field), str) or not resume_evidence[field]:
                 errors.append(f"forced-resume evidence missing {field}")
+        if checkpoint_path is not None and resume_evidence.get("post_resume_checkpoint_sha256") != sha256(checkpoint_path):
+            errors.append("post-resume checkpoint hash does not match pagination.checkpoint")
 
     tasks = manifest.get("tasks") if isinstance(manifest.get("tasks"), list) else []
     if not tasks:
