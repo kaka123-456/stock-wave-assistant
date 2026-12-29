@@ -208,7 +208,14 @@ else:
                 "verified": completed.returncode == 0 and checkpoint_resume_verified,
             }
         else:
-            completed = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, timeout=300)
+            probe_env = os.environ.copy()
+            if PR == 145:
+                # BaoStock login can otherwise spend several minutes retrying a
+                # dead socket in a bounded CI probe. Production defaults remain
+                # unchanged; only this smoke process uses short explicit bounds.
+                probe_env["BAOSTOCK_LOGIN_ATTEMPTS"] = "2"
+                probe_env["BAOSTOCK_SOCKET_TIMEOUT_SECONDS"] = "15"
+            completed = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, timeout=300, env=probe_env)
         result["exit_code"] = completed.returncode
         result["stdout_tail"] = completed.stdout[-4000:]
         result["stderr_tail"] = completed.stderr[-4000:]
