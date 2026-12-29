@@ -68,6 +68,17 @@ jobs:
             exit 1
           fi
           python -m pytest -q "${tests[@]}"
+      - name: Verify collector command-line entrypoints
+        run: |
+          mapfile -t collectors < <(git diff --name-only origin/main...HEAD -- 'scripts/collect_*.py')
+          if [ "${#collectors[@]}" -eq 0 ]; then
+            echo "No collector entrypoints found" >&2
+            exit 1
+          fi
+          for script in "${collectors[@]}"; do
+            echo "Checking ${script} --help"
+            python "${script}" --help >/dev/null
+          done
 
   registry-contract:
     name: Fixed 33-domain registry contract
