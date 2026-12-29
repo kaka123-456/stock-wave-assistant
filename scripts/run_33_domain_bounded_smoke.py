@@ -846,6 +846,17 @@ else:
                             "source_public_at remains UNKNOWN; known_at/captured_at record local retrieval time.",
                         ],
                     }
+                    for task in payload.get("tasks", []):
+                        status = task.get("status")
+                        if status == "candidate_rows_acquired":
+                            task["source_status"] = status
+                            task["status"] = "acquired"
+                        elif status == "skipped_completed" and task.get("completed_status") == "candidate_rows_acquired":
+                            task["source_status"] = status
+                            task["status"] = "acquired"
+                        elif status == "skipped_completed" and task.get("completed_status") == "empty_response_acquired":
+                            task["source_status"] = status
+                            task["status"] = "empty_response_acquired"
                 for index, task in enumerate(payload.get("tasks", [])):
                     evidence_rel = f"task-evidence/task-{index + 1:03d}.json"
                     evidence_path = OUT / evidence_rel
