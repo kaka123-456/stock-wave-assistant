@@ -903,3 +903,47 @@ def test_contract_v2_keeps_t1_cursor_or_dump_restriction_for_durable_unit_mode(t
     assert result["status"] == "BLOCKED"
     assert any("T1_CORE_FACTS pagination.mode is unsupported" in item for item in result["errors"])
 
+def test_t2_coverage_evidence_accepts_trusted_market_data_provider_host(tmp_path):
+    manifest = complete_manifest()
+    manifest["dataset_id"] = "historical_suspension_resumption"
+    manifest["acceptance_tier"] = "T2_CORPORATE_CONTEXT"
+    manifest["strict_pit_ready"] = False
+    manifest["timestamp_limitations"] = ["Provider does not expose original first-public timestamps."]
+    path = write_artifact(tmp_path, manifest)
+    coverage_path = tmp_path / "coverage.json"
+    coverage = json.loads(coverage_path.read_text(encoding="utf-8"))
+    coverage["source_url"] = "https://datacenter.eastmoney.com/api/data"
+    coverage_path.write_text(json.dumps(coverage), encoding="utf-8")
+    snapshot_path = tmp_path / "universe-snapshot.json"
+    snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
+    snapshot["source_url"] = coverage["source_url"]
+    snapshot_path.write_text(json.dumps(snapshot), encoding="utf-8")
+    coverage["universe_source_snapshot"] = file_ref(snapshot_path)
+    coverage_path.write_text(json.dumps(coverage), encoding="utf-8")
+    manifest["coverage"]["evidence"] = [file_ref(coverage_path)]
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    result = validate_with_github(path, verify_github_runs=False, contract_version="v2")
+    assert result["status"] == "PASS", result["errors"]
+
+
+def test_t1_coverage_evidence_rejects_third_party_market_provider_host(tmp_path):
+    manifest = complete_manifest()
+    path = write_artifact(tmp_path, manifest)
+    coverage_path = tmp_path / "coverage.json"
+    coverage = json.loads(coverage_path.read_text(encoding="utf-8"))
+    coverage["source_url"] = "https://datacenter.eastmoney.com/api/data"
+    coverage_path.write_text(json.dumps(coverage), encoding="utf-8")
+    snapshot_path = tmp_path / "universe-snapshot.json"
+    snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
+    snapshot["source_url"] = coverage["source_url"]
+    snapshot_path.write_text(json.dumps(snapshot), encoding="utf-8")
+    coverage["universe_source_snapshot"] = file_ref(snapshot_path)
+    coverage_path.write_text(json.dumps(coverage), encoding="utf-8")
+    manifest["coverage"]["evidence"] = [file_ref(coverage_path)]
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    result = validate_with_github(path, verify_github_runs=False, contract_version="v2")
+    assert result["status"] == "BLOCKED"
+    assert any("not allowlisted for acceptance tier T1_CORE_FACTS" in item for item in result["errors"])
+
