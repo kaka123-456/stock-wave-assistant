@@ -23,6 +23,7 @@ def write(name: str, content: str) -> Path:
 date_csv = write("one-trading-date.csv", "date\n20261223\n")
 date_txt = write("one-trading-date.txt", "20261223\n")
 codes = write("one-security-codes.txt", "600000\n000001\n")
+share_capital_codes = write("share-capital-security-codes.txt", "600000\n")
 quarters = write("one-quarter.txt", "20260930\n")
 index_codes = write("one-index-code.txt", "000300\n")
 feeds = write("official-policy-feeds.txt", "https://www.gov.cn/pushinfo/v150203/pushinfo.xml\n")
@@ -34,7 +35,7 @@ COMMANDS = {
   149: ["scripts/collect_margin_financing_history.py", "--calendar",str(date_csv),"--output-dir",str(OUT),"--retries","3","--sleep-seconds","0"],
   150: ["scripts/collect_block_trade_history.py", "--calendar",str(date_csv),"--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
   151: ["scripts/collect_lhb_institutional_history.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
-  153: ["scripts/collect_share_capital_free_float_history.py", "--codes-file",str(codes),"--start-date","20261201","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
+  153: ["scripts/collect_share_capital_free_float_history.py", "--codes-file",str(share_capital_codes),"--start-date","20100101","--end-date","20261223","--output-dir",str(OUT),"--retries","2","--sleep-seconds","0"],
   154: ["scripts/collect_policy_news_original_source_archive.py", "--feeds-file",str(feeds),"--output-dir",str(OUT)],
   155: ["scripts/collect_insider_management_share_trade_history.py", "--codes-file",str(codes),"--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
   157: ["scripts/collect_research_visits_history.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
