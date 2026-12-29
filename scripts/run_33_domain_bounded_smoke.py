@@ -42,6 +42,7 @@ index_codes = write("one-index-code.txt", "000300\n")
 feeds = write("official-policy-feeds.txt", "https://www.gov.cn/zhengce/zuixin/ZUIXINZHENGCE.json\n")
 
 # Only the newest hardened PR for a shared collector family runs a live probe.
+# PR145 uses AkShare/Eastmoney all-securities-by-report-period; BaoStock smoke timed out on live socket reads.
 COMMANDS = {
   145: ["scripts/collect_baostock_corporate_actions.py", "--source","eastmoney","--report-periods","20260930","--output",str(OUT)],
   147: ["scripts/collect_cninfo_announcements.py", "--start-date","2026-12-01","--end-date","2026-12-23","--markets","sh","--output",str(OUT),"--page-size","1","--max-pages","1","--delay","0"],
