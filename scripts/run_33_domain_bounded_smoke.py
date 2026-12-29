@@ -94,7 +94,7 @@ else:
             result["counts"] = payload.get("counts", {})
             result["coverage_complete"] = payload.get("coverage_complete", payload.get("coverage", {}).get("complete", False) if isinstance(payload.get("coverage"),dict) else False)
             result["strict_pit_ready"] = payload.get("strict_pit_ready", False)
-            statuses = [t.get("status") for t in payload.get("tasks",[]) if isinstance(t,dict)]
+            statuses = [str(t.get("status") or "unknown") for t in payload.get("tasks",[]) if isinstance(t,dict)]
             result["task_status_counts"] = {s: statuses.count(s) for s in sorted(set(statuses))}
         result["status"] = "COMMAND_EXIT_ZERO" if completed.returncode == 0 else "SOURCE_OR_COLLECTOR_BLOCKED"
         if completed.returncode == 0 and result.get("counts",{}).get("empty_unverified",0):
