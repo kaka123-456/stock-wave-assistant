@@ -45,9 +45,33 @@ jobs:
         env:
           PR_NUMBER: ${{ matrix.pr }}
         run: |
+          cp data/research/33-domain-collector-integration-registry.json "$RUNNER_TEMP/33-domain-registry.json"
           git fetch --no-tags origin "refs/pull/${PR_NUMBER}/head"
           git checkout --detach FETCH_HEAD
           git fetch --no-tags origin main
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          registry = json.loads(Path(os.environ["RUNNER_TEMP"], "33-domain-registry.json").read_text(encoding="utf-8"))
+          pr = int(os.environ["PR_NUMBER"])
+          bindings = [
+              (item["dataset_id"], collector)
+              for item in registry["items"]
+              for collector in item["collectors"]
+              if collector["pull_request"] == pr
+          ]
+          if not bindings:
+              raise SystemExit(f"PR #{pr} has no dataset binding")
+          missing = []
+          for dataset_id, collector in bindings:
+              for field in ("entrypoint", "test"):
+                  value = collector[field]
+                  if not Path(value).is_file():
+                      missing.append(f"{dataset_id}: missing {field} {value}")
+          if missing:
+              raise SystemExit("\\n".join(missing))
+          print(json.dumps({"pull_request": pr, "dataset_bindings": len(bindings), "paths_verified": True}))
+          PY
       - name: Install common collector test dependencies
         run: |
           python -m pip install --upgrade pip
