@@ -47,6 +47,7 @@ jobs:
         run: |
           cp data/research/33-domain-collector-integration-registry.json "$RUNNER_TEMP/33-domain-registry.json"
           cp scripts/run_33_domain_bounded_smoke.py "$RUNNER_TEMP/run_33_domain_bounded_smoke.py"
+          python -m py_compile "$RUNNER_TEMP/run_33_domain_bounded_smoke.py"
           git fetch --no-tags origin "refs/pull/${PR_NUMBER}/head"
           git checkout --detach FETCH_HEAD
           git fetch --no-tags origin main
