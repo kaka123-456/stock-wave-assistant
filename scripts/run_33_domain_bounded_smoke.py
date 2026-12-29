@@ -874,6 +874,28 @@ else:
                     "evidence_verified": True,
                     "coverage_complete": False,
                 }
+                if PR == 180:
+                    raw_path = OUT / str(payload.get("raw_file") or "")
+                    normalized_path = OUT / str(payload.get("normalized_file") or "")
+                    raw_records = [json.loads(line) for line in raw_path.read_text(encoding="utf-8").splitlines() if line.strip()] if raw_path.is_file() else []
+                    normalized_records = [json.loads(line) for line in normalized_path.read_text(encoding="utf-8").splitlines() if line.strip()] if normalized_path.is_file() else []
+                    raw_ids = {row.get("source_record_id") for row in raw_records}
+                    normalized_ids = {row.get("source_record_id") for row in normalized_records}
+                    coverage_evidence_verified = True
+                    for evidence in payload.get("coverage", {}).get("evidence", []):
+                        evidence_path = OUT / str(evidence.get("path") or "")
+                        if not evidence_path.is_file() or hashlib.sha256(evidence_path.read_bytes()).hexdigest() != evidence.get("sha256"):
+                            coverage_evidence_verified = False
+                            break
+                    result["suspension_contract_integrity"] = {
+                        "raw_rows": len(raw_records),
+                        "normalized_rows": len(normalized_records),
+                        "raw_ids_present": bool(raw_records) and all(isinstance(row.get("source_record_id"), str) for row in raw_records),
+                        "normalized_ids_present": bool(normalized_records) and all(isinstance(row.get("source_record_id"), str) for row in normalized_records),
+                        "raw_normalized_id_sets_match": raw_ids == normalized_ids,
+                        "coverage_evidence_verified": coverage_evidence_verified,
+                        "coverage_complete": payload.get("coverage", {}).get("complete") is True,
+                    }
             # T2 corporate-context collectors: prove an actual forced process
             # termination followed by checkpoint reuse, then package the
             # immutable raw and separately normalized layers.
