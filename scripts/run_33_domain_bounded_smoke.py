@@ -1110,6 +1110,45 @@ else:
                         "evidence_verified": True,
                         "coverage_complete": False,
                     }
+        if PR == 165:
+            profit_manifest_path = ROOT / "artifacts" / "collectors" / "industry_supply_demand_profit_pool_history" / "manifest.json"
+            if profit_manifest_path.is_file():
+                profit_manifest = json.loads(profit_manifest_path.read_text(encoding="utf-8"))
+                profit_root = profit_manifest_path.parent
+                verified_files = {}
+                for file_key in ("raw", "normalized"):
+                    file_info = profit_manifest.get("files", {}).get(file_key, {})
+                    file_path = profit_root / str(file_info.get("path") or "")
+                    verified_files[file_key] = bool(
+                        file_path.is_file()
+                        and hashlib.sha256(file_path.read_bytes()).hexdigest() == file_info.get("sha256")
+                    )
+                entrypoint = profit_manifest.get("collector_entrypoint", {})
+                entrypoint_path = profit_root / str(entrypoint.get("path") or "")
+                entrypoint_verified = bool(
+                    entrypoint_path.is_file()
+                    and hashlib.sha256(entrypoint_path.read_bytes()).hexdigest() == entrypoint.get("sha256")
+                )
+                task_evidence_verified = True
+                for task in profit_manifest.get("tasks", []):
+                    evidence = task.get("evidence", {})
+                    evidence_path = profit_root / str(evidence.get("path") or "")
+                    if not evidence_path.is_file() or hashlib.sha256(evidence_path.read_bytes()).hexdigest() != evidence.get("sha256"):
+                        task_evidence_verified = False
+                        break
+                result["profit_pool_contract_package"] = {
+                    "dataset_id": "industry_supply_demand_profit_pool_history",
+                    "manifest_sha256": hashlib.sha256(profit_manifest_path.read_bytes()).hexdigest(),
+                    "rows": len([line for line in (profit_root / "normalized.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]) if (profit_root / "normalized.jsonl").is_file() else 0,
+                    "files_verified": verified_files,
+                    "collector_entrypoint_verified": entrypoint_verified,
+                    "task_evidence_verified": task_evidence_verified,
+                    "coverage_complete": profit_manifest.get("coverage", {}).get("complete") is True,
+                    "strict_pit_ready": profit_manifest.get("strict_pit_ready") is True,
+                }
+            else:
+                result["profit_pool_contract_package"] = {"dataset_id": "industry_supply_demand_profit_pool_history", "present": False}
+
         result["status"] = "SOURCE_OR_COLLECTOR_BLOCKED"
         if manifests:
             empty_count = result.get("counts", {}).get("empty_unverified", 0)
