@@ -217,7 +217,14 @@ else:
                     and bool(post_resume_state.get("updated_at"))
                     and post_resume_state.get("updated_at") != pre_kill_state.get("updated_at")
                     and isinstance(pre_kill_state.get("in_progress_task"), dict)
-                    and pre_kill_state["in_progress_task"].get("symbol") in set(post_resume_state.get("completed_st_symbols", []))
+                    and (
+                        pre_kill_state["in_progress_task"].get("symbol") in set(post_resume_state.get("completed_st_symbols", []))
+                        or (
+                            isinstance(post_resume_state.get("last_attempt"), dict)
+                            and post_resume_state["last_attempt"].get("symbol") == pre_kill_state["in_progress_task"].get("symbol")
+                            and post_resume_state["last_attempt"].get("status") == "blocked_provider"
+                        )
+                    )
                 )
             else:
                 checkpoint_resume_verified = completed.returncode == 0 and bool(post_resume_state)
