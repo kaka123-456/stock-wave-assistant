@@ -93,7 +93,7 @@ else:
     command = [sys.executable, *COMMANDS[PR]]
     result["command_entrypoint"] = COMMANDS[PR][0]
     try:
-        if PR in (155, 161, 164, 165, 180, 186, 187):
+        if PR in (155, 161, 164, 165, 170, 180, 186, 187):
             # Force-stop the live collector immediately after its first durable
             # feed checkpoint, then restart the same date. The collector's own
             # test pause is deliberately bounded and only used in this CI probe.
@@ -127,6 +127,7 @@ else:
                             or isinstance(state.get("completed"), list)
                             or isinstance(state.get("snapshots"), list)
                             or (isinstance(state.get("in_progress_task"), str) and bool(state.get("in_progress_task")))
+                            or (isinstance(state.get("in_progress_task"), dict) and bool(state.get("in_progress_task").get("dataset_id")))
                             or (isinstance(state.get("in_progress_feed"), str) and bool(state.get("in_progress_feed")))
                             or bool(state.get("tasks"))
                         )
@@ -195,6 +196,14 @@ else:
                     )
                 else:
                     checkpoint_resume_verified = pre_completed.issubset(post_completed) and bool(pre_completed)
+            elif PR == 170:
+                checkpoint_resume_verified = (
+                    bool(pre_kill_state.get("in_progress_task"))
+                    and bool(pre_kill_state.get("updated_at"))
+                    and bool(post_resume_state.get("updated_at"))
+                    and post_resume_state.get("updated_at") != pre_kill_state.get("updated_at")
+                    and bool(post_resume_state.get("completed_st_symbols"))
+                )
             else:
                 checkpoint_resume_verified = completed.returncode == 0 and bool(post_resume_state)
             result["forced_kill_resume_probe"] = {
@@ -216,7 +225,35 @@ else:
                 # unchanged; only this smoke process uses short explicit bounds.
                 probe_env["BAOSTOCK_LOGIN_ATTEMPTS"] = "2"
                 probe_env["BAOSTOCK_SOCKET_TIMEOUT_SECONDS"] = "15"
-            if PR in (147, 170, 188, 190, 191):
+            if PR == 170 and result.get("forced_kill_resume_probe", {}).get("verified") is True:
+            run_id = os.environ.get("GITHUB_RUN_ID")
+            st_package = ROOT / "artifacts" / "collectors" / "historical_st_board_rules"
+            st_manifest_path = st_package / "manifest.json"
+            if st_manifest_path.is_file():
+                st_manifest = json.loads(st_manifest_path.read_text(encoding="utf-8"))
+                resume_evidence = {
+                    "resume_schema": "longxing.forced-resume-evidence.v1",
+                    "forced_kill": result["forced_kill_resume_probe"].get("first_process_exit_code") != 0,
+                    "resumed": result["forced_kill_resume_probe"].get("second_process_exit_code") == 0,
+                    "pre_kill_checkpoint_sha256": result["forced_kill_resume_probe"].get("pre_kill_checkpoint_sha256"),
+                    "post_resume_checkpoint_sha256": result["forced_kill_resume_probe"].get("post_resume_checkpoint_sha256"),
+                    "completed_st_symbols": json.loads((OUT / "checkpoint.json").read_text(encoding="utf-8")).get("completed_st_symbols", []),
+                    "run_id": run_id,
+                }
+                evidence_path = st_package / "forced-kill-resume-evidence.json"
+                evidence_path.write_text(json.dumps(resume_evidence, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                st_manifest["pagination"]["resumed"] = True
+                st_manifest["pagination"]["resume_verified"] = True
+                st_manifest["tests"].update({
+                    "forced_kill_resume_passed": True,
+                    "forced_kill_resume_run_id": run_id,
+                    "forced_kill_resume_evidence": {
+                        "path": evidence_path.name,
+                        "sha256": hashlib.sha256(evidence_path.read_bytes()).hexdigest(),
+                    },
+                })
+                st_manifest_path.write_text(json.dumps(st_manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        if PR in (147, 170, 188, 190, 191):
                 # This harness runs only after the mapped collector's regression
                 # test step succeeded in the same integration job.
                 probe_env["COLLECTOR_UNIT_TESTS_PASSED"] = "1"
