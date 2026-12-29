@@ -1195,7 +1195,7 @@ else:
 
         def _write_jsonl(path, rows):
             path.write_text(
-                "".join(json.dumps(row, ensure_ascii=False, separators=(",", ":"), default=str) + "\\n" for row in rows),
+                "".join(json.dumps(row, ensure_ascii=False, separators=(",", ":"), default=str) + "\n" for row in rows),
                 encoding="utf-8",
             )
 
@@ -1256,12 +1256,12 @@ else:
                     except json.JSONDecodeError:
                         continue
                     replace_id(payload)
-                    file_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                    file_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             target_manifest_path = target_root / "manifest.json"
             target_manifest = json.loads(target_manifest_path.read_text(encoding="utf-8"))
             target_manifest["dataset_id"] = target_id
             _refresh_manifest_refs(target_manifest, target_root)
-            target_manifest_path.write_text(json.dumps(target_manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            target_manifest_path.write_text(json.dumps(target_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             return True
 
         if PR == 145:
@@ -1272,7 +1272,7 @@ else:
                 _append_timestamp_limitations(manifest, [
                     "AkShare corporate-action feeds expose date-only announcement fields; no timezone-aware first-public timestamp is supplied, so source_public_at remains UNKNOWN rather than promoting an event date."
                 ])
-                manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
         if PR == 161:
             package = ROOT / "artifacts" / "collectors" / "market_daily_breadth_turnover_sentiment_history"
@@ -1306,7 +1306,7 @@ else:
                 _append_timestamp_limitations(manifest, [
                     "Eastmoney limit-pool and turnover feeds do not expose original first-public timestamps; source_public_at is retained as UNKNOWN while known_at/captured_at record system observation."
                 ])
-                manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
         if PR == 165:
             for dataset_id in ("industry_price_inventory_capacity_history", "industry_supply_demand_profit_pool_history"):
@@ -1317,7 +1317,7 @@ else:
                     _append_timestamp_limitations(manifest, [
                         "Commodity observation dates and NBS report periods are not original first-public timestamps; UNKNOWN is retained for source_public_at/known_at where the provider does not supply publication time."
                     ])
-                    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             commodity_package = ROOT / "artifacts" / "collectors" / "industry_price_inventory_capacity_history"
             commodity_manifest_path = commodity_package / "manifest.json"
             commodity_checkpoint = commodity_package / "checkpoint.json"
@@ -1345,7 +1345,7 @@ else:
                         "post_resume_checkpoint_sha256": checkpoint_hash,
                     }
                     evidence_path = commodity_package / "forced-kill-resume-evidence.json"
-                    evidence_path.write_text(json.dumps(resume_evidence, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                    evidence_path.write_text(json.dumps(resume_evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                     commodity_manifest["pagination"].update({
                         "resumed": True,
                         "resume_verified": True,
@@ -1359,7 +1359,7 @@ else:
                             "sha256": hashlib.sha256(evidence_path.read_bytes()).hexdigest(),
                         },
                     })
-                    commodity_manifest_path.write_text(json.dumps(commodity_manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                    commodity_manifest_path.write_text(json.dumps(commodity_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             _clone_contract_dataset("industry_supply_demand_profit_pool_history", "industry_supply_demand_profit_chain")
 
         if PR == 190:
@@ -1439,8 +1439,8 @@ else:
                     }
                     public_path = evidence_dir / public_name
                     known_path = evidence_dir / known_name
-                    public_path.write_text(json.dumps(public_payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
-                    known_path.write_text(json.dumps(known_payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                    public_path.write_text(json.dumps(public_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    known_path.write_text(json.dumps(known_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                     row["source_public_at_evidence"] = {
                         "path": f"row-evidence/{public_name}",
                         "sha256": hashlib.sha256(public_path.read_bytes()).hexdigest(),
@@ -1461,7 +1461,7 @@ else:
                     _append_timestamp_limitations(manifest, [
                         "CNINFO announcementTime is absent or invalid for some bounded rows; those rows remain UNKNOWN and are not strict-PIT eligible."
                     ])
-                manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
         manifests = sorted(OUT.rglob("manifest.json"))
         if manifests:
