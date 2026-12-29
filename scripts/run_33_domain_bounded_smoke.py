@@ -1469,7 +1469,26 @@ else:
                     contract_root = ROOT / "artifacts" / "collectors" / dataset_id
                     contract_root.mkdir(parents=True, exist_ok=True)
                     raw_copy = contract_root / "raw.jsonl"
-                    shutil.copy2(data_path, raw_copy)
+                    raw_envelopes = []
+                    for raw_line, normalized_row in zip(raw_lines, normalized_rows):
+                        source_payload = json.loads(raw_line)
+                        raw_envelopes.append({
+                            "dataset_id": dataset_id,
+                            "source_record_id": normalized_row["source_record_id"],
+                            "report_period": normalized_row["report_period"],
+                            "source_public_at": "UNKNOWN",
+                            "captured_at": normalized_row["captured_at"],
+                            "source": normalized_row["source"],
+                            "source_record": source_payload,
+                        })
+                    raw_copy.write_text(
+                        "".join(json.dumps(row, ensure_ascii=False, default=str) + "\n" for row in raw_envelopes),
+                        encoding="utf-8",
+                    )
+                    checkpoint_source = OUT / "collector_state.json"
+                    checkpoint_copy = contract_root / "checkpoint.json"
+                    if checkpoint_source.is_file():
+                        shutil.copy2(checkpoint_source, checkpoint_copy)
                     normalized_path = contract_root / "normalized.jsonl"
                     normalized_path.write_text(
                         "".join(json.dumps(row, ensure_ascii=False, default=str) + "\n" for row in normalized_rows),
@@ -1538,7 +1557,23 @@ else:
                             "empty_unverified": int(empty),
                             "duplicate_primary_keys": 0,
                         },
-                        "coverage": {"complete": False, "limitations": [str(x) for x in limitations]},
+                        "coverage": {
+                            "complete": False,
+                            "universe": f"Bounded source tasks for {dataset_id}; full historical universe is not claimed.",
+                            "limitations": [str(x) for x in limitations],
+                        },
+                        "pagination": {
+                            "mode": "snapshot" if PR == 160 else "date_window",
+                            "pages_fetched": max(1, len(normalized_tasks)),
+                            "resumed": result.get("forced_kill_resume_probe", {}).get("verified") is True,
+                            "resume_verified": result.get("forced_kill_resume_probe", {}).get("verified") is True,
+                            **({
+                                "checkpoint": {
+                                    "path": "checkpoint.json",
+                                    "sha256": hashlib.sha256(checkpoint_copy.read_bytes()).hexdigest(),
+                                }
+                            } if checkpoint_copy.is_file() else {}),
+                        },
                         "strict_pit_ready": False,
                         "files": {
                             "raw": {"path": "raw.jsonl", "sha256": hashlib.sha256(raw_copy.read_bytes()).hexdigest()},
@@ -1556,6 +1591,29 @@ else:
                             "source_public_at and known_at remain UNKNOWN; observed_at/captured_at are retrieval time only.",
                         ],
                     }
+                    if result.get("forced_kill_resume_probe", {}).get("verified") is True and checkpoint_copy.is_file():
+                        probe = result["forced_kill_resume_probe"]
+                        resume_evidence = {
+                            "resume_schema": "longxing.forced-resume-evidence.v1",
+                            "forced_kill": probe.get("first_process_exit_code") != 0,
+                            "resumed": probe.get("second_process_exit_code") == 0,
+                            "duplicate_primary_keys": len({row["source_record_id"] for row in normalized_rows}) != len(normalized_rows) and 1 or 0,
+                            "pre_kill_checkpoint_sha256": probe.get("pre_kill_checkpoint_sha256"),
+                            "post_resume_checkpoint_sha256": probe.get("post_resume_checkpoint_sha256"),
+                            "run_id": run_id,
+                        }
+                        resume_path = contract_root / "forced-kill-resume-evidence.json"
+                        resume_path.write_text(json.dumps(resume_evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                        contract_manifest["pagination"]["resumed"] = resume_evidence["resumed"]
+                        contract_manifest["pagination"]["resume_verified"] = probe.get("checkpoint_resume_verified") is True
+                        contract_manifest["tests"].update({
+                            "forced_kill_resume_passed": resume_evidence["forced_kill"] and resume_evidence["resumed"] and resume_evidence["duplicate_primary_keys"] == 0,
+                            "forced_kill_resume_run_id": run_id,
+                            "forced_kill_resume_evidence": {
+                                "path": resume_path.name,
+                                "sha256": hashlib.sha256(resume_path.read_bytes()).hexdigest(),
+                            },
+                        })
                     (contract_root / "manifest.json").write_text(
                         json.dumps(contract_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
                     )
