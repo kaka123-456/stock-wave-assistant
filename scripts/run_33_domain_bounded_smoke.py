@@ -58,7 +58,7 @@ COMMANDS = {
   161: ["scripts/collect_market_daily_breadth_sentiment_history.py", "--dates-file",str(date_txt),"--output-dir",str(OUT),"--retries","1"],
   164: ["scripts/collect_macro_economic_time_series.py", "--output-dir",str(OUT)],
   165: ["scripts/collect_industry_commodity_price_inventory.py", "--trade-date","20261223","--output-dir",str(OUT),"--commodities","铜","--profit-pool-start-year","1990","--profit-pool-end-year","2025","--profit-pool-artifact-root","artifacts/collectors","--contract-artifact-root","artifacts/collectors"],
-  170: ["scripts/collect_historical_price_limit_st_rules.py", "--build-inputs-from-baostock","--start-date","2026-12-23","--end-date","2026-12-23","--max-securities","2","--output-dir",str(OUT),"--contract-artifact-root","artifacts/collectors"],
+  170: ["scripts/collect_historical_price_limit_st_rules.py", "--trade-dates-file",str(OUT / "trade_dates.txt"),"--securities-file",str(OUT / "securities.txt"),"--output-dir",str(OUT),"--contract-artifact-root","artifacts/collectors"],
   171: ["scripts/collect_pledge_reduction_unlocks_history.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--timeout-seconds","60","--max-pages-per-feed","1"],
   180: ["scripts/collect_historical_suspension_resumption.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0","--max-tasks","1","--resume"],
   186: ["scripts/collect_shareholder_top10_history.py", "--securities-file",str(shareholder_codes),"--quarters-file",str(quarters),"--output-dir",str(OUT),"--retries","1"],
@@ -91,6 +91,10 @@ if PR in LATEST_PR and LATEST_PR.get(PR) != PR:
 elif PR not in COMMANDS:
     result.update(status="SKIPPED_NO_BOUNDED_ADAPTER", reason="no bounded smoke adapter defined")
 else:
+    if PR == 170:
+        OUT.mkdir(parents=True, exist_ok=True)
+        (OUT / "trade_dates.txt").write_text("20261223\n", encoding="utf-8")
+        (OUT / "securities.txt").write_text("sh.600000\nsz.000001\n", encoding="utf-8")
     command = [sys.executable, *COMMANDS[PR]]
     result["command_entrypoint"] = COMMANDS[PR][0]
     try:
