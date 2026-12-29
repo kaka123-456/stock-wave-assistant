@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "snapshot_id": "2026-12-29T07-53Z",
-  "captured_at_utc": "2026-12-29T07:53:16.460736+00:00",
+  "snapshot_id": "2026-12-29T21-43Z",
+  "captured_at_utc": "2026-12-29T21:43:58.777568+00:00",
   "sources": {
     "news": {
       "ok": true,
-      "count": 59
+      "count": 60
     },
     "policy": {
       "ok": true,
@@ -29,8 +29,9 @@
       "count": 100
     },
     "boards_concept": {
-      "ok": true,
-      "count": 100
+      "ok": false,
+      "count": 0,
+      "error": "HTTP 502: {\"ok\":false,\"type\":\"concept\",\"error\":\"https://push2.eastmoney.com/api/qt/clist/get HTTP 502\",\"source\":\"东方财富板块行情公开接口\",\"items\":[]}"
     },
     "flow": {
       "ok": false,
@@ -51,9 +52,8 @@
       "count": 195
     },
     "themes": {
-      "ok": false,
-      "count": 0,
-      "error": "The read operation timed out",
+      "ok": true,
+      "count": 8,
       "requested_codes": 40
     },
     "announcements": {
@@ -62,17 +62,17 @@
       "requested_codes": 40,
       "sentiment_counts": {
         "positive": 12,
-        "negative": 11,
+        "negative": 12,
         "mixed": 0,
-        "unclear": 7
+        "unclear": 6
       },
       "event_category_counts": {
+        "监管诉讼": 2,
         "股东资本运作": 12,
-        "其他待核实": 9,
+        "其他待核实": 8,
+        "债务流动性": 5,
         "订单经营": 1,
-        "并购股权": 4,
-        "债务流动性": 3,
-        "监管诉讼": 1
+        "并购股权": 2
       }
     }
   }
