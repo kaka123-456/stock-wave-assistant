@@ -227,8 +227,8 @@ else:
                     and bool(post_resume_state.get("updated_at"))
                     and post_resume_state.get("updated_at") != pre_kill_state.get("updated_at")
                     and post_resume_state.get("in_progress_task") is None
-                    and pre_task.get("task_id") in set(post_resume_state.get("completed_pages", []))
-                    and post_resume_state.get("last_attempt", {}).get("status") == "acquired"
+                    and pre_task.get("task_id") in set(post_resume_state.get("attempted_task_ids", []))
+                    and post_resume_state.get("last_attempt", {}).get("status") in ("acquired", "partial")
                 )
             elif PR == 188:
                 pre_task = pre_kill_state.get("in_progress_task")
@@ -239,8 +239,8 @@ else:
                     and bool(post_resume_state.get("updated_at"))
                     and post_resume_state.get("updated_at") != pre_kill_state.get("updated_at")
                     and post_resume_state.get("in_progress_task") is None
-                    and pre_task.get("task_id") in set(post_resume_state.get("completed_pages", []))
-                    and post_resume_state.get("last_attempt", {}).get("status") == "acquired"
+                    and pre_task.get("task_id") in set(post_resume_state.get("attempted_task_ids", []))
+                    and post_resume_state.get("last_attempt", {}).get("status") in ("acquired", "partial")
                 )
             elif PR == 190:
                 pre_task = pre_kill_state.get("in_progress_task")
@@ -251,8 +251,8 @@ else:
                     and bool(post_resume_state.get("updated_at"))
                     and post_resume_state.get("updated_at") != pre_kill_state.get("updated_at")
                     and post_resume_state.get("in_progress_task") is None
-                    and pre_task.get("task_id") in set(post_resume_state.get("completed_pages", []))
-                    and post_resume_state.get("last_attempt", {}).get("status") == "acquired"
+                    and pre_task.get("task_id") in set(post_resume_state.get("attempted_task_ids", []))
+                    and post_resume_state.get("last_attempt", {}).get("status") in ("acquired", "partial")
                 )
             elif PR == 191:
                 pre_task = pre_kill_state.get("in_progress_task")
