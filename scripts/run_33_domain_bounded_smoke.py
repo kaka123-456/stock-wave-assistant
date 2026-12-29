@@ -786,15 +786,39 @@ else:
                     str(task.get("task_id")) for task in package_tasks
                     if task.get("task_id") and task.get("status") in ("acquired", "empty_response_acquired")
                 ]
+                expected_path = package_root / "expected-units.jsonl"
+                observed_path = package_root / "observed-units.jsonl"
+                universe_path = package_root / "universe-source-snapshot.json"
+                expected_path.write_text("".join(json.dumps({"unit_id": unit}, ensure_ascii=False) + "\n" for unit in expected_units), encoding="utf-8")
+                observed_path.write_text("".join(json.dumps({"unit_id": unit}, ensure_ascii=False) + "\n" for unit in observed_units), encoding="utf-8")
+                universe_path.write_text(json.dumps({
+                    "dataset_id": spec["dataset_id"],
+                    "source_url": spec["source_url"],
+                    "scope": "bounded_provider_task_inventory",
+                    "unit_ids": expected_units,
+                    "full_historical_universe_claimed": False,
+                }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                pagination_mode = "snapshot" if PR in (154, 187) else ("date_window" if PR == 157 else "cursor")
+                if PR == 154:
+                    pages_fetched = max(1, len(legacy.get("snapshots", [])))
+                elif PR == 157:
+                    pages_fetched = max(1, len(legacy.get("completed_dates", {})))
+                elif PR == 171:
+                    pages_fetched = max(1, sum(len(v.get("completed_pages", [])) for v in (legacy.get("page_details") or {}).values()))
+                else:
+                    pages_fetched = max(1, len(package_tasks))
                 coverage_payload = {
                     "coverage_schema": "longxing.coverage-reconciliation.v1",
-                    "method": f"bounded_legacy_collector_pr_{PR}_task_inventory",
+                    "method": pagination_mode,
                     "source_url": spec["source_url"],
                     "requested_start": str(start_value),
                     "requested_end": str(end_value),
-                    "expected_units": expected_units,
-                    "observed_units": observed_units,
-                    "missing_units": sorted(set(expected_units) - set(observed_units)),
+                    "expected_units": len(expected_units),
+                    "observed_units": len(observed_units),
+                    "missing_units": len(set(expected_units) - set(observed_units)),
+                    "expected_units_file": {"path": expected_path.name, "sha256": hashlib.sha256(expected_path.read_bytes()).hexdigest()},
+                    "observed_units_file": {"path": observed_path.name, "sha256": hashlib.sha256(observed_path.read_bytes()).hexdigest()},
+                    "universe_source_snapshot": {"path": universe_path.name, "sha256": hashlib.sha256(universe_path.read_bytes()).hexdigest()},
                     "source_manifest_sha256": hashlib.sha256((OUT / "manifest.json").read_bytes()).hexdigest(),
                     "scope": "bounded provider task inventory only; full historical coverage is not established",
                 }
@@ -823,10 +847,10 @@ else:
                         "limitations": [str(x) for x in (legacy.get("limitations") or ["Bounded smoke only; full-history coverage is not established."])],
                     },
                     "pagination": {
-                        "mode": "cursor",
-                        "pages_fetched": sum(int(t.get("pages_ok", 0)) for t in package_tasks if isinstance(t, dict)),
-                        "resumed": bool(legacy.get("resumed") or legacy.get("completed_task_count")),
-                        "resume_verified": False,
+                        "mode": pagination_mode,
+                        "pages_fetched": pages_fetched,
+                        "resumed": result.get("forced_kill_resume_probe", {}).get("verified") is True,
+                        "resume_verified": result.get("forced_kill_resume_probe", {}).get("checkpoint_resume_verified") is True,
                         "checkpoint": {"path": "checkpoint.json", "sha256": hashlib.sha256(checkpoint_path.read_bytes()).hexdigest()},
                     },
                     "files": {
@@ -847,6 +871,28 @@ else:
                         "System-known timestamps are not independently evidenced for historical rows.",
                     ],
                 }
+                resume_probe = result.get("forced_kill_resume_probe", {})
+                if resume_probe.get("verified") is True:
+                    resume_evidence_path = package_root / "forced-kill-resume-evidence.json"
+                    resume_evidence = {
+                        "resume_schema": "longxing.forced-resume-evidence.v1",
+                        "dataset_id": spec["dataset_id"],
+                        "run_id": run_id,
+                        "forced_kill": resume_probe.get("first_process_exit_code") != 0,
+                        "resumed": True,
+                        "duplicate_primary_keys": int(counts.get("duplicate_primary_keys", 0)),
+                        "pre_kill_checkpoint_sha256": resume_probe.get("pre_kill_checkpoint_sha256"),
+                        "post_resume_checkpoint_sha256": resume_probe.get("post_resume_checkpoint_sha256"),
+                    }
+                    resume_evidence_path.write_text(json.dumps(resume_evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    package_manifest["tests"].update({
+                        "forced_kill_resume_passed": resume_evidence["forced_kill"] and resume_evidence["duplicate_primary_keys"] == 0,
+                        "forced_kill_resume_run_id": run_id,
+                        "forced_kill_resume_evidence": {
+                            "path": resume_evidence_path.name,
+                            "sha256": hashlib.sha256(resume_evidence_path.read_bytes()).hexdigest(),
+                        },
+                    })
                 (package_root / "manifest.json").write_text(json.dumps(package_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 result["legacy_contract_package"] = {
                     "dataset_id": spec["dataset_id"],
