@@ -324,13 +324,13 @@ else:
                 raw_path = package_root / "raw.jsonl"
                 normalized_path = package_root / "normalized.jsonl"
                 checkpoint_path = package_root / "checkpoint.json"
-                raw_path.write_text("".join(json.dumps(x, ensure_ascii=False, separators=(",", ":")) + "\\n" for x in raw_rows), encoding="utf-8")
-                normalized_path.write_text("".join(json.dumps(x, ensure_ascii=False, separators=(",", ":")) + "\\n" for x in normalized_rows), encoding="utf-8")
+                raw_path.write_text("".join(json.dumps(x, ensure_ascii=False, separators=(",", ":")) + "\n" for x in raw_rows), encoding="utf-8")
+                normalized_path.write_text("".join(json.dumps(x, ensure_ascii=False, separators=(",", ":")) + "\n" for x in normalized_rows), encoding="utf-8")
                 checkpoint_source = OUT / str(spec.get("checkpoint") or "")
                 if checkpoint_source.is_file():
                     shutil.copy2(checkpoint_source, checkpoint_path)
                 else:
-                    checkpoint_path.write_text(json.dumps({"source_manifest": legacy, "checkpoint_unavailable": True}, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                    checkpoint_path.write_text(json.dumps({"source_manifest": legacy, "checkpoint_unavailable": True}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 source_tasks = legacy.get("tasks") or legacy.get("sources") or []
                 if not isinstance(source_tasks, list) or not source_tasks:
                     source_tasks = [{"source_url": spec["source_url"], "status": "candidate_rows_acquired", "row_count": len(normalized_rows)}]
@@ -344,7 +344,7 @@ else:
                         "source_task": task,
                         "collector_manifest_sha256": hashlib.sha256((OUT / "manifest.json").read_bytes()).hexdigest(),
                     }
-                    evidence_path.write_text(json.dumps(evidence_payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                    evidence_path.write_text(json.dumps(evidence_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                     package_tasks.append({
                         **task,
                         "evidence": {"path": f"task-evidence/{evidence_path.name}", "sha256": hashlib.sha256(evidence_path.read_bytes()).hexdigest()},
@@ -403,7 +403,7 @@ else:
                         "System-known timestamps are not independently evidenced for historical rows.",
                     ],
                 }
-                (package_root / "manifest.json").write_text(json.dumps(package_manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                (package_root / "manifest.json").write_text(json.dumps(package_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 result["legacy_contract_package"] = {
                     "dataset_id": spec["dataset_id"],
                     "row_count": len(normalized_rows),
