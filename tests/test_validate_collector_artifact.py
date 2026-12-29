@@ -815,6 +815,7 @@ def test_contract_v2_accepts_date_window_pagination_for_t2(tmp_path):
     manifest["dataset_id"] = "historical_suspension_resumption"
     manifest["acceptance_tier"] = "T2_CORPORATE_CONTEXT"
     manifest["pagination"]["mode"] = "date_window"
+    manifest["timestamp_limitations"] = ["This provider does not supply original first-publication timestamps."]
     path = write_artifact(tmp_path, manifest)
     coverage_path = tmp_path / "coverage.json"
     coverage = json.loads(coverage_path.read_text(encoding="utf-8"))
