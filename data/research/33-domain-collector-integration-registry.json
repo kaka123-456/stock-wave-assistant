@@ -32,6 +32,11 @@
       "acceptance_tier": "T1_CORE_FACTS",
       "collectors": [
         {
+          "pull_request": 162,
+          "entrypoint": "scripts/collect_company_operating_evidence_cninfo.py",
+          "test": "tests/test_collect_company_operating_evidence_cninfo.py"
+        },
+        {
           "pull_request": 188,
           "entrypoint": "scripts/collect_company_operating_evidence_cninfo.py",
           "test": "tests/test_collect_company_operating_evidence_cninfo.py"
@@ -45,6 +50,11 @@
       "dataset_id": "customers_suppliers_orders_capacity_yield",
       "acceptance_tier": "T1_CORE_FACTS",
       "collectors": [
+        {
+          "pull_request": 162,
+          "entrypoint": "scripts/collect_company_operating_evidence_cninfo.py",
+          "test": "tests/test_collect_company_operating_evidence_cninfo.py"
+        },
         {
           "pull_request": 188,
           "entrypoint": "scripts/collect_company_operating_evidence_cninfo.py",
@@ -74,6 +84,11 @@
       "acceptance_tier": "T2_CORPORATE_CONTEXT",
       "collectors": [
         {
+          "pull_request": 152,
+          "entrypoint": "scripts/collect_historical_suspension_resumption.py",
+          "test": "tests/test_collect_historical_suspension_resumption.py"
+        },
+        {
           "pull_request": 180,
           "entrypoint": "scripts/collect_historical_suspension_resumption.py",
           "test": "tests/test_collect_historical_suspension_resumption.py"
@@ -88,6 +103,11 @@
       "acceptance_tier": "T2_CORPORATE_CONTEXT",
       "collectors": [
         {
+          "pull_request": 167,
+          "entrypoint": "scripts/collect_historical_price_limit_st_rules.py",
+          "test": "tests/test_historical_price_limit_st_rules.py"
+        },
+        {
           "pull_request": 170,
           "entrypoint": "scripts/collect_historical_price_limit_st_rules.py",
           "test": "tests/test_historical_price_limit_st_rules.py"
@@ -101,6 +121,11 @@
       "dataset_id": "historical_st_board_rules",
       "acceptance_tier": "T2_CORPORATE_CONTEXT",
       "collectors": [
+        {
+          "pull_request": 167,
+          "entrypoint": "scripts/collect_historical_price_limit_st_rules.py",
+          "test": "tests/test_historical_price_limit_st_rules.py"
+        },
         {
           "pull_request": 170,
           "entrypoint": "scripts/collect_historical_price_limit_st_rules.py",
@@ -129,6 +154,11 @@
       "dataset_id": "announcement_correction_version_history",
       "acceptance_tier": "T1_CORE_FACTS",
       "collectors": [
+        {
+          "pull_request": 163,
+          "entrypoint": "scripts/collect_announcement_correction_restatement_history.py",
+          "test": "tests/test_announcement_correction_restatement_history.py"
+        },
         {
           "pull_request": 190,
           "entrypoint": "scripts/collect_announcement_correction_restatement_history.py",
@@ -186,6 +216,11 @@
       "acceptance_tier": "T2_CORPORATE_CONTEXT",
       "collectors": [
         {
+          "pull_request": 159,
+          "entrypoint": "scripts/collect_pledge_reduction_unlocks_history.py",
+          "test": "tests/test_pledge_reduction_unlocks_history.py"
+        },
+        {
           "pull_request": 171,
           "entrypoint": "scripts/collect_pledge_reduction_unlocks_history.py",
           "test": "tests/test_collect_pledge_reduction_unlocks_history.py"
@@ -214,6 +249,11 @@
       "acceptance_tier": "T1_CORE_FACTS",
       "collectors": [
         {
+          "pull_request": 162,
+          "entrypoint": "scripts/collect_company_operating_evidence_cninfo.py",
+          "test": "tests/test_collect_company_operating_evidence_cninfo.py"
+        },
+        {
           "pull_request": 188,
           "entrypoint": "scripts/collect_company_operating_evidence_cninfo.py",
           "test": "tests/test_collect_company_operating_evidence_cninfo.py"
@@ -228,6 +268,11 @@
       "acceptance_tier": "T1_CORE_FACTS",
       "collectors": [
         {
+          "pull_request": 162,
+          "entrypoint": "scripts/collect_company_operating_evidence_cninfo.py",
+          "test": "tests/test_collect_company_operating_evidence_cninfo.py"
+        },
+        {
           "pull_request": 188,
           "entrypoint": "scripts/collect_company_operating_evidence_cninfo.py",
           "test": "tests/test_collect_company_operating_evidence_cninfo.py"
@@ -241,6 +286,11 @@
       "dataset_id": "production_capacity_mass_production_yield_history",
       "acceptance_tier": "T1_CORE_FACTS",
       "collectors": [
+        {
+          "pull_request": 162,
+          "entrypoint": "scripts/collect_company_operating_evidence_cninfo.py",
+          "test": "tests/test_collect_company_operating_evidence_cninfo.py"
+        },
         {
           "pull_request": 188,
           "entrypoint": "scripts/collect_company_operating_evidence_cninfo.py",
@@ -298,6 +348,11 @@
       "acceptance_tier": "T1_CORE_FACTS",
       "collectors": [
         {
+          "pull_request": 163,
+          "entrypoint": "scripts/collect_announcement_correction_restatement_history.py",
+          "test": "tests/test_announcement_correction_restatement_history.py"
+        },
+        {
           "pull_request": 190,
           "entrypoint": "scripts/collect_announcement_correction_restatement_history.py",
           "test": "tests/test_announcement_correction_restatement_history.py"
@@ -326,6 +381,11 @@
       "acceptance_tier": "T1_CORE_FACTS",
       "collectors": [
         {
+          "pull_request": 166,
+          "entrypoint": "scripts/collect_security_lifecycle_control_events_cninfo.py",
+          "test": "tests/test_security_lifecycle_control_events_cninfo.py"
+        },
+        {
           "pull_request": 191,
           "entrypoint": "scripts/collect_security_lifecycle_control_events_cninfo.py",
           "test": "tests/test_security_lifecycle_control_events_cninfo.py"
@@ -339,6 +399,11 @@
       "dataset_id": "security_listing_delisting_name_change_history",
       "acceptance_tier": "T1_CORE_FACTS",
       "collectors": [
+        {
+          "pull_request": 166,
+          "entrypoint": "scripts/collect_security_lifecycle_control_events_cninfo.py",
+          "test": "tests/test_security_lifecycle_control_events_cninfo.py"
+        },
         {
           "pull_request": 191,
           "entrypoint": "scripts/collect_security_lifecycle_control_events_cninfo.py",
@@ -354,6 +419,11 @@
       "acceptance_tier": "T1_CORE_FACTS",
       "collectors": [
         {
+          "pull_request": 166,
+          "entrypoint": "scripts/collect_security_lifecycle_control_events_cninfo.py",
+          "test": "tests/test_security_lifecycle_control_events_cninfo.py"
+        },
+        {
           "pull_request": 191,
           "entrypoint": "scripts/collect_security_lifecycle_control_events_cninfo.py",
           "test": "tests/test_security_lifecycle_control_events_cninfo.py"
@@ -368,6 +438,11 @@
       "acceptance_tier": "T2_CORPORATE_CONTEXT",
       "collectors": [
         {
+          "pull_request": 167,
+          "entrypoint": "scripts/collect_historical_price_limit_st_rules.py",
+          "test": "tests/test_historical_price_limit_st_rules.py"
+        },
+        {
           "pull_request": 170,
           "entrypoint": "scripts/collect_historical_price_limit_st_rules.py",
           "test": "tests/test_historical_price_limit_st_rules.py"
@@ -381,6 +456,11 @@
       "dataset_id": "macro_industry_market_time_series",
       "acceptance_tier": "T2_CORPORATE_CONTEXT",
       "collectors": [
+        {
+          "pull_request": 165,
+          "entrypoint": "scripts/collect_industry_commodity_price_inventory.py",
+          "test": "tests/test_collect_industry_commodity_price_inventory.py"
+        },
         {
           "pull_request": 164,
           "entrypoint": "scripts/collect_macro_economic_time_series.py",
