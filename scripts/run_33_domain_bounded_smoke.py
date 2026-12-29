@@ -39,7 +39,7 @@ share_capital_codes = write("share-capital-security-codes.txt", "600000\n")
 shareholder_codes = write("shareholder-security-codes.txt", "sh600000\nsz000001\n")
 quarters = write("one-quarter.txt", "20260930\n")
 index_codes = write("one-index-code.txt", "000300\n")
-feeds = write("official-policy-feeds.txt", "https://www.gov.cn/zhengce/zuixin/\n")
+feeds = write("official-policy-feeds.txt", "https://www.gov.cn/zhengce/zuixin/ZUIXINZHENGCE.json\n")
 
 # Only the newest hardened PR for a shared collector family runs a live probe.
 COMMANDS = {
