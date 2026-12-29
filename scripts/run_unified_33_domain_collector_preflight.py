@@ -192,9 +192,9 @@ def validate_domain(manifest_path: Path, expected_id: str, expected_tier: str) -
     coverage = manifest.get("coverage") if isinstance(manifest.get("coverage"), dict) else {}
     if not isinstance(coverage.get("complete"), bool):
         errors.append("coverage.complete must be an explicit boolean")
-    if not isinstance(coverage.get("limitations"), list) or not coverage.get("limitations"):
-        errors.append("coverage.limitations must explain bounded scope")
     if coverage.get("complete") is not True:
+        if not isinstance(coverage.get("limitations"), list) or not coverage.get("limitations"):
+            errors.append("incomplete coverage must explain its bounded scope")
         warnings.append("full-history coverage is not complete; formal batch remains gated")
     if manifest.get("strict_pit_ready") is not True:
         warnings.append("strict PIT readiness is false; downstream research use remains gated")
