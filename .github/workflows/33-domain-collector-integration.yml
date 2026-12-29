@@ -249,7 +249,12 @@ jobs:
       - name: Install and run unified validator regression tests
         run: |
           python -m pip install --upgrade pip pytest
-          python -m pytest -q tests/test_validate_collector_artifact.py tests/test_run_unified_33_domain_acceptance.py
+          python -m pytest -q tests/test_validate_collector_artifact.py tests/test_run_unified_33_domain_acceptance.py tests/test_run_unified_33_domain_collector_preflight.py
+      - name: Run 33-domain collector readiness preflight
+        id: collector-preflight
+        continue-on-error: true
+        run: |
+          python scripts/run_unified_33_domain_collector_preflight.py --artifact-root reports/collector-evidence/collectors --output-dir reports/33-domain-preflight
       - name: Run fail-closed acceptance report on collected evidence
         run: |
           python scripts/run_unified_33_domain_acceptance.py --artifact-root reports/collector-evidence/collectors --output-dir reports/33-domain-acceptance
@@ -258,6 +263,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: 33-domain-unified-acceptance-report
-          path: reports/33-domain-acceptance/
+          path: |
+            reports/33-domain-acceptance/
+            reports/33-domain-preflight/
           if-no-files-found: warn
           retention-days: 30
