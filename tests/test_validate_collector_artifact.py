@@ -872,3 +872,34 @@ def test_raw_unix_epoch_milliseconds_are_verified_without_losing_precision():
     assert parse_raw_source_timestamp(epoch_ms) == expected
     assert parse_raw_source_timestamp(str(epoch_ms)) == expected
     assert parse_raw_source_timestamp(1234567890) is None
+
+def test_contract_v2_accepts_durable_task_pagination_for_t3(tmp_path):
+    manifest = complete_manifest()
+    manifest["dataset_id"] = "market_daily_breadth_turnover_sentiment_history"
+    manifest["acceptance_tier"] = "T3_MARKET_AUXILIARY"
+    manifest["pagination"]["mode"] = "per-date-per-feed durable checkpoint"
+    manifest["pagination"].pop("pages_fetched", None)
+    manifest["strict_pit_ready"] = False
+    manifest["tasks"] = [{"task_id": "date-feed-1", "status": "acquired"}]
+    path = write_artifact(tmp_path, manifest)
+    coverage_path = tmp_path / "coverage.json"
+    coverage = json.loads(coverage_path.read_text(encoding="utf-8"))
+    coverage["method"] = "per-date-per-feed durable checkpoint"
+    coverage_path.write_text(json.dumps(coverage), encoding="utf-8")
+    manifest["coverage"]["evidence"] = [file_ref(coverage_path)]
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    result = validate_with_github(path, verify_github_runs=False, contract_version="v2")
+    assert result["status"] == "PASS", result["errors"]
+
+
+def test_contract_v2_keeps_t1_cursor_or_dump_restriction_for_durable_unit_mode(tmp_path):
+    manifest = complete_manifest()
+    manifest["dataset_id"] = "announcement_fulltext_pdf_archive"
+    manifest["acceptance_tier"] = "T1_CORE_FACTS"
+    manifest["pagination"]["mode"] = "per-security-per-quarter durable checkpoint"
+    path = write_artifact(tmp_path, manifest)
+    result = validate_with_github(path, verify_github_runs=False, contract_version="v2")
+    assert result["status"] == "BLOCKED"
+    assert any("T1_CORE_FACTS pagination.mode is unsupported" in item for item in result["errors"])
+
