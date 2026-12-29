@@ -179,7 +179,14 @@ else:
             if PR in (154, 164, 165):
                 post_snapshots = {x.get("snapshot_key"): x for x in post_resume_state.get("snapshots", []) if isinstance(x, dict)}
                 pre_snapshots = pre_kill_state.get("snapshots", [])
-                if PR == 165 and not pre_snapshots:
+                if PR == 154:
+                    checkpoint_resume_verified = all(
+                        item.get("snapshot_key") in post_snapshots
+                        and item.get("raw_sha256") == post_snapshots[item.get("snapshot_key")].get("raw_sha256")
+                        and isinstance(post_snapshots[item.get("snapshot_key")].get("raw_file"), str)
+                        for item in pre_snapshots
+                    ) and bool(pre_snapshots)
+                elif PR == 165 and not pre_snapshots:
                     # The NBS annual profit-pool endpoint writes its task checkpoint
                     # before the provider request. The resumed run must complete the
                     # same task and advance the durable checkpoint.
@@ -899,6 +906,8 @@ else:
                         },
                     })
                 (package_root / "manifest.json").write_text(json.dumps(package_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                result["persisted_normalized_rows"] = len(normalized_rows)
+                result["sample_row_count"] = max(int(result.get("sample_row_count", 0) or 0), len(normalized_rows))
                 result["legacy_contract_package"] = {
                     "dataset_id": spec["dataset_id"],
                     "row_count": len(normalized_rows),
