@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "snapshot_id": "2026-12-28T07-43Z",
-  "captured_at_utc": "2026-12-28T07:43:37.093803+00:00",
+  "snapshot_id": "2026-12-29T00-04Z",
+  "captured_at_utc": "2026-12-29T00:04:11.810945+00:00",
   "sources": {
     "news": {
       "ok": true,
@@ -57,20 +57,20 @@
     },
     "announcements": {
       "ok": true,
-      "count": 21,
+      "count": 23,
       "requested_codes": 50,
       "sentiment_counts": {
         "positive": 8,
         "negative": 7,
         "mixed": 0,
-        "unclear": 6
+        "unclear": 8
       },
       "event_category_counts": {
-        "股东资本运作": 11,
-        "其他待核实": 5,
+        "股东资本运作": 14,
+        "并购股权": 2,
+        "其他待核实": 3,
         "监管诉讼": 2,
         "债务流动性": 1,
-        "并购股权": 1,
         "停复牌事项": 1
       }
     }
