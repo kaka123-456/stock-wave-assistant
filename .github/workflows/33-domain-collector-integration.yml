@@ -260,6 +260,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      # Keep bounded smoke evidence in its own diagnostic namespace for preflight.
+      - name: Download bounded smoke evidence for diagnostics only
+        uses: actions/download-artifact@v4
+        with:
+          pattern: 33-domain-bounded-source-smoke-pr*
+          path: reports/bounded-smoke
+          merge-multiple: true
+          if-no-artifact-found: warn
       # Formal acceptance consumes ONLY dedicated full-history CONTRACT-v2
       # packages. Bounded source-smoke artifacts are never eligible for PASS.
       # Each collector must publish 33-domain-full-history-contract-v2-pr<N>
