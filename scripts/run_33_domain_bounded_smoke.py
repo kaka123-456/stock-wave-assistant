@@ -244,7 +244,7 @@ else:
                             "run_id": payload.get("run_id"),
                             "source": payload.get("source"),
                             "task": task,
-                        }, ensure_ascii=False, indent=2) + "\\n",
+                        }, ensure_ascii=False, indent=2) + "\n",
                         encoding="utf-8",
                     )
                     task["evidence"] = {
@@ -262,12 +262,12 @@ else:
                     "run_id": payload.get("run_id"),
                 }
                 resume_path = OUT / "forced-kill-resume-evidence.json"
-                resume_path.write_text(json.dumps(resume_evidence, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                resume_path.write_text(json.dumps(resume_evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 payload.setdefault("tests", {})["forced_kill_resume_evidence"] = {
                     "path": resume_path.name,
                     "sha256": hashlib.sha256(resume_path.read_bytes()).hexdigest(),
                 }
-                manifest_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                manifest_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 shutil.copytree(OUT, contract_root, dirs_exist_ok=True)
                 result["contract_artifact"] = {
                     "dataset_id": dataset_id,
