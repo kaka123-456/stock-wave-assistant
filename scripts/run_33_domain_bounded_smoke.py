@@ -591,7 +591,9 @@ else:
                         "coverage_complete": package_manifest.get("coverage", {}).get("complete"),
                         "collector_entrypoint_verified": entrypoint_verified,
                         "coverage_evidence_verified": coverage_evidence_verified,
+                        "coverage_evidence_count": len(coverage_refs) if isinstance(coverage_refs, list) else 0,
                         "task_evidence_verified": task_evidence_verified,
+                        "task_evidence_count": len(package_manifest.get("tasks", [])),
                         "manifest_sha256": hashlib.sha256(manifest_file.read_bytes()).hexdigest(),
                     }
                 except (OSError, json.JSONDecodeError) as exc:
