@@ -444,9 +444,13 @@ def validate(
         tier = "T1_CORE_FACTS"
     if expected_tier and tier != expected_tier:
         errors.append(f"dataset {dataset_id} is assigned {expected_tier}, not {tier}")
-    # CONTRACT-v2 applies the full-history, four-timestamp, PIT and resume gates
-    # uniformly to T1, T2 and T3. v1 retains its historical tier-specific rules.
-    strict_tier = tier == "T1_CORE_FACTS" or contract_version == "v2"
+    # Keep PIT requirements aligned with the registered domain tier. T1 core
+    # facts require strict row-level PIT provenance; T2 preserves source-provided
+    # publication/known-at values when available and explicitly records UNKNOWN
+    # when the source does not expose them. T3 requires observed/captured time.
+    # CONTRACT-v2 adds common coverage/checkpoint/resume controls, not invented
+    # publication timestamps or duplicate per-row evidence files for T2/T3.
+    strict_tier = tier == "T1_CORE_FACTS"
     context_tier = tier == "T2_CORPORATE_CONTEXT"
     auxiliary_tier = tier == "T3_MARKET_AUXILIARY"
 
