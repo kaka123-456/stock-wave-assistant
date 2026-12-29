@@ -8,6 +8,18 @@ from __future__ import annotations
 import hashlib, json, os, shutil, subprocess, sys, time
 from pathlib import Path
 
+
+def _has_live_source_rows(payload: dict, result: dict) -> bool:
+    """Use persisted/cumulative acquisition evidence, not only the resumed run's delta."""
+    candidates = [
+        result.get("sample_row_count", 0),
+        payload.get("persisted_normalized_rows", 0),
+        payload.get("normalized_unique_row_count", 0),
+        payload.get("cumulative_counts", {}).get("normalized_rows", 0)
+        if isinstance(payload.get("cumulative_counts"), dict) else 0,
+    ]
+    return any(isinstance(value, int) and not isinstance(value, bool) and value > 0 for value in candidates)
+
 PR = int(sys.argv[1])
 ROOT = Path.cwd()
 OUT = ROOT / "artifacts" / "33-domain-smoke" / f"pr{PR}"
@@ -226,7 +238,7 @@ else:
                     tests.update({
                         "unit_tests_passed": True,
                         "unit_test_run_id": run_id,
-                        "live_api_passed": result.get("sample_row_count", 0) > 0,
+                        "live_api_passed": _has_live_source_rows(payload, result),
                         "live_run_id": run_id,
                         "forced_kill_resume_passed": resume_evidence["forced_kill"] and resume_evidence["resumed"],
                         "forced_kill_resume_run_id": run_id,
