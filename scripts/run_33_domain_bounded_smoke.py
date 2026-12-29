@@ -1141,6 +1141,44 @@ else:
                         "evidence_verified": True,
                         "coverage_complete": False,
                     }
+        if PR == 145:
+            corporate_root = ROOT / "artifacts" / "collectors" / "corporate_action_event_history"
+            corporate_manifest_path = corporate_root / "manifest.json"
+            if corporate_manifest_path.is_file():
+                corporate_manifest = json.loads(corporate_manifest_path.read_text(encoding="utf-8"))
+                corporate_files_verified = {}
+                for file_key in ("raw", "normalized"):
+                    file_info = corporate_manifest.get("files", {}).get(file_key, {})
+                    file_path = corporate_root / str(file_info.get("path") or "")
+                    corporate_files_verified[file_key] = bool(
+                        file_path.is_file()
+                        and hashlib.sha256(file_path.read_bytes()).hexdigest() == file_info.get("sha256")
+                    )
+                corporate_entrypoint = corporate_manifest.get("collector_entrypoint", {})
+                corporate_entrypoint_path = corporate_root / str(corporate_entrypoint.get("path") or "")
+                corporate_entrypoint_verified = bool(
+                    corporate_entrypoint_path.is_file()
+                    and hashlib.sha256(corporate_entrypoint_path.read_bytes()).hexdigest() == corporate_entrypoint.get("sha256")
+                )
+                corporate_evidence_verified = True
+                for task in corporate_manifest.get("tasks", []):
+                    evidence = task.get("evidence", {})
+                    evidence_path = corporate_root / str(evidence.get("path") or "")
+                    if not evidence_path.is_file() or hashlib.sha256(evidence_path.read_bytes()).hexdigest() != evidence.get("sha256"):
+                        corporate_evidence_verified = False
+                        break
+                result["corporate_action_contract_package"] = {
+                    "dataset_id": "corporate_action_event_history",
+                    "manifest_sha256": hashlib.sha256(corporate_manifest_path.read_bytes()).hexdigest(),
+                    "files_verified": corporate_files_verified,
+                    "collector_entrypoint_verified": corporate_entrypoint_verified,
+                    "task_evidence_verified": corporate_evidence_verified,
+                    "coverage_complete": corporate_manifest.get("coverage", {}).get("complete") is True,
+                    "strict_pit_ready": corporate_manifest.get("strict_pit_ready") is True,
+                }
+            else:
+                result["corporate_action_contract_package"] = {"dataset_id": "corporate_action_event_history", "present": False}
+
         if PR == 165:
             profit_manifest_path = ROOT / "artifacts" / "collectors" / "industry_supply_demand_profit_pool_history" / "manifest.json"
             if profit_manifest_path.is_file():
