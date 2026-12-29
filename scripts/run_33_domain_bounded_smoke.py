@@ -23,7 +23,7 @@ def write(name: str, content: str) -> Path:
 date_csv = write("one-trading-date.csv", "date\n20261223\n")
 date_txt = write("one-trading-date.txt", "20261223\n")
 codes = write("one-security-codes.txt", "600000\n000001\n")
-quarters = write("one-quarter.txt", "2026-09-30\n")
+quarters = write("one-quarter.txt", "20260930\n")
 index_codes = write("one-index-code.txt", "000300\n")
 feeds = write("official-policy-feeds.txt", "https://www.gov.cn/pushinfo/v150203/pushinfo.xml\n")
 
