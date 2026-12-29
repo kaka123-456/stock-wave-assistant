@@ -174,6 +174,25 @@ else:
                         and payload.get("skipped_completed_count", 0) >= 1
                     ),
                 }
+            if PR == 161:
+                pagination = payload.get("pagination", {})
+                tests = payload.get("tests", {})
+                result["forced_kill_resume_probe"] = {
+                    **result.get("forced_kill_resume_probe", {}),
+                    "manifest_resumed": pagination.get("resumed") is True,
+                    "manifest_resume_verified": pagination.get("resume_verified") is True,
+                    "forced_kill_resume_passed": tests.get("forced_kill_resume_passed") is True,
+                    "unit_tests_passed": tests.get("unit_tests_passed") is True,
+                    "live_api_passed": tests.get("live_api_passed") is True,
+                    "verified": (
+                        result.get("forced_kill_resume_probe", {}).get("verified") is True
+                        and pagination.get("resumed") is True
+                        and pagination.get("resume_verified") is True
+                        and tests.get("forced_kill_resume_passed") is True
+                        and tests.get("unit_tests_passed") is True
+                        and tests.get("live_api_passed") is True
+                    ),
+                }
             statuses = [str(t.get("status") or "unknown") for t in payload.get("tasks",[]) if isinstance(t,dict)]
             result["task_status_counts"] = {s: statuses.count(s) for s in sorted(set(statuses))}
             counts = result.get("counts", {})
