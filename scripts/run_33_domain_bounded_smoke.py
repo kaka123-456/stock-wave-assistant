@@ -57,7 +57,7 @@ COMMANDS = {
   161: ["scripts/collect_market_daily_breadth_sentiment_history.py", "--dates-file",str(date_txt),"--output-dir",str(OUT),"--retries","1"],
   164: ["scripts/collect_macro_economic_time_series.py", "--output-dir",str(OUT)],
   165: ["scripts/collect_industry_commodity_price_inventory.py", "--trade-date","20261223","--output-dir",str(OUT),"--commodities","铜"],
-  170: ["scripts/collect_historical_price_limit_st_rules.py", "--build-inputs-from-baostock","--start-date","2026-12-23","--end-date","2026-12-23","--max-securities","2","--output-dir",str(OUT)],
+  170: ["scripts/collect_historical_price_limit_st_rules.py", "--build-inputs-from-baostock","--start-date","2026-12-23","--end-date","2026-12-23","--max-securities","2","--output-dir",str(OUT),"--contract-artifact-root","artifacts/collectors"],
   171: ["scripts/collect_pledge_reduction_unlocks_history.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--timeout-seconds","60","--max-pages-per-feed","1"],
   180: ["scripts/collect_historical_suspension_resumption.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0","--max-tasks","1","--resume"],
   186: ["scripts/collect_shareholder_top10_history.py", "--securities-file",str(shareholder_codes),"--quarters-file",str(quarters),"--output-dir",str(OUT),"--retries","1"],
@@ -216,7 +216,7 @@ else:
                 # unchanged; only this smoke process uses short explicit bounds.
                 probe_env["BAOSTOCK_LOGIN_ATTEMPTS"] = "2"
                 probe_env["BAOSTOCK_SOCKET_TIMEOUT_SECONDS"] = "15"
-            if PR in (147, 188, 190):
+            if PR in (147, 170, 188, 190):
                 # This harness runs only after the mapped collector's regression
                 # test step succeeded in the same integration job.
                 probe_env["COLLECTOR_UNIT_TESTS_PASSED"] = "1"
@@ -239,18 +239,20 @@ else:
             result["exit_code"] = resumed.returncode
             if resumed.returncode != 0:
                 result["stderr_tail"] = resumed.stderr[-4000:]
-        if PR in (147, 188, 190):
-            # The CNINFO collectors emit one isolated v2 package per dataset.
+        if PR in (147, 170, 188, 190):
+            # The collectors emit one isolated v2 package per dataset.
             # Do not synthesize a single shared manifest for multiple domains.
             expected_cninfo_domains = (
                 ("announcement_fulltext_pdf_archive",) if PR == 147 else (
-                    (
-                        "company_product_patent_certification_history",
-                        "company_customer_supplier_order_history",
-                        "production_capacity_mass_production_yield_history",
-                    ) if PR == 188 else (
-                        "announcement_correction_version_history",
-                        "financial_statement_restatement_versions",
+                    ("historical_price_limit_rules","historical_st_board_rules") if PR == 170 else (
+                        (
+                            "company_product_patent_certification_history",
+                            "company_customer_supplier_order_history",
+                            "production_capacity_mass_production_yield_history",
+                        ) if PR == 188 else (
+                            "announcement_correction_version_history",
+                            "financial_statement_restatement_versions",
+                        )
                     )
                 )
             )
