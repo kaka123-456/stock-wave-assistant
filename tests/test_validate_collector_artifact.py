@@ -810,6 +810,40 @@ def test_contract_v2_requires_strict_pit_and_full_coverage_for_t2(tmp_path):
     assert any("strict_pit_ready is not true for CONTRACT-v2" in item for item in result["errors"])
 
 
+def test_contract_v2_accepts_date_window_pagination_for_t2(tmp_path):
+    manifest = complete_manifest()
+    manifest["dataset_id"] = "historical_suspension_resumption"
+    manifest["acceptance_tier"] = "T2_CORPORATE_CONTEXT"
+    manifest["pagination"]["mode"] = "date_window"
+    path = write_artifact(tmp_path, manifest)
+    coverage_path = tmp_path / "coverage.json"
+    coverage = json.loads(coverage_path.read_text(encoding="utf-8"))
+    coverage["method"] = "date_window"
+    coverage_path.write_text(json.dumps(coverage), encoding="utf-8")
+    manifest["coverage"]["evidence"] = [file_ref(coverage_path)]
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    result = validate_with_github(path, verify_github_runs=False, contract_version="v2")
+    assert result["status"] == "PASS", result["errors"]
+
+
+def test_contract_v2_accepts_snapshot_pagination_for_t3(tmp_path):
+    manifest = complete_manifest()
+    manifest["dataset_id"] = "block_trade_history"
+    manifest["acceptance_tier"] = "T3_MARKET_AUXILIARY"
+    manifest["pagination"]["mode"] = "snapshot"
+    path = write_artifact(tmp_path, manifest)
+    coverage_path = tmp_path / "coverage.json"
+    coverage = json.loads(coverage_path.read_text(encoding="utf-8"))
+    coverage["method"] = "snapshot"
+    coverage_path.write_text(json.dumps(coverage), encoding="utf-8")
+    manifest["coverage"]["evidence"] = [file_ref(coverage_path)]
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    result = validate_with_github(path, verify_github_runs=False, contract_version="v2")
+    assert result["status"] == "PASS", result["errors"]
+
+
 def test_contract_v2_requires_forced_kill_resume_for_t3(tmp_path):
     manifest = complete_manifest()
     manifest["dataset_id"] = "block_trade_history"
