@@ -9,29 +9,42 @@ PARTIAL = {"BOUNDED_PARTIAL"}
 SUPERSEDED = {"SKIPPED_SUPERSEDED"}
 
 
+def _dataset_ids(payload: dict) -> set[str]:
+    values = payload.get("dataset_ids")
+    if values is None and payload.get("dataset_id"):
+        values = [payload["dataset_id"]]
+    if not isinstance(values, list):
+        return set()
+    return {value for value in values if isinstance(value, str) and value}
+
+
 def aggregate(registry_path: Path, results_root: Path) -> dict:
     registry = json.loads(registry_path.read_text(encoding="utf-8"))
     results = []
-    for path in sorted(results_root.rglob("*smoke-result.json")):
+    # Read all JSON result files; smoke producers have used both generic and
+    # PR-prefixed filenames. The payload, not the filename, identifies evidence.
+    for path in sorted(results_root.rglob("*.json")):
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
             if not isinstance(payload, dict):
-                raise ValueError("smoke result root must be a JSON object")
+                continue
             payload["result_file"] = str(path)
             results.append(payload)
-        except (OSError, json.JSONDecodeError, ValueError) as exc:
-            results.append({"status": "INVALID_RESULT", "result_file": str(path), "error": str(exc)})
+        except (OSError, json.JSONDecodeError):
+            results.append({"status": "INVALID_RESULT", "dataset_ids": [],
+                            "result_file": str(path), "error": "invalid JSON result"})
 
     by_domain = []
     for item in registry["items"]:
         dataset_id = item["dataset_id"]
         relevant = [
             r for r in results
-            if dataset_id in r.get("dataset_ids", []) and r.get("status") not in SUPERSEDED
+            if dataset_id in _dataset_ids(r) and r.get("status") not in SUPERSEDED
         ]
         acquired = [r for r in relevant if r.get("status") in ACQUIRED]
         partial = [r for r in relevant if r.get("status") in PARTIAL]
-        blocked = [r for r in relevant if r.get("status") not in ACQUIRED and r.get("status") not in PARTIAL]
+        blocked = [r for r in relevant
+                   if r.get("status") not in ACQUIRED and r.get("status") not in PARTIAL]
         if partial or (acquired and blocked):
             state = "BOUNDED_PARTIAL"
         elif acquired:
@@ -44,14 +57,19 @@ def aggregate(registry_path: Path, results_root: Path) -> dict:
             state = "SOURCE_OR_COLLECTOR_BLOCKED"
         else:
             state = "MISSING_SMOKE_EVIDENCE"
+        row_counts = [
+            r.get("sample_row_count", 0) for r in acquired + partial
+            if isinstance(r.get("sample_row_count", 0), int)
+            and not isinstance(r.get("sample_row_count", 0), bool)
+        ]
         by_domain.append({
             "dataset_id": dataset_id,
             "acceptance_tier": item["acceptance_tier"],
             "smoke_status": state,
             "collector_prs": sorted({c["pull_request"] for c in item["collectors"]}),
-            "evidence_prs": sorted({r.get("pull_request") for r in relevant if isinstance(r.get("pull_request"), int)}),
-            "sample_rows": max([r.get("sample_row_count", 0) for r in acquired + partial
-                                if isinstance(r.get("sample_row_count", 0), int)] or [0]),
+            "evidence_prs": sorted({r.get("pull_request") for r in relevant
+                                    if isinstance(r.get("pull_request"), int)}),
+            "sample_rows": max(row_counts or [0]),
             "evidence_files": [r.get("result_file") for r in relevant],
             "blocked_evidence_count": len(blocked),
         })
@@ -82,7 +100,7 @@ def main() -> int:
     args = parser.parse_args()
     report = aggregate(args.registry, args.results_root)
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    (args.output_dir / "33-domain-bounded-smoke.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (args.output_dir / "33-domain-bounded-smoke.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
     lines = [
         "# 33域有界真实源探针汇总", "",
         f"- 注册域：{report['registered_domains']}",
@@ -100,9 +118,10 @@ def main() -> int:
     ]
     for item in report["results"]:
         lines.append(f"| {item['dataset_id']} | {item['acceptance_tier']} | {item['smoke_status']} | {item['sample_rows']} | {', '.join(map(str,item['evidence_prs'])) or '—'} |")
-    (args.output_dir / "33-domain-bounded-smoke.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (args.output_dir / "33-domain-bounded-smoke.md").write_text("\\n".join(lines) + "\\n", encoding="utf-8")
     print(json.dumps({k: report[k] for k in ("registered_domains","collector_pr_count","smoke_result_count","counts","all_33_have_bounded_sample","contract_pass_count")},ensure_ascii=False,indent=2))
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
