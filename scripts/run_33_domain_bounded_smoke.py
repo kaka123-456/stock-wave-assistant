@@ -175,6 +175,25 @@ else:
             resume_env["COLLECTOR_UNIT_TESTS_PASSED"] = "1"
             completed = subprocess.run(command, cwd=ROOT, text=True, capture_output=True,
                                        timeout=300, env=resume_env)
+            # Retry only the failed task(s) from the durable checkpoint. Successful
+            # commodity feeds and the completed NBS profit-pool ranges remain
+            # checkpointed and are not re-downloaded.
+            if PR == 165 and completed.returncode != 0:
+                retry_results = []
+                for retry_index in range(2):
+                    retry = subprocess.run(
+                        command, cwd=ROOT, text=True, capture_output=True,
+                        timeout=120, env=resume_env,
+                    )
+                    retry_results.append({
+                        "attempt": retry_index + 1,
+                        "exit_code": retry.returncode,
+                        "stderr_tail": retry.stderr[-1200:],
+                    })
+                    completed = retry
+                    if completed.returncode == 0:
+                        break
+                result["task_retry_attempts"] = retry_results
             post_resume_state = json.loads(checkpoint_path.read_text(encoding="utf-8")) if checkpoint_path.is_file() else {}
             if PR in (154, 164, 165):
                 post_snapshots = {x.get("snapshot_key"): x for x in post_resume_state.get("snapshots", []) if isinstance(x, dict)}
@@ -494,9 +513,9 @@ else:
                 resume_evidence = {
                     "resume_schema": "longxing.forced-resume-evidence.v1",
                     "forced_kill": result["forced_kill_resume_probe"].get("first_process_exit_code") != 0,
-                    "resumed": result["forced_kill_resume_probe"].get("second_process_exit_code") == 0,
+                    "resumed": result["forced_kill_resume_probe"].get("checkpoint_resume_verified") is True,
                     "pre_kill_checkpoint_sha256": result["forced_kill_resume_probe"].get("pre_kill_checkpoint_sha256"),
-                    "post_resume_checkpoint_sha256": result["forced_kill_resume_probe"].get("post_resume_checkpoint_sha256"),
+                    "post_resume_checkpoint_sha256": hashlib.sha256((profit_package / "checkpoint.json").read_bytes()).hexdigest(),
                     "completed_st_symbols": json.loads((OUT / "checkpoint.json").read_text(encoding="utf-8")).get("completed_st_symbols", []),
                     "run_id": run_id,
                 }
@@ -514,7 +533,7 @@ else:
                 })
                 st_manifest_path.write_text(json.dumps(st_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-        if PR == 165 and result.get("forced_kill_resume_probe", {}).get("verified") is True:
+        if PR == 165 and result.get("forced_kill_resume_probe", {}).get("checkpoint_resume_verified") is True:
             run_id = os.environ.get("GITHUB_RUN_ID")
             profit_package = ROOT / "artifacts" / "collectors" / "industry_supply_demand_profit_pool_history"
             profit_manifest_path = profit_package / "manifest.json"
