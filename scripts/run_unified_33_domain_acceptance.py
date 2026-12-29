@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 from pathlib import Path
 
 from scripts.validate_collector_artifact import DATASET_ACCEPTANCE_TIERS, validate
@@ -24,25 +23,24 @@ def run_suite(artifact_root: Path, verify_github_runs: bool = False) -> dict:
             })
             continue
         result = validate(manifest_path, verify_github_runs=verify_github_runs)
-        # Keep the registry key stable in the report even when the manifest lies.
         declared_dataset_id = result.get("dataset_id")
+        declared_tier = result.get("acceptance_tier")
         result["manifest_dataset_id"] = declared_dataset_id
         result["dataset_id"] = dataset_id
-        # A directory cannot provide evidence for a different registered domain.
         if declared_dataset_id != dataset_id:
             result = {
                 **result,
                 "status": "BLOCKED",
                 "errors": list(result.get("errors", [])) + [
-                    f"manifest dataset_id mismatch: expected {dataset_id}, got {result.get('dataset_id')!r}"
+                    f"manifest dataset_id mismatch: expected {dataset_id}, got {declared_dataset_id!r}"
                 ],
             }
-        if result.get("acceptance_tier") != tier:
+        if declared_tier != tier:
             result = {
                 **result,
                 "status": "BLOCKED",
                 "errors": list(result.get("errors", [])) + [
-                    f"manifest acceptance_tier mismatch: registry requires {tier}"
+                    f"manifest acceptance_tier mismatch: registry requires {tier}, got {declared_tier!r}"
                 ],
             }
         result["manifest"] = str(manifest_path)
