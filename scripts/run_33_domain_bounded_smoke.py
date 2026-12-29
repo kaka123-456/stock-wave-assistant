@@ -131,7 +131,12 @@ else:
                             or (isinstance(state.get("in_progress_feed"), str) and bool(state.get("in_progress_feed")))
                             or bool(state.get("tasks"))
                         )
-                        if completed_tasks or (PR in (165, 170, 186) and has_durable_task_attempt):
+                        if (
+                            (PR == 145 and isinstance(state.get("in_progress_period"), str)
+                             and bool(state.get("in_progress_period")))
+                            or completed_tasks
+                            or (PR in (165, 170, 186) and has_durable_task_attempt)
+                        ):
                             pre_kill_state = state
                             pre_kill_checkpoint = hashlib.sha256(checkpoint_path.read_bytes()).hexdigest()
                             process.kill()
