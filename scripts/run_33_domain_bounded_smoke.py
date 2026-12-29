@@ -798,24 +798,52 @@ else:
                     query_start, query_end = query_range[0], query_range[1]
                 else:
                     query_start = query_end = None
-                start_value = date_range.get("start") or query_start or captured_date
-                end_value = date_range.get("end") or query_end or start_value
+                report_periods = legacy.get("requested_report_periods") or legacy.get("quarters") or []
+                if isinstance(report_periods, list) and report_periods:
+                    period_values = sorted(str(value) for value in report_periods if value not in (None, ""))
+                else:
+                    period_values = []
+                start_value = date_range.get("start") or query_start or (period_values[0] if period_values else captured_date)
+                end_value = date_range.get("end") or query_end or (period_values[-1] if period_values else start_value)
                 coverage_path = package_root / "coverage-evidence.json"
-                expected_units = [str(task.get("task_id")) for task in package_tasks if task.get("task_id")]
-                observed_units = [
-                    str(task.get("task_id")) for task in package_tasks
-                    if task.get("task_id") and task.get("status") in ("acquired", "acquired_unverified", "empty_response_acquired")
+                def coverage_unit(task_index, task):
+                    unit_id = str(task.get("task_id") or f"task-{task_index:04d}")
+                    period = (
+                        task.get("year") or task.get("report_period") or task.get("date")
+                        or task.get("query_date") or task.get("trade_date")
+                        or start_value
+                    )
+                    digits = "".join(character for character in str(period) if character.isdigit())
+                    year = int(digits[:4]) if len(digits) >= 4 else int(str(captured_date)[:4])
+                    entity = (
+                        task.get("security") or task.get("symbol") or task.get("code")
+                        or task.get("feed") or task.get("source") or task.get("url")
+                        or unit_id
+                    )
+                    return {"unit_id": f"{task_index:04d}:{unit_id}", "year": year, "entity_id": str(entity)}
+                unit_records = [
+                    coverage_unit(index, task)
+                    for index, task in enumerate(package_tasks, 1)
+                    if isinstance(task, dict)
                 ]
+                expected_units = [row["unit_id"] for row in unit_records]
+                observed_statuses = {"acquired", "acquired_unverified", "empty_response_acquired"}
+                observed_unit_records = [
+                    row for row, task in zip(unit_records, package_tasks)
+                    if isinstance(task, dict) and task.get("status") in observed_statuses
+                ]
+                observed_units = [row["unit_id"] for row in observed_unit_records]
                 expected_path = package_root / "expected-units.jsonl"
                 observed_path = package_root / "observed-units.jsonl"
                 universe_path = package_root / "universe-source-snapshot.json"
-                expected_path.write_text("".join(json.dumps({"unit_id": unit}, ensure_ascii=False) + "\n" for unit in expected_units), encoding="utf-8")
-                observed_path.write_text("".join(json.dumps({"unit_id": unit}, ensure_ascii=False) + "\n" for unit in observed_units), encoding="utf-8")
+                expected_path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in unit_records), encoding="utf-8")
+                observed_path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in observed_unit_records), encoding="utf-8")
                 universe_path.write_text(json.dumps({
+                    "snapshot_schema": "longxing.official-universe-snapshot.v1",
                     "dataset_id": spec["dataset_id"],
                     "source_url": spec["source_url"],
                     "scope": "bounded_provider_task_inventory",
-                    "unit_ids": expected_units,
+                    "units": unit_records,
                     "full_historical_universe_claimed": False,
                 }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 pagination_mode = "snapshot" if PR in (154, 186, 187) else ("date_window" if PR == 157 else "cursor")
