@@ -1361,6 +1361,7 @@ else:
     except subprocess.TimeoutExpired as exc:
         result.update(status="TIMEOUT", timeout_seconds=300, stdout_tail=(exc.stdout or "")[-2000:] if isinstance(exc.stdout,str) else "")
     except Exception as exc:
-        result.update(status="HARNESS_ERROR", error=f"{type(exc).__name__}: {exc}")
+        result.update(status="HARNESS_ERROR", error=f"{type(exc).__name__}: {exc}",
+                      traceback=__import__("traceback").format_exc()[-6000:])
 (OUT / "smoke-result.json").write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 print(json.dumps(result,ensure_ascii=False,indent=2))
