@@ -136,6 +136,11 @@ else:
                 payload.get("row_count", 0) if isinstance(payload.get("row_count", 0), int) else 0,
                 len(payload.get("records", [])) if isinstance(payload.get("records"), list) else 0,
                 len(payload.get("items", [])) if isinstance(payload.get("items"), list) else 0,
+                payload.get("persisted_normalized_rows", 0) if isinstance(payload.get("persisted_normalized_rows", 0), int) else 0,
+                payload.get("normalized_unique_row_count", 0) if isinstance(payload.get("normalized_unique_row_count", 0), int) else 0,
+                payload.get("cumulative_counts", {}).get("normalized_rows", 0)
+                    if isinstance(payload.get("cumulative_counts"), dict)
+                    and isinstance(payload.get("cumulative_counts", {}).get("normalized_rows", 0), int) else 0,
                 sum(t.get("row_count", 0) for t in payload.get("tasks", [])
                     if isinstance(t, dict) and isinstance(t.get("row_count", 0), int)),
             ])
