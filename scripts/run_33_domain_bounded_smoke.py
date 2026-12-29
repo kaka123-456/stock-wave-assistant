@@ -63,7 +63,7 @@ COMMANDS = {
   186: ["scripts/collect_shareholder_top10_history.py", "--securities-file",str(shareholder_codes),"--quarters-file",str(quarters),"--output-dir",str(OUT),"--retries","1"],
   187: ["scripts/collect_institutional_fund_holdings_history.py", "--start-year","2025","--end-year","2025","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0","--max-tasks","1"],
   188: ["scripts/collect_company_operating_evidence_cninfo.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--page-size","1","--max-pages","1","--contract-artifact-root","artifacts/collectors"],
-  190: ["scripts/collect_announcement_correction_restatement_history.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--max-pages","1","--page-size","1"],
+  190: ["scripts/collect_announcement_correction_restatement_history.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--max-pages","1","--page-size","1","--contract-artifact-root","artifacts/collectors"],
   191: ["scripts/collect_security_lifecycle_control_events_cninfo.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--max-pages","1","--page-size","1"],
 }
 LATEST_PR = {
@@ -216,7 +216,7 @@ else:
                 # unchanged; only this smoke process uses short explicit bounds.
                 probe_env["BAOSTOCK_LOGIN_ATTEMPTS"] = "2"
                 probe_env["BAOSTOCK_SOCKET_TIMEOUT_SECONDS"] = "15"
-            if PR == 188:
+            if PR in (188, 190):
                 # This harness runs only after the mapped collector's regression
                 # test step succeeded in the same integration job.
                 probe_env["COLLECTOR_UNIT_TESTS_PASSED"] = "1"
@@ -239,13 +239,18 @@ else:
             result["exit_code"] = resumed.returncode
             if resumed.returncode != 0:
                 result["stderr_tail"] = resumed.stderr[-4000:]
-        if PR == 188:
-            # The CNINFO collector emits one isolated v2 package per dataset.
+        if PR in (188, 190):
+            # The CNINFO collectors emit one isolated v2 package per dataset.
             # Do not synthesize a single shared manifest for multiple domains.
             expected_cninfo_domains = (
-                "company_product_patent_certification_history",
-                "company_customer_supplier_order_history",
-                "production_capacity_mass_production_yield_history",
+                (
+                    "company_product_patent_certification_history",
+                    "company_customer_supplier_order_history",
+                    "production_capacity_mass_production_yield_history",
+                ) if PR == 188 else (
+                    "announcement_correction_version_history",
+                    "financial_statement_restatement_versions",
+                )
             )
             cninfo_root = ROOT / "artifacts" / "collectors"
             cninfo_status = {}
