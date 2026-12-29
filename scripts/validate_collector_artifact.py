@@ -66,6 +66,21 @@ def parse_timestamp(value: Any) -> datetime | None:
         return None
     return parsed.astimezone(timezone.utc)
 
+def parse_raw_source_timestamp(value: Any) -> datetime | None:
+    """Parse an exact ISO timestamp or a documented Unix epoch-millisecond source field."""
+    if isinstance(value, int) and not isinstance(value, bool):
+        try:
+            return datetime.fromtimestamp(value / 1000, tz=timezone.utc) if abs(value) >= 10**12 else None
+        except (OverflowError, OSError, ValueError):
+            return None
+    if isinstance(value, str) and value.strip().isdigit() and len(value.strip()) == 13:
+        try:
+            return datetime.fromtimestamp(int(value.strip()) / 1000, tz=timezone.utc)
+        except (OverflowError, OSError, ValueError):
+            return None
+    return parse_timestamp(value)
+
+
 def trusted_source_host(host: str) -> bool:
     host = host.rstrip(".").lower()
     return any(host == domain or host.endswith("." + domain) for domain in TRUSTED_SOURCE_HOSTS)
@@ -189,7 +204,7 @@ def validate_row_provenance(
         if not isinstance(raw_timestamp_field, str) or not raw_timestamp_field.strip():
             errors.append(f"{label} source_public_at evidence must name raw_timestamp_field")
         else:
-            raw_timestamp = parse_timestamp(raw_record.get(raw_timestamp_field))
+            raw_timestamp = parse_raw_source_timestamp(raw_record.get(raw_timestamp_field))
             if raw_timestamp is None or evidence_timestamp is None or raw_timestamp != evidence_timestamp:
                 errors.append(f"{label} raw source timestamp does not match source_public_at evidence")
 
