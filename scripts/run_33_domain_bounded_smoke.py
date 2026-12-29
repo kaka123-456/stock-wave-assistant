@@ -172,7 +172,8 @@ else:
                         and bool(pre_kill_state.get("updated_at"))
                         and bool(post_resume_state.get("updated_at"))
                         and post_resume_state.get("updated_at") != pre_kill_state.get("updated_at")
-                        and bool(post_resume_state.get("completed_tasks"))
+                        and isinstance(pre_kill_state.get("in_progress_task"), dict)
+                        and pre_kill_state["in_progress_task"].get("task_id") in set(post_resume_state.get("completed_tasks", []))
                     )
                 else:
                     checkpoint_resume_verified = all(
