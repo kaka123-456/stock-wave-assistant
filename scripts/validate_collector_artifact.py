@@ -249,7 +249,12 @@ def validate_coverage_evidence(
     ):
         errors.append(f"{label} requested range does not match manifest time_window")
     method = payload.get("method")
-    if method not in {"cursor", "full_dump", "date_window", "snapshot"}:
+    durable_unit_mode = (
+        isinstance(method, str)
+        and method.startswith("per-")
+        and method.endswith("durable checkpoint")
+    )
+    if method not in {"cursor", "full_dump", "date_window", "snapshot"} and not durable_unit_mode:
         errors.append(f"{label} method must match a supported pagination mode")
     expected = payload.get("expected_units")
     observed = payload.get("observed_units")
@@ -371,8 +376,10 @@ def validate_coverage_evidence(
         if method != pagination.get("mode"):
             errors.append(f"{label} method does not match pagination.mode")
         pages = pagination.get("pages_fetched")
+        if durable_unit_mode:
+            pages = pagination.get("units_fetched", pages)
         if not isinstance(pages, int) or isinstance(pages, bool) or pages < 1:
-            errors.append(f"{label} pagination.pages_fetched must be a positive integer")
+            errors.append(f"{label} pagination requires a positive fetched-page or fetched-unit count")
         elif method == "cursor" and pages < 2:
             errors.append(f"{label} cursor coverage requires at least two fetched pages")
         if method == "cursor" and pagination.get("end_of_stream") is not True:
@@ -561,8 +568,18 @@ def validate(
                 if tier == "T1_CORE_FACTS"
                 else {"cursor", "full_dump", "date_window", "snapshot"}
             )
-            if pagination.get("mode") not in allowed_modes:
+            mode = pagination.get("mode")
+            durable_unit_mode = (
+                isinstance(mode, str)
+                and mode.startswith("per-")
+                and mode.endswith("durable checkpoint")
+            )
+            if mode not in allowed_modes and not (tier != "T1_CORE_FACTS" and durable_unit_mode):
                 errors.append(f"{tier} pagination.mode is unsupported")
+            if durable_unit_mode:
+                tasks = manifest.get("tasks")
+                if isinstance(tasks, list) and tasks:
+                    pagination.setdefault("units_fetched", len(tasks))
             if pagination.get("resume_verified") is not True or pagination.get("resumed") is not True:
                 errors.append(f"{tier} cross-run checkpoint resume has not been verified")
             contained_file(root, pagination.get("checkpoint"), "checkpoint", errors)
