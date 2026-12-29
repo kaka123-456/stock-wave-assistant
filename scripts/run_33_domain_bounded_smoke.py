@@ -106,7 +106,16 @@ else:
                                 if isinstance(task, dict) and task.get("status") in {"candidate_rows_acquired", "empty_response_acquired"}
                             ]
                         )
-                        if completed_tasks:
+                        # A checkpoint is written after every attempted task, including
+                        # empty/failed responses. Those states must remain retryable, but
+                        # they are still durable progress and are valid kill boundaries.
+                        has_durable_task_attempt = (
+                            isinstance(state.get("completed_tasks"), list)
+                            or isinstance(state.get("completed"), list)
+                            or isinstance(state.get("snapshots"), list)
+                            or bool(state.get("tasks"))
+                        )
+                        if completed_tasks or (PR == 186 and has_durable_task_attempt):
                             pre_kill_state = state
                             pre_kill_checkpoint = hashlib.sha256(checkpoint_path.read_bytes()).hexdigest()
                             process.kill()
@@ -138,9 +147,19 @@ else:
                     for item in pre_kill_state.get("snapshots", [])
                 ) and bool(pre_kill_state.get("snapshots"))
             elif PR in (155, 186, 187):
-                checkpoint_resume_verified = set(pre_kill_state.get("completed_tasks", [])).issubset(
-                    set(post_resume_state.get("completed_tasks", []))
-                ) and bool(pre_kill_state.get("completed_tasks"))
+                pre_completed = set(pre_kill_state.get("completed_tasks", []))
+                post_completed = set(post_resume_state.get("completed_tasks", []))
+                if PR == 186 and not pre_completed:
+                    # Empty/failed tasks are deliberately retryable. Prove that the
+                    # resumed process rewrote the checkpoint after retrying the task;
+                    # do not falsely mark the empty response as acquired.
+                    checkpoint_resume_verified = (
+                        bool(pre_kill_state.get("updated_at"))
+                        and bool(post_resume_state.get("updated_at"))
+                        and post_resume_state.get("updated_at") != pre_kill_state.get("updated_at")
+                    )
+                else:
+                    checkpoint_resume_verified = pre_completed.issubset(post_completed) and bool(pre_completed)
             else:
                 checkpoint_resume_verified = completed.returncode == 0 and bool(post_resume_state)
             result["forced_kill_resume_probe"] = {
