@@ -5,7 +5,8 @@ import argparse, json
 from pathlib import Path
 
 ACQUIRED = {"ACQUIRED_BOUNDED_SAMPLE", "BOUNDED_PARTIAL"}
-IGNORED = {"SKIPPED_SUPERSEDED", "SKIPPED_NO_BOUNDED_ADAPTER"}
+SUPERSEDED = {"SKIPPED_SUPERSEDED"}
+
 
 def aggregate(registry_path: Path, results_root: Path) -> dict:
     registry = json.loads(registry_path.read_text(encoding="utf-8"))
@@ -13,17 +14,28 @@ def aggregate(registry_path: Path, results_root: Path) -> dict:
     for path in sorted(results_root.rglob("smoke-result.json")):
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(payload, dict):
+                raise ValueError("smoke result root must be a JSON object")
             payload["result_file"] = str(path)
             results.append(payload)
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
             results.append({"status": "INVALID_RESULT", "result_file": str(path), "error": str(exc)})
 
     by_domain = []
     for item in registry["items"]:
         dataset_id = item["dataset_id"]
-        relevant = [r for r in results if dataset_id in r.get("dataset_ids", []) and r.get("status") not in IGNORED]
-        if any(r.get("status") in ACQUIRED for r in relevant):
+        relevant = [
+            r for r in results
+            if dataset_id in r.get("dataset_ids", []) and r.get("status") not in SUPERSEDED
+        ]
+        acquired = [r for r in relevant if r.get("status") in ACQUIRED]
+        blocked = [r for r in relevant if r.get("status") not in ACQUIRED]
+        if acquired and blocked:
+            state = "BOUNDED_PARTIAL"
+        elif acquired:
             state = "ACQUIRED_BOUNDED_SAMPLE"
+        elif any(r.get("status") == "SKIPPED_NO_BOUNDED_ADAPTER" for r in relevant):
+            state = "NO_BOUNDED_ADAPTER"
         elif any(r.get("status") == "EMPTY_UNVERIFIED" for r in relevant):
             state = "EMPTY_UNVERIFIED"
         elif relevant:
@@ -36,15 +48,18 @@ def aggregate(registry_path: Path, results_root: Path) -> dict:
             "smoke_status": state,
             "collector_prs": sorted({c["pull_request"] for c in item["collectors"]}),
             "evidence_prs": sorted({r.get("pull_request") for r in relevant if isinstance(r.get("pull_request"), int)}),
-            "sample_rows": max([r.get("sample_row_count", 0) for r in relevant] or [0]),
+            "sample_rows": max([r.get("sample_row_count", 0) for r in acquired
+                                if isinstance(r.get("sample_row_count", 0), int)] or [0]),
             "evidence_files": [r.get("result_file") for r in relevant],
+            "blocked_evidence_count": len(blocked),
         })
-    counts = {
-        state: sum(x["smoke_status"] == state for x in by_domain)
-        for state in ("ACQUIRED_BOUNDED_SAMPLE", "EMPTY_UNVERIFIED", "SOURCE_OR_COLLECTOR_BLOCKED", "MISSING_SMOKE_EVIDENCE")
-    }
+    states = (
+        "ACQUIRED_BOUNDED_SAMPLE", "BOUNDED_PARTIAL", "EMPTY_UNVERIFIED",
+        "NO_BOUNDED_ADAPTER", "SOURCE_OR_COLLECTOR_BLOCKED", "MISSING_SMOKE_EVIDENCE",
+    )
+    counts = {state: sum(x["smoke_status"] == state for x in by_domain) for state in states}
     return {
-        "schema": "longxing.33-domain-bounded-smoke-rollup.v1",
+        "schema": "longxing.33-domain-bounded-smoke-rollup.v2",
         "registered_domains": len(by_domain),
         "collector_pr_count": len({c["pull_request"] for x in registry["items"] for c in x["collectors"]}),
         "smoke_result_count": len(results),
@@ -55,6 +70,7 @@ def aggregate(registry_path: Path, results_root: Path) -> dict:
         "results": by_domain,
         "raw_smoke_results": results,
     }
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -71,7 +87,9 @@ def main() -> int:
         f"- 采集器PR：{report['collector_pr_count']}",
         f"- 探针结果：{report['smoke_result_count']}",
         f"- 有界样本已获取：{report['counts']['ACQUIRED_BOUNDED_SAMPLE']}",
+        f"- 有界样本部分完成：{report['counts']['BOUNDED_PARTIAL']}",
         f"- 空响应未核实：{report['counts']['EMPTY_UNVERIFIED']}",
+        f"- 缺少有界适配器：{report['counts']['NO_BOUNDED_ADAPTER']}",
         f"- 来源/采集器阻断：{report['counts']['SOURCE_OR_COLLECTOR_BLOCKED']}",
         f"- 缺少探针证据：{report['counts']['MISSING_SMOKE_EVIDENCE']}",
         "- CONTRACT-v2通过数：0（有界探针不计域合同通过）", "",
