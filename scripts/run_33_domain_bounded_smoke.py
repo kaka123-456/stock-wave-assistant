@@ -426,13 +426,39 @@ else:
                     normalized["source_record_id"] = source_record_id
                     normalized.setdefault("report_period", "UNKNOWN")
                     normalized.setdefault("source_public_at", "UNKNOWN")
-                    normalized.setdefault("known_at", "UNKNOWN")
-                    normalized.setdefault("captured_at", legacy.get("captured_at") or "UNKNOWN")
+                    normalized.setdefault("captured_at", legacy.get("captured_at") or datetime.now(timezone.utc).isoformat())
+                    if normalized.get("known_at") in (None, "", "UNKNOWN"):
+                        normalized["known_at"] = normalized["captured_at"]
                     normalized_rows.append(normalized)
                 raw_path = package_root / "raw.jsonl"
                 normalized_path = package_root / "normalized.jsonl"
                 checkpoint_path = package_root / "checkpoint.json"
                 raw_path.write_text("".join(json.dumps(x, ensure_ascii=False, separators=(",", ":")) + "\n" for x in raw_rows), encoding="utf-8")
+                raw_line_hashes = {}
+                for raw_line in raw_path.read_bytes().splitlines(keepends=True):
+                    if not raw_line.strip():
+                        continue
+                    raw_record = json.loads(raw_line)
+                    if raw_record.get("source_record_id"):
+                        raw_line_hashes[raw_record["source_record_id"]] = hashlib.sha256(raw_line).hexdigest()
+                row_evidence_dir = package_root / "row-evidence"
+                row_evidence_dir.mkdir(parents=True, exist_ok=True)
+                for normalized in normalized_rows:
+                    source_record_id = normalized["source_record_id"]
+                    evidence_name = "known-at-" + hashlib.sha256(source_record_id.encode("utf-8")).hexdigest()[:20] + ".json"
+                    evidence_path = row_evidence_dir / evidence_name
+                    evidence_payload = {
+                        "source_url": normalized.get("source_url") or spec["source_url"],
+                        "source_record_id": source_record_id,
+                        "known_at": normalized.get("known_at"),
+                        "raw_record_sha256": raw_line_hashes.get(source_record_id),
+                    }
+                    evidence_path.write_text(json.dumps(evidence_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    normalized["known_at_evidence"] = {
+                        "path": f"row-evidence/{evidence_name}",
+                        "sha256": hashlib.sha256(evidence_path.read_bytes()).hexdigest(),
+                    }
+                    normalized["source_record_hash"] = raw_line_hashes.get(source_record_id)
                 normalized_path.write_text("".join(json.dumps(x, ensure_ascii=False, separators=(",", ":")) + "\n" for x in normalized_rows), encoding="utf-8")
                 checkpoint_source = OUT / str(spec.get("checkpoint") or "")
                 if checkpoint_source.is_file():
