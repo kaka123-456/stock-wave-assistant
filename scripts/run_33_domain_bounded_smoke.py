@@ -126,6 +126,7 @@ else:
                             or isinstance(state.get("completed"), list)
                             or isinstance(state.get("snapshots"), list)
                             or (isinstance(state.get("in_progress_task"), str) and bool(state.get("in_progress_task")))
+                            or (isinstance(state.get("in_progress_feed"), str) and bool(state.get("in_progress_feed")))
                             or bool(state.get("tasks"))
                         )
                         if completed_tasks or (PR == 186 and has_durable_task_attempt):
@@ -159,12 +160,26 @@ else:
             post_resume_state = json.loads(checkpoint_path.read_text(encoding="utf-8")) if checkpoint_path.is_file() else {}
             if PR in (164, 165):
                 post_snapshots = {x.get("snapshot_key"): x for x in post_resume_state.get("snapshots", []) if isinstance(x, dict)}
-                checkpoint_resume_verified = all(
-                    item.get("snapshot_key") in post_snapshots
-                    and item.get("raw_sha256") == post_snapshots[item.get("snapshot_key")].get("raw_sha256")
-                    and isinstance(post_snapshots[item.get("snapshot_key")].get("normalized_file"), str)
-                    for item in pre_kill_state.get("snapshots", [])
-                ) and bool(pre_kill_state.get("snapshots"))
+                pre_snapshots = pre_kill_state.get("snapshots", [])
+                if PR == 165 and not pre_snapshots:
+                    # The first durable checkpoint is now written before the provider
+                    # call. If the source stalls before yielding rows, verify that the
+                    # resumed process re-entered and finalized/re-wrote that attempt;
+                    # an empty provider result remains unverified data, not acquired data.
+                    checkpoint_resume_verified = (
+                        bool(pre_kill_state.get("in_progress_feed"))
+                        and bool(pre_kill_state.get("updated_at"))
+                        and bool(post_resume_state.get("updated_at"))
+                        and post_resume_state.get("updated_at") != pre_kill_state.get("updated_at")
+                        and "in_progress_feed" in post_resume_state
+                    )
+                else:
+                    checkpoint_resume_verified = all(
+                        item.get("snapshot_key") in post_snapshots
+                        and item.get("raw_sha256") == post_snapshots[item.get("snapshot_key")].get("raw_sha256")
+                        and isinstance(post_snapshots[item.get("snapshot_key")].get("normalized_file"), str)
+                        for item in pre_snapshots
+                    ) and bool(pre_snapshots)
             elif PR in (155, 186, 187):
                 pre_completed = set(pre_kill_state.get("completed_tasks", []))
                 post_completed = set(post_resume_state.get("completed_tasks", []))
