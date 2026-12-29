@@ -1274,6 +1274,12 @@ else:
                             break
                 else:
                     row_evidence_verified = False
+                coverage_evidence_verified = True
+                for evidence in profit_manifest.get("coverage", {}).get("evidence", []):
+                    evidence_path = profit_root / str(evidence.get("path") or "")
+                    if not evidence_path.is_file() or hashlib.sha256(evidence_path.read_bytes()).hexdigest() != evidence.get("sha256"):
+                        coverage_evidence_verified = False
+                        break
                 result["profit_pool_contract_package"] = {
                     "dataset_id": "industry_supply_demand_profit_pool_history",
                     "manifest_sha256": hashlib.sha256(profit_manifest_path.read_bytes()).hexdigest(),
@@ -1282,6 +1288,7 @@ else:
                     "collector_entrypoint_verified": entrypoint_verified,
                     "task_evidence_verified": task_evidence_verified,
                     "known_at_row_evidence_verified": row_evidence_verified,
+                    "coverage_evidence_verified": coverage_evidence_verified,
                     "coverage_complete": profit_manifest.get("coverage", {}).get("complete") is True,
                     "strict_pit_ready": profit_manifest.get("strict_pit_ready") is True,
                 }
