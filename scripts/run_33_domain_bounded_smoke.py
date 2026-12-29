@@ -1212,6 +1212,20 @@ else:
                     if not evidence_path.is_file() or hashlib.sha256(evidence_path.read_bytes()).hexdigest() != evidence.get("sha256"):
                         task_evidence_verified = False
                         break
+                row_evidence_verified = True
+                normalized_path = profit_root / str(profit_manifest.get("files", {}).get("normalized", {}).get("path") or "")
+                if normalized_path.is_file():
+                    for line in normalized_path.read_text(encoding="utf-8").splitlines():
+                        if not line.strip():
+                            continue
+                        row = json.loads(line)
+                        evidence = row.get("known_at_evidence", {})
+                        evidence_path = profit_root / str(evidence.get("path") or "")
+                        if not evidence_path.is_file() or hashlib.sha256(evidence_path.read_bytes()).hexdigest() != evidence.get("sha256"):
+                            row_evidence_verified = False
+                            break
+                else:
+                    row_evidence_verified = False
                 result["profit_pool_contract_package"] = {
                     "dataset_id": "industry_supply_demand_profit_pool_history",
                     "manifest_sha256": hashlib.sha256(profit_manifest_path.read_bytes()).hexdigest(),
@@ -1219,6 +1233,7 @@ else:
                     "files_verified": verified_files,
                     "collector_entrypoint_verified": entrypoint_verified,
                     "task_evidence_verified": task_evidence_verified,
+                    "known_at_row_evidence_verified": row_evidence_verified,
                     "coverage_complete": profit_manifest.get("coverage", {}).get("complete") is True,
                     "strict_pit_ready": profit_manifest.get("strict_pit_ready") is True,
                 }
