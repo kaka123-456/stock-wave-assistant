@@ -105,7 +105,7 @@ jobs:
         env:
           PR_NUMBER: ${{ matrix.pr }}
           TUSHARE_TOKEN: ${{ secrets.TUSHARE_TOKEN }}
-        run: python "$RUNNER_TEMP/run_33_domain_bounded_smoke.py" "$PR_NUMBER"
+        run: timeout --signal=TERM --kill-after=15s 180s python "$RUNNER_TEMP/run_33_domain_bounded_smoke.py" "$PR_NUMBER"
       - name: Upload bounded source evidence
         if: always()
         uses: actions/upload-artifact@v4
