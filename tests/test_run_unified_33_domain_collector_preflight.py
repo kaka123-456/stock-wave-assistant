@@ -137,3 +137,12 @@ def test_preflight_rejects_arbitrary_pagination_description(tmp_path):
     assert result["status"] == "BLOCKED"
     assert any("pagination.mode unsupported" in error for error in result["errors"])
 
+def test_preflight_accepts_complete_coverage_without_artificial_limitations(tmp_path):
+    path = _artifact(tmp_path)
+    manifest = json.loads(path.read_text())
+    manifest["coverage"] = {"complete": True, "universe": "reconciled full provider universe"}
+    path.write_text(json.dumps(manifest))
+    result = validate_domain(path, "sample_domain", "T2_CORPORATE_CONTEXT")
+    assert result["status"] == "READY", result["errors"]
+    assert result["coverage_complete"] is True
+
