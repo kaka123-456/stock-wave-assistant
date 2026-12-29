@@ -71,3 +71,19 @@ def test_rollup_exposes_missing_bounded_adapter_instead_of_ignoring_it(tmp_path)
     result = next(x for x in report["results"] if x["dataset_id"] == dataset_id)
     assert result["smoke_status"] == "NO_BOUNDED_ADAPTER"
     assert report["counts"]["NO_BOUNDED_ADAPTER"] == 1
+
+
+def test_rollup_keeps_partial_status_when_input_is_already_partial(tmp_path):
+    registry = Path("data/research/33-domain-collector-integration-registry.json")
+    payload = json.loads(registry.read_text(encoding="utf-8"))
+    dataset_id = payload["items"][0]["dataset_id"]
+    result_dir = tmp_path / "results"
+    result_dir.mkdir()
+    (result_dir / "partial-smoke-result.json").write_text(json.dumps({
+        "pull_request": 188, "dataset_ids": [dataset_id],
+        "status": "BOUNDED_PARTIAL", "sample_row_count": 2,
+    }), encoding="utf-8")
+    report = aggregate(registry, tmp_path)
+    result = next(x for x in report["results"] if x["dataset_id"] == dataset_id)
+    assert result["smoke_status"] == "BOUNDED_PARTIAL"
+    assert result["sample_rows"] == 2
