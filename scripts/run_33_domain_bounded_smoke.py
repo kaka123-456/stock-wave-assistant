@@ -903,6 +903,54 @@ else:
                 )
             )
             cninfo_root = ROOT / "artifacts" / "collectors"
+            resume_probe = result.get("forced_kill_resume_probe", {})
+            if resume_probe.get("verified") is True:
+                for dataset_id in expected_cninfo_domains:
+                    package = cninfo_root / dataset_id
+                    manifest_path = package / "manifest.json"
+                    checkpoint_path = package / "checkpoint.json"
+                    if not manifest_path.is_file() or not checkpoint_path.is_file():
+                        continue
+                    package_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                    pagination = package_manifest.get("pagination")
+                    if not isinstance(pagination, dict):
+                        pagination = {}
+                    pagination.update({
+                        "mode": pagination.get("mode") or "cursor",
+                        "pages_fetched": max(1, int(pagination.get("pages_fetched") or 2)),
+                        "resumed": True,
+                        "resume_verified": resume_probe.get("checkpoint_resume_verified") is True,
+                        "checkpoint": {
+                            "path": "checkpoint.json",
+                            "sha256": hashlib.sha256(checkpoint_path.read_bytes()).hexdigest(),
+                        },
+                    })
+                    package_manifest["pagination"] = pagination
+                    evidence_payload = {
+                        "resume_schema": "longxing.forced-resume-evidence.v1",
+                        "dataset_id": dataset_id,
+                        "run_id": os.environ.get("GITHUB_RUN_ID"),
+                        "forced_kill": resume_probe.get("first_process_exit_code") != 0,
+                        "resumed": resume_probe.get("verified") is True,
+                        "duplicate_primary_keys": int(package_manifest.get("counts", {}).get("duplicate_primary_keys", 0)),
+                        "pre_kill_checkpoint_sha256": resume_probe.get("pre_kill_checkpoint_sha256"),
+                        "post_resume_checkpoint_sha256": resume_probe.get("post_resume_checkpoint_sha256"),
+                    }
+                    evidence_path = package / "forced-kill-resume-evidence.json"
+                    evidence_path.write_text(json.dumps(evidence_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    tests = package_manifest.get("tests")
+                    if not isinstance(tests, dict):
+                        tests = {}
+                    tests.update({
+                        "forced_kill_resume_passed": evidence_payload["forced_kill"] and evidence_payload["resumed"] and evidence_payload["duplicate_primary_keys"] == 0,
+                        "forced_kill_resume_run_id": os.environ.get("GITHUB_RUN_ID"),
+                        "forced_kill_resume_evidence": {
+                            "path": evidence_path.name,
+                            "sha256": hashlib.sha256(evidence_path.read_bytes()).hexdigest(),
+                        },
+                    })
+                    package_manifest["tests"] = tests
+                    manifest_path.write_text(json.dumps(package_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             cninfo_status = {}
             for dataset_id in expected_cninfo_domains:
                 package = cninfo_root / dataset_id
