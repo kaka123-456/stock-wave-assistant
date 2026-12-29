@@ -98,7 +98,7 @@ else:
     command = [sys.executable, *COMMANDS[PR]]
     result["command_entrypoint"] = COMMANDS[PR][0]
     try:
-        if PR in (145, 147, 149, 150, 151, 153, 155, 160, 161, 164, 165, 170, 180, 186, 187, 188, 190, 191):
+        if PR in (145, 147, 149, 150, 151, 153, 154, 155, 157, 160, 161, 164, 165, 170, 180, 186, 187, 188, 190, 191):
             # Force-stop the live collector immediately after its first durable
             # feed checkpoint, then restart the same date. The collector's own
             # test pause is deliberately bounded and only used in this CI probe.
@@ -176,7 +176,7 @@ else:
             completed = subprocess.run(command, cwd=ROOT, text=True, capture_output=True,
                                        timeout=300, env=resume_env)
             post_resume_state = json.loads(checkpoint_path.read_text(encoding="utf-8")) if checkpoint_path.is_file() else {}
-            if PR in (164, 165):
+            if PR in (154, 164, 165):
                 post_snapshots = {x.get("snapshot_key"): x for x in post_resume_state.get("snapshots", []) if isinstance(x, dict)}
                 pre_snapshots = pre_kill_state.get("snapshots", [])
                 if PR == 165 and not pre_snapshots:
@@ -198,8 +198,8 @@ else:
                         and isinstance(post_snapshots[item.get("snapshot_key")].get("normalized_file"), str)
                         for item in pre_snapshots
                     ) and bool(pre_snapshots)
-            elif PR in (149, 150, 151, 153, 155, 160, 186, 187):
-                checkpoint_key = "completed_dates" if PR == 150 else ("completed_ranges" if PR == 151 else "completed_tasks")
+            elif PR in (149, 150, 151, 153, 155, 157, 160, 186, 187):
+                checkpoint_key = "completed_dates" if PR in (150, 157) else ("completed_ranges" if PR == 151 else "completed_tasks")
                 pre_completed = set(pre_kill_state.get(checkpoint_key, []))
                 post_completed = set(post_resume_state.get(checkpoint_key, []))
                 if PR == 186 and not pre_completed:
