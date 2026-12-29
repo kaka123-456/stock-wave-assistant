@@ -12,7 +12,7 @@ SUPERSEDED = {"SKIPPED_SUPERSEDED"}
 def aggregate(registry_path: Path, results_root: Path) -> dict:
     registry = json.loads(registry_path.read_text(encoding="utf-8"))
     results = []
-    for path in sorted(results_root.rglob("smoke-result.json")):
+    for path in sorted(results_root.rglob("*smoke-result.json")):
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
             if not isinstance(payload, dict):
