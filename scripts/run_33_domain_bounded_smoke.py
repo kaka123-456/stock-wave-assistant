@@ -98,7 +98,7 @@ else:
     command = [sys.executable, *COMMANDS[PR]]
     result["command_entrypoint"] = COMMANDS[PR][0]
     try:
-        if PR in (145, 147, 149, 150, 151, 153, 154, 155, 157, 160, 161, 164, 165, 170, 180, 186, 187, 188, 190, 191):
+        if PR in (145, 147, 149, 150, 151, 153, 154, 155, 157, 160, 161, 164, 165, 170, 171, 180, 186, 187, 188, 190, 191):
             # Force-stop the live collector immediately after its first durable
             # feed checkpoint, then restart the same date. The collector's own
             # test pause is deliberately bounded and only used in this CI probe.
@@ -108,7 +108,7 @@ else:
                 command, cwd=ROOT, text=True, stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE, env=first_env,
             )
-            checkpoint_name = "collector_state.json" if PR in (149, 150, 151, 153, 155, 160, 186, 187) else ("profit-pool-history/checkpoint.json" if PR == 165 else "checkpoint.json")
+            checkpoint_name = "collector_state.json" if PR in (149, 150, 151, 153, 155, 160, 171, 186, 187) else ("profit-pool-history/checkpoint.json" if PR == 165 else "checkpoint.json")
             checkpoint_path = OUT / checkpoint_name
             deadline = time.monotonic() + 180
             forced_kill = False
@@ -198,7 +198,7 @@ else:
                         and isinstance(post_snapshots[item.get("snapshot_key")].get("normalized_file"), str)
                         for item in pre_snapshots
                     ) and bool(pre_snapshots)
-            elif PR in (149, 150, 151, 153, 155, 157, 160, 186, 187):
+            elif PR in (149, 150, 151, 153, 155, 157, 160, 171, 186, 187):
                 checkpoint_key = "completed_dates" if PR in (150, 157) else ("completed_ranges" if PR == 151 else "completed_tasks")
                 pre_completed = set(pre_kill_state.get(checkpoint_key, []))
                 post_completed = set(post_resume_state.get(checkpoint_key, []))
