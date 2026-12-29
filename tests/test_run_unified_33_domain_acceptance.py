@@ -33,4 +33,8 @@ def test_report_files_are_written(tmp_path):
     write_reports(report, out)
     payload = json.loads((out / "33-domain-acceptance.json").read_text(encoding="utf-8"))
     assert payload["registered_domains"] == 33
-    assert "MISSING：33" in (out / "33-domain-acceptance.md").read_text(encoding="utf-8")
+    assert payload["contract_version"] == "v2"
+    assert payload["schema"] == "longxing.unified-33-domain-acceptance.v2"
+    report_text = (out / "33-domain-acceptance.md").read_text(encoding="utf-8")
+    assert "CONTRACT-v2" in report_text
+    assert "MISSING：33" in report_text
