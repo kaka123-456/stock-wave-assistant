@@ -202,6 +202,12 @@ else:
                 sum(t.get("row_count", 0) for t in payload.get("tasks", [])
                     if isinstance(t, dict) and isinstance(t.get("row_count", 0), int)),
             ])
+            for data_key in ("data_file", "raw_file", "normalized_file"):
+                data_name = payload.get(data_key)
+                data_path = OUT / data_name if isinstance(data_name, str) else None
+                if data_path is not None and data_path.is_file():
+                    with data_path.open(encoding="utf-8") as data_stream:
+                        row_candidates.append(sum(1 for line in data_stream if line.strip()))
             result["sample_row_count"] = max(row_candidates or [0])
 
             # The market-breadth collector already emits both immutable raw and
