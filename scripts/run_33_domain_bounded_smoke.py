@@ -1081,6 +1081,11 @@ else:
             result["strict_pit_ready"] = payload.get("strict_pit_ready", False)
             if PR in (161, 180):
                 pagination = payload.get("pagination", {})
+                if PR == 180 and not isinstance(pagination.get("pages_fetched"), int):
+                    pagination["pages_fetched"] = max(
+                        1,
+                        sum(int(task.get("pages_fetched", 0) or 0) for task in payload.get("tasks", []) if isinstance(task, dict)),
+                    )
                 tests = payload.get("tests", {})
                 if PR == 180:
                     run_id = os.environ.get("GITHUB_RUN_ID", "UNKNOWN")
