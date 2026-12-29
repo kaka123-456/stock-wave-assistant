@@ -33,10 +33,10 @@ def write(name: str, content: str) -> Path:
     path.write_text(content, encoding="utf-8")
     return path
 
-date_csv = write("one-trading-date.csv", "date\n20261223\n")
+date_csv = write("two-trading-dates.csv", "date\n20261222\n20261223\n")
 date_txt = write("one-trading-date.txt", "20261223\n")
 codes = write("one-security-codes.txt", "600000\n000001\n")
-share_capital_codes = write("share-capital-security-codes.txt", "600000\n")
+share_capital_codes = write("share-capital-security-codes.txt", "600000\n000001\n")
 shareholder_codes = write("shareholder-security-codes.txt", "sh600000\nsz000001\n")
 quarters = write("one-quarter.txt", "20260930\n")
 index_codes = write("one-index-code.txt", "000300\n")
@@ -98,7 +98,7 @@ else:
     command = [sys.executable, *COMMANDS[PR]]
     result["command_entrypoint"] = COMMANDS[PR][0]
     try:
-        if PR in (145, 147, 155, 161, 164, 165, 170, 180, 186, 187, 188, 190, 191):
+        if PR in (145, 147, 149, 150, 153, 155, 161, 164, 165, 170, 180, 186, 187, 188, 190, 191):
             # Force-stop the live collector immediately after its first durable
             # feed checkpoint, then restart the same date. The collector's own
             # test pause is deliberately bounded and only used in this CI probe.
@@ -108,7 +108,7 @@ else:
                 command, cwd=ROOT, text=True, stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE, env=first_env,
             )
-            checkpoint_name = "collector_state.json" if PR in (155, 186, 187) else ("profit-pool-history/checkpoint.json" if PR == 165 else "checkpoint.json")
+            checkpoint_name = "collector_state.json" if PR in (149, 150, 153, 155, 186, 187) else ("profit-pool-history/checkpoint.json" if PR == 165 else "checkpoint.json")
             checkpoint_path = OUT / checkpoint_name
             deadline = time.monotonic() + 180
             forced_kill = False
@@ -119,7 +119,7 @@ else:
                         state = json.loads(checkpoint_path.read_text(encoding="utf-8"))
                         completed_tasks = (
                             state.get("completed") or state.get("snapshots")
-                            or state.get("completed_tasks") or [
+                            or state.get("completed_tasks") or state.get("completed_dates") or [
                                 key for key, task in state.get("tasks", {}).items()
                                 if isinstance(task, dict) and task.get("status") in {"candidate_rows_acquired", "empty_response_acquired"}
                             ]
@@ -129,6 +129,7 @@ else:
                         # they are still durable progress and are valid kill boundaries.
                         has_durable_task_attempt = (
                             isinstance(state.get("completed_tasks"), list)
+                            or isinstance(state.get("completed_dates"), list)
                             or isinstance(state.get("completed"), list)
                             or isinstance(state.get("snapshots"), list)
                             or (isinstance(state.get("in_progress_task"), str) and bool(state.get("in_progress_task")))
@@ -196,9 +197,10 @@ else:
                         and isinstance(post_snapshots[item.get("snapshot_key")].get("normalized_file"), str)
                         for item in pre_snapshots
                     ) and bool(pre_snapshots)
-            elif PR in (155, 186, 187):
-                pre_completed = set(pre_kill_state.get("completed_tasks", []))
-                post_completed = set(post_resume_state.get("completed_tasks", []))
+            elif PR in (149, 150, 153, 155, 186, 187):
+                checkpoint_key = "completed_dates" if PR == 150 else "completed_tasks"
+                pre_completed = set(pre_kill_state.get(checkpoint_key, []))
+                post_completed = set(post_resume_state.get(checkpoint_key, []))
                 if PR == 186 and not pre_completed:
                     # Empty/failed tasks are deliberately retryable. Prove that the
                     # resumed process rewrote the checkpoint after retrying the task;
