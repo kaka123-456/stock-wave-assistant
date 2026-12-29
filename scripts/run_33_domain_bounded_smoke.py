@@ -424,7 +424,11 @@ else:
                     mapped_status = original_status
                     if original_status in ("acquired", "success", "completed"):
                         mapped_status = "candidate_rows_acquired"
-                    elif original_status in ("partial_pages_pending", "skipped_completed", "running"):
+                    elif original_status in ("skipped_completed", "unchanged"):
+                        # A skipped task is positively acquired only when its durable
+                        # normalized output is still present in this package.
+                        mapped_status = "candidate_rows_acquired" if normalized_rows else "acquired_unverified"
+                    elif original_status in ("partial_pages_pending", "running"):
                         mapped_status = "acquired_unverified"
                     package_tasks.append({
                         **task,
