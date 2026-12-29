@@ -113,6 +113,7 @@ else:
                             isinstance(state.get("completed_tasks"), list)
                             or isinstance(state.get("completed"), list)
                             or isinstance(state.get("snapshots"), list)
+                            or (isinstance(state.get("in_progress_task"), str) and bool(state.get("in_progress_task")))
                             or bool(state.get("tasks"))
                         )
                         if completed_tasks or (PR == 186 and has_durable_task_attempt):
