@@ -116,3 +116,24 @@ def test_preflight_blocks_unproven_forced_kill_evidence(tmp_path):
     result = validate_domain(path, "sample_domain", "T2_CORPORATE_CONTEXT")
     assert result["status"] == "BLOCKED"
     assert any("non-zero forced-kill exit" in error for error in result["errors"])
+
+def test_preflight_accepts_durable_per_date_feed_checkpoint_without_http_page_count(tmp_path):
+    path = _artifact(tmp_path)
+    manifest = json.loads(path.read_text())
+    manifest["pagination"]["mode"] = "per-date-per-feed durable checkpoint"
+    manifest["pagination"].pop("pages_fetched")
+    path.write_text(json.dumps(manifest))
+    result = validate_domain(path, "sample_domain", "T2_CORPORATE_CONTEXT")
+    assert result["status"] == "READY", result["errors"]
+    assert result["pagination_mode"] == "per-date-per-feed durable checkpoint"
+
+
+def test_preflight_rejects_arbitrary_pagination_description(tmp_path):
+    path = _artifact(tmp_path)
+    manifest = json.loads(path.read_text())
+    manifest["pagination"]["mode"] = "some vague pagination approach"
+    path.write_text(json.dumps(manifest))
+    result = validate_domain(path, "sample_domain", "T2_CORPORATE_CONTEXT")
+    assert result["status"] == "BLOCKED"
+    assert any("pagination.mode unsupported" in error for error in result["errors"])
+
