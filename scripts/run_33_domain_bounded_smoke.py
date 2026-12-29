@@ -1187,6 +1187,11 @@ else:
                         else:
                             row_count += 1
                 row_candidates.append(row_count)
+            row_candidates.append(int(result.get("persisted_normalized_rows", 0) or 0))
+            for package_key in ("legacy_contract_package", "profit_pool_contract_package", "corporate_action_contract_package"):
+                package_summary = result.get(package_key)
+                if isinstance(package_summary, dict):
+                    row_candidates.append(int(package_summary.get("row_count", package_summary.get("rows", 0)) or 0))
             result["sample_row_count"] = max(row_candidates or [0])
 
             # The market-breadth collector already emits both immutable raw and
