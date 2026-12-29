@@ -795,19 +795,22 @@ def test_t2_rejects_malformed_non_unknown_publication_timestamp(tmp_path):
     assert any("must be UNKNOWN or a timezone-aware ISO-8601" in item for item in result["errors"])
 
 
-def test_contract_v2_requires_strict_pit_and_full_coverage_for_t2(tmp_path):
+def test_contract_v2_keeps_t2_source_timestamp_policy_without_fabricated_strict_pit(tmp_path):
     manifest = complete_manifest()
     manifest["dataset_id"] = "historical_suspension_resumption"
     manifest["acceptance_tier"] = "T2_CORPORATE_CONTEXT"
     manifest["strict_pit_ready"] = False
+    manifest["timestamp_limitations"] = [
+        "Use publication timestamps already supplied by the source; retain UNKNOWN only when the source has no such field."
+    ]
     result = validate_with_github(
         write_artifact(tmp_path, manifest),
         verify_github_runs=False,
         contract_version="v2",
     )
     assert result["contract_version"] == "v2"
-    assert result["status"] == "BLOCKED"
-    assert any("strict_pit_ready is not true for CONTRACT-v2" in item for item in result["errors"])
+    assert result["status"] == "PASS", result["errors"]
+    assert result["strict_pit_ready"] is False
 
 
 def test_contract_v2_accepts_date_window_pagination_for_t2(tmp_path):
