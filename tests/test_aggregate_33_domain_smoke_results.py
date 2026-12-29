@@ -126,3 +126,30 @@ def test_rollup_only_counts_smoke_results_bound_to_a_registered_collector_pr(tmp
     result = next(x for x in report["results"] if x["dataset_id"] == item["dataset_id"])
     assert result["smoke_status"] == "MISSING_SMOKE_EVIDENCE"
     assert result["evidence_prs"] == []
+
+
+def test_rollup_counts_partial_rows_as_bounded_samples_without_counting_contract_pass(tmp_path):
+    payload = json.loads(REGISTRY.read_text(encoding="utf-8"))
+    result_dir = tmp_path / "results"
+    result_dir.mkdir()
+    for item in payload["items"]:
+        pr = item["collectors"][0]["pull_request"]
+        _write_smoke(result_dir / f"pr{pr}-{item['dataset_id']}.json",
+                     pull_request=pr, dataset_ids=[item["dataset_id"]],
+                     status="BOUNDED_PARTIAL", rows=2)
+    report = aggregate(REGISTRY, tmp_path)
+    assert report["counts"]["BOUNDED_PARTIAL"] == 33
+    assert report["all_33_have_bounded_sample"] is True
+    assert report["contract_pass_count"] == 0
+
+
+def test_partial_without_any_sample_rows_does_not_count_as_bounded_sample(tmp_path):
+    payload = json.loads(REGISTRY.read_text(encoding="utf-8"))
+    item = payload["items"][0]
+    result_dir = tmp_path / "results"
+    result_dir.mkdir()
+    pr = item["collectors"][0]["pull_request"]
+    _write_smoke(result_dir / "partial-no-rows.json", pull_request=pr,
+                 dataset_ids=[item["dataset_id"]], status="BOUNDED_PARTIAL", rows=0)
+    report = aggregate(REGISTRY, tmp_path)
+    assert report["all_33_have_bounded_sample"] is False
