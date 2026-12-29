@@ -241,7 +241,7 @@ else:
                     "run_id": run_id,
                 }
                 evidence_path = st_package / "forced-kill-resume-evidence.json"
-                evidence_path.write_text(json.dumps(resume_evidence, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                evidence_path.write_text(json.dumps(resume_evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 st_manifest["pagination"]["resumed"] = True
                 st_manifest["pagination"]["resume_verified"] = True
                 st_manifest["tests"].update({
@@ -252,7 +252,7 @@ else:
                         "sha256": hashlib.sha256(evidence_path.read_bytes()).hexdigest(),
                     },
                 })
-                st_manifest_path.write_text(json.dumps(st_manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                st_manifest_path.write_text(json.dumps(st_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         if PR in (147, 170, 188, 190, 191):
                 # This harness runs only after the mapped collector's regression
                 # test step succeeded in the same integration job.
