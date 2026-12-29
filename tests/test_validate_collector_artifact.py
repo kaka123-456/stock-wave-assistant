@@ -586,6 +586,7 @@ def test_t2_accepts_documented_unknown_publication_times_and_partial_coverage(tm
         "limitations": ["Provider endpoint has no page/cursor; sampled dates do not prove full history."],
     }
     manifest["pagination"]["mode"] = "date_window"
+    manifest["strict_pit_ready"] = False
     manifest["tasks"][0]["status"] = "skipped_completed"
     manifest["timestamp_limitations"] = [
         "The third-party endpoint does not expose first-publication or known-at timestamps."
@@ -836,6 +837,7 @@ def test_contract_v2_accepts_snapshot_pagination_for_t3(tmp_path):
     manifest["dataset_id"] = "block_trade_history"
     manifest["acceptance_tier"] = "T3_MARKET_AUXILIARY"
     manifest["pagination"]["mode"] = "snapshot"
+    manifest["strict_pit_ready"] = False
     path = write_artifact(tmp_path, manifest)
     coverage_path = tmp_path / "coverage.json"
     coverage = json.loads(coverage_path.read_text(encoding="utf-8"))
