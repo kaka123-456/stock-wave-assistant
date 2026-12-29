@@ -24,6 +24,7 @@ date_csv = write("one-trading-date.csv", "date\n20261223\n")
 date_txt = write("one-trading-date.txt", "20261223\n")
 codes = write("one-security-codes.txt", "600000\n000001\n")
 share_capital_codes = write("share-capital-security-codes.txt", "600000\n")
+shareholder_codes = write("shareholder-security-codes.txt", "sh.600000\nsz.000001\n")
 quarters = write("one-quarter.txt", "20260930\n")
 index_codes = write("one-index-code.txt", "000300\n")
 feeds = write("official-policy-feeds.txt", "https://www.gov.cn/pushinfo/v150203/pushinfo.xml\n")
@@ -46,7 +47,7 @@ COMMANDS = {
   170: ["scripts/collect_historical_price_limit_st_rules.py", "--build-inputs-from-baostock","--start-date","2026-12-23","--end-date","2026-12-23","--max-securities","2","--output-dir",str(OUT)],
   171: ["scripts/collect_pledge_reduction_unlocks_history.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--timeout-seconds","60","--max-pages-per-feed","1"],
   180: ["scripts/collect_historical_suspension_resumption.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0","--max-tasks","1","--resume"],
-  186: ["scripts/collect_shareholder_top10_history.py", "--securities-file",str(codes),"--quarters-file",str(quarters),"--output-dir",str(OUT),"--retries","1"],
+  186: ["scripts/collect_shareholder_top10_history.py", "--securities-file",str(shareholder_codes),"--quarters-file",str(quarters),"--output-dir",str(OUT),"--retries","1"],
   187: ["scripts/collect_institutional_fund_holdings_history.py", "--start-year","2025","--end-year","2025","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
   188: ["scripts/collect_company_operating_evidence_cninfo.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--page-size","1","--max-pages","1"],
   190: ["scripts/collect_announcement_correction_restatement_history.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--max-pages","1","--page-size","1"],
@@ -79,7 +80,7 @@ else:
     command = [sys.executable, *COMMANDS[PR]]
     result["command_entrypoint"] = COMMANDS[PR][0]
     try:
-        if PR in (155, 161, 164, 165, 180, 187):
+        if PR in (155, 161, 164, 165, 180, 186, 187):
             # Force-stop the live collector immediately after its first durable
             # feed checkpoint, then restart the same date. The collector's own
             # test pause is deliberately bounded and only used in this CI probe.
@@ -89,7 +90,7 @@ else:
                 command, cwd=ROOT, text=True, stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE, env=first_env,
             )
-            checkpoint_name = "collector_state.json" if PR in (155, 187) else "checkpoint.json"
+            checkpoint_name = "collector_state.json" if PR in (155, 186, 187) else "checkpoint.json"
             checkpoint_path = OUT / checkpoint_name
             deadline = time.monotonic() + 180
             forced_kill = False
@@ -136,7 +137,7 @@ else:
                     and isinstance(post_snapshots[item.get("snapshot_key")].get("normalized_file"), str)
                     for item in pre_kill_state.get("snapshots", [])
                 ) and bool(pre_kill_state.get("snapshots"))
-            elif PR in (155, 187):
+            elif PR in (155, 186, 187):
                 checkpoint_resume_verified = set(pre_kill_state.get("completed_tasks", [])).issubset(
                     set(post_resume_state.get("completed_tasks", []))
                 ) and bool(pre_kill_state.get("completed_tasks"))
@@ -342,7 +343,7 @@ else:
             # T2 corporate-context collectors: prove an actual forced process
             # termination followed by checkpoint reuse, then package the
             # immutable raw and separately normalized layers.
-            if PR in (155, 164, 165, 187) and result.get("forced_kill_resume_probe", {}).get("verified") is True:
+            if PR in (155, 164, 165, 186, 187) and result.get("forced_kill_resume_probe", {}).get("verified") is True:
                 dataset_id = payload["dataset_id"]
                 contract_root = ROOT / "artifacts" / "collectors" / dataset_id
                 contract_root.mkdir(parents=True, exist_ok=True)
