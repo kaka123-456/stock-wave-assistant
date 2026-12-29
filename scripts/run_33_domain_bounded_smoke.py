@@ -638,9 +638,13 @@ else:
                             candidate = container.get(field) if isinstance(container,dict) else None
                             if candidate in (None,"","UNKNOWN"):
                                 continue
+                            candidate_text=str(candidate).strip()
                             try:
-                                parsed = datetime.fromisoformat(str(candidate).replace("Z","+00:00"))
-                            except ValueError:
+                                if candidate_text.isdigit() and len(candidate_text)==13:
+                                    parsed=datetime.fromtimestamp(int(candidate_text)/1000,tz=timezone.utc)
+                                else:
+                                    parsed = datetime.fromisoformat(candidate_text.replace("Z","+00:00"))
+                            except (ValueError,OverflowError,OSError):
                                 continue
                             if parsed.tzinfo is not None and parsed.utcoffset() is not None:
                                 public_time = parsed.isoformat()
