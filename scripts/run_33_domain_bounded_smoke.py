@@ -225,7 +225,16 @@ else:
                 # unchanged; only this smoke process uses short explicit bounds.
                 probe_env["BAOSTOCK_LOGIN_ATTEMPTS"] = "2"
                 probe_env["BAOSTOCK_SOCKET_TIMEOUT_SECONDS"] = "15"
-            if PR == 170 and result.get("forced_kill_resume_probe", {}).get("verified") is True:
+            if PR in (147, 170, 188, 190, 191):
+                # This harness runs only after the mapped collector's regression
+                # test step succeeded in the same integration job.
+                probe_env["COLLECTOR_UNIT_TESTS_PASSED"] = "1"
+            completed = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, timeout=300, env=probe_env)
+        result["exit_code"] = completed.returncode
+        result["stdout_tail"] = completed.stdout[-4000:]
+        result["stderr_tail"] = completed.stderr[-4000:]
+
+        if PR == 170 and result.get("forced_kill_resume_probe", {}).get("verified") is True:
             run_id = os.environ.get("GITHUB_RUN_ID")
             st_package = ROOT / "artifacts" / "collectors" / "historical_st_board_rules"
             st_manifest_path = st_package / "manifest.json"
@@ -253,15 +262,6 @@ else:
                     },
                 })
                 st_manifest_path.write_text(json.dumps(st_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        if PR in (147, 170, 188, 190, 191):
-                # This harness runs only after the mapped collector's regression
-                # test step succeeded in the same integration job.
-                probe_env["COLLECTOR_UNIT_TESTS_PASSED"] = "1"
-            completed = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, timeout=300, env=probe_env)
-        result["exit_code"] = completed.returncode
-        result["stdout_tail"] = completed.stdout[-4000:]
-        result["stderr_tail"] = completed.stderr[-4000:]
-
 
         # Package real legacy collector outputs into isolated CONTRACT-v2 evidence
         # bundles. This adapter preserves the original rows and never upgrades
