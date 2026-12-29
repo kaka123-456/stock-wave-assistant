@@ -303,6 +303,7 @@ else:
             ]
             row_candidates.extend([
                 payload.get("row_count", 0) if isinstance(payload.get("row_count", 0), int) else 0,
+                payload.get("records_this_run", 0) if isinstance(payload.get("records_this_run", 0), int) else 0,
                 len(payload.get("records", [])) if isinstance(payload.get("records"), list) else 0,
                 len(payload.get("items", [])) if isinstance(payload.get("items"), list) else 0,
                 payload.get("persisted_normalized_rows", 0) if isinstance(payload.get("persisted_normalized_rows", 0), int) else 0,
@@ -335,8 +336,24 @@ else:
                 if isinstance(expected_hash, str) and hashlib.sha256(data_path.read_bytes()).hexdigest() != expected_hash:
                     raise ValueError(f"file_inventory hash mismatch: {rel}")
                 opener = gzip.open if rel.endswith(".gz") else open
+                row_count = 0
                 with opener(data_path, "rt", encoding="utf-8") as data_stream:
-                    row_candidates.append(sum(1 for line in data_stream if line.strip()))
+                    for line in data_stream:
+                        if not line.strip():
+                            continue
+                        try:
+                            record = json.loads(line)
+                        except json.JSONDecodeError:
+                            row_count += 1
+                            continue
+                        # Task-shard archives store one envelope per task; count
+                        # the actual source rows inside the envelope, not the
+                        # number of task envelopes (which include empty tasks).
+                        if isinstance(record, dict) and isinstance(record.get("rows"), list):
+                            row_count += len(record["rows"])
+                        else:
+                            row_count += 1
+                row_candidates.append(row_count)
             result["sample_row_count"] = max(row_candidates or [0])
 
             # The market-breadth collector already emits both immutable raw and
