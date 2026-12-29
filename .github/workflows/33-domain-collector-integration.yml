@@ -177,20 +177,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Download all collector smoke evidence from this matrix run
-        uses: actions/download-artifact@v4
-        with:
-          pattern: 33-domain-bounded-source-smoke-pr*
-          path: artifacts/
-          merge-multiple: true
-          if-no-artifact-found: warn
+      # CONTRACT-v2 consumes full-history collector artifacts only. The bounded
+      # smoke artifacts are deliberately sampled and must never be passed to it.
       - name: Install and run unified validator regression tests
         run: |
           python -m pip install --upgrade pip pytest
           python -m pytest -q tests/test_validate_collector_artifact.py tests/test_run_unified_33_domain_acceptance.py
       - name: Run fail-closed acceptance report on produced domain artifacts
         run: |
-          python scripts/run_unified_33_domain_acceptance.py --artifact-root artifacts/collectors --output-dir reports/33-domain-acceptance
+          python scripts/run_unified_33_domain_acceptance.py --artifact-root artifacts/full-history-collectors --output-dir reports/33-domain-acceptance
       - name: Upload unified acceptance report
         if: always()
         uses: actions/upload-artifact@v4
