@@ -445,6 +445,8 @@ else:
                             "company_product_patent_certification_history",
                             "company_customer_supplier_order_history",
                             "production_capacity_mass_production_yield_history",
+                            "company_products_technology_patents",
+                            "customers_suppliers_orders_capacity_yield",
                         ) if PR == 188 else (
                             "announcement_correction_version_history",
                             "financial_statement_restatement_versions",
