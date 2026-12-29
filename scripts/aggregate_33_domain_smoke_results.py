@@ -1,12 +1,24 @@
 #!/usr/bin/env python3
 """Roll up per-collector bounded source smoke evidence to all 33 dataset IDs."""
 from __future__ import annotations
-import argparse, json
+
+import argparse
+import json
 from pathlib import Path
 
 ACQUIRED = {"ACQUIRED_BOUNDED_SAMPLE"}
 PARTIAL = {"BOUNDED_PARTIAL"}
 SUPERSEDED = {"SKIPPED_SUPERSEDED"}
+SMOKE_STATUSES = ACQUIRED | PARTIAL | SUPERSEDED | {
+    "EMPTY_UNVERIFIED",
+    "SKIPPED_NO_BOUNDED_ADAPTER",
+    "SOURCE_OR_COLLECTOR_BLOCKED",
+    "SOURCE_ERROR",
+    "TIMEOUT",
+    "HARNESS_ERROR",
+    "NO_MANIFEST_CREATED",
+    "NO_ROWS_OR_UNKNOWN",
+}
 
 
 def _dataset_ids(payload: dict) -> set[str]:
@@ -18,28 +30,44 @@ def _dataset_ids(payload: dict) -> set[str]:
     return {value for value in values if isinstance(value, str) and value}
 
 
+def _is_smoke_result(payload: object) -> bool:
+    """Exclude raw collector rows/manifests; only the harness result is smoke evidence."""
+    return (
+        isinstance(payload, dict)
+        and payload.get("schema") == "longxing.bounded-source-smoke.v1"
+        and payload.get("evidence_type") == "bounded_source_smoke_only"
+        and isinstance(payload.get("pull_request"), int)
+        and not isinstance(payload.get("pull_request"), bool)
+        and payload.get("status") in SMOKE_STATUSES
+        and bool(_dataset_ids(payload))
+    )
+
+
 def aggregate(registry_path: Path, results_root: Path) -> dict:
     registry = json.loads(registry_path.read_text(encoding="utf-8"))
     results = []
-    # Read all JSON result files; smoke producers have used both generic and
-    # PR-prefixed filenames. The payload, not the filename, identifies evidence.
+    # The artifact tree contains thousands of raw rows and manifests as well as
+    # one smoke-result.json per collector PR. Never mistake a data row for a
+    # probe result merely because it contains dataset_id or status-like fields.
     for path in sorted(results_root.rglob("*.json")):
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
-            if not isinstance(payload, dict):
-                continue
-            payload["result_file"] = str(path)
-            results.append(payload)
         except (OSError, json.JSONDecodeError):
-            results.append({"status": "INVALID_RESULT", "dataset_ids": [],
-                            "result_file": str(path), "error": "invalid JSON result"})
+            continue
+        if not _is_smoke_result(payload):
+            continue
+        payload["result_file"] = str(path)
+        results.append(payload)
 
     by_domain = []
     for item in registry["items"]:
         dataset_id = item["dataset_id"]
+        collector_prs = {c["pull_request"] for c in item["collectors"]}
         relevant = [
             r for r in results
-            if dataset_id in _dataset_ids(r) and r.get("status") not in SUPERSEDED
+            if dataset_id in _dataset_ids(r)
+            and r.get("pull_request") in collector_prs
+            and r.get("status") not in SUPERSEDED
         ]
         acquired = [r for r in relevant if r.get("status") in ACQUIRED]
         partial = [r for r in relevant if r.get("status") in PARTIAL]
@@ -66,9 +94,8 @@ def aggregate(registry_path: Path, results_root: Path) -> dict:
             "dataset_id": dataset_id,
             "acceptance_tier": item["acceptance_tier"],
             "smoke_status": state,
-            "collector_prs": sorted({c["pull_request"] for c in item["collectors"]}),
-            "evidence_prs": sorted({r.get("pull_request") for r in relevant
-                                    if isinstance(r.get("pull_request"), int)}),
+            "collector_prs": sorted(collector_prs),
+            "evidence_prs": sorted({r["pull_request"] for r in relevant}),
             "sample_rows": max(row_counts or [0]),
             "evidence_files": [r.get("result_file") for r in relevant],
             "blocked_evidence_count": len(blocked),
@@ -79,7 +106,7 @@ def aggregate(registry_path: Path, results_root: Path) -> dict:
     )
     counts = {state: sum(x["smoke_status"] == state for x in by_domain) for state in states}
     return {
-        "schema": "longxing.33-domain-bounded-smoke-rollup.v2",
+        "schema": "longxing.33-domain-bounded-smoke-rollup.v3",
         "registered_domains": len(by_domain),
         "collector_pr_count": len({c["pull_request"] for x in registry["items"] for c in x["collectors"]}),
         "smoke_result_count": len(results),
@@ -100,7 +127,9 @@ def main() -> int:
     args = parser.parse_args()
     report = aggregate(args.registry, args.results_root)
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    (args.output_dir / "33-domain-bounded-smoke.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    (args.output_dir / "33-domain-bounded-smoke.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     lines = [
         "# 33域有界真实源探针汇总", "",
         f"- 注册域：{report['registered_domains']}",
@@ -117,9 +146,18 @@ def main() -> int:
         "|---|---|---|---:|---|",
     ]
     for item in report["results"]:
-        lines.append(f"| {item['dataset_id']} | {item['acceptance_tier']} | {item['smoke_status']} | {item['sample_rows']} | {', '.join(map(str,item['evidence_prs'])) or '—'} |")
-    (args.output_dir / "33-domain-bounded-smoke.md").write_text("\\n".join(lines) + "\\n", encoding="utf-8")
-    print(json.dumps({k: report[k] for k in ("registered_domains","collector_pr_count","smoke_result_count","counts","all_33_have_bounded_sample","contract_pass_count")},ensure_ascii=False,indent=2))
+        lines.append(
+            f"| {item['dataset_id']} | {item['acceptance_tier']} | {item['smoke_status']} | "
+            f"{item['sample_rows']} | {', '.join(map(str,item['evidence_prs'])) or '—'} |"
+        )
+    (args.output_dir / "33-domain-bounded-smoke.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(json.dumps(
+        {k: report[k] for k in (
+            "registered_domains", "collector_pr_count", "smoke_result_count",
+            "counts", "all_33_have_bounded_sample", "contract_pass_count"
+        )},
+        ensure_ascii=False, indent=2
+    ))
     return 0
 
 
