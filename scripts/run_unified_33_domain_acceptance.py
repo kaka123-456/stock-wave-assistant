@@ -88,7 +88,21 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, default=Path("reports/33-domain-acceptance"))
     parser.add_argument("--verify-github-runs", action="store_true")
     args = parser.parse_args()
-    report = run_suite(args.artifact_root, verify_github_runs=args.verify_github_runs)
+    try:
+        report = run_suite(args.artifact_root, verify_github_runs=args.verify_github_runs)
+    except Exception as exc:
+        error = f"unified acceptance runner exception: {type(exc).__name__}: {exc}"
+        report = {
+            "schema": "longxing.unified-33-domain-acceptance.v1",
+            "registered_domains": len(DATASET_ACCEPTANCE_TIERS),
+            "counts": {"PASS": 0, "BLOCKED": len(DATASET_ACCEPTANCE_TIERS), "MISSING": 0},
+            "all_pass": False,
+            "results": [
+                {"dataset_id": dataset_id, "acceptance_tier": tier, "status": "BLOCKED",
+                 "errors": [error]}
+                for dataset_id, tier in sorted(DATASET_ACCEPTANCE_TIERS.items())
+            ],
+        }
     write_reports(report, args.output_dir)
     print(json.dumps({k: report[k] for k in ("registered_domains", "counts", "all_pass")},
                      ensure_ascii=False, indent=2))
