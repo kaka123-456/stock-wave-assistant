@@ -499,7 +499,7 @@ else:
             # T3 market-auxiliary collectors with a durable source file but
             # legacy manifest shape are normalized into separate raw and
             # normalized layers. They remain explicitly bounded and non-PIT.
-            if PR in (149, 150, 151, 160):
+            if PR in (149, 150, 151, 153, 160):
                 dataset_id = payload.get("dataset_id")
                 data_name = payload.get("data_file")
                 data_path = OUT / data_name if isinstance(data_name, str) else None
