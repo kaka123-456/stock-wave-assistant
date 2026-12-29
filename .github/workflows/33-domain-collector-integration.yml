@@ -109,7 +109,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: 33-domain-bounded-source-smoke-pr${{ matrix.pr }}
-          path: artifacts/33-domain-smoke/pr${{ matrix.pr }}/
+          path: artifacts/33-domain-smoke/
           if-no-files-found: warn
           retention-days: 30
 
@@ -123,3 +123,31 @@ jobs:
           python-version: "3.11"
       - run: python -m pip install --upgrade pip pytest
       - run: python -m pytest -q tests/test_verify_33_domain_collector_registry.py
+
+  bounded-smoke-rollup:
+    name: Roll up bounded source evidence for all 33 domains
+    if: always()
+    needs: [collector-branch-tests]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download per-collector smoke evidence
+        uses: actions/download-artifact@v4
+        with:
+          pattern: 33-domain-bounded-source-smoke-pr*
+          path: reports/bounded-smoke
+          merge-multiple: true
+          if-no-artifact-found: warn
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Aggregate bounded source evidence by dataset ID
+        run: python scripts/aggregate_33_domain_smoke_results.py --results-root reports/bounded-smoke --output-dir reports/33-domain-bounded-smoke
+      - name: Upload 33-domain bounded smoke roll-up
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 33-domain-bounded-smoke-rollup
+          path: reports/33-domain-bounded-smoke/
+          if-no-files-found: warn
+          retention-days: 90
