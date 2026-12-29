@@ -46,7 +46,7 @@ feeds = write("official-policy-feeds.txt", "https://www.gov.cn/zhengce/zuixin/ZU
 # PR145 uses AkShare/Eastmoney all-securities-by-report-period; BaoStock smoke timed out on live socket reads.
 COMMANDS = {
   145: ["scripts/collect_baostock_corporate_actions.py", "--source","eastmoney","--report-periods","20260930","--output",str(OUT),"--contract-artifact-root","artifacts/collectors"],
-  147: ["scripts/collect_cninfo_announcements.py", "--start-date","2026-12-01","--end-date","2026-12-23","--markets","sh","--output",str(OUT),"--page-size","1","--max-pages","1","--delay","0","--contract-artifact-root","artifacts/collectors"],
+  147: ["scripts/collect_cninfo_announcements.py", "--start-date","2026-12-01","--end-date","2026-12-23","--markets","sh","--output",str(OUT),"--page-size","1","--max-pages","2","--delay","0","--contract-artifact-root","artifacts/collectors"],
   149: ["scripts/collect_margin_financing_history.py", "--calendar",str(date_csv),"--output-dir",str(OUT),"--retries","3","--sleep-seconds","0"],
   150: ["scripts/collect_block_trade_history.py", "--calendar",str(date_csv),"--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
   151: ["scripts/collect_lhb_institutional_history.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
@@ -63,9 +63,9 @@ COMMANDS = {
   180: ["scripts/collect_historical_suspension_resumption.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0","--max-tasks","1","--resume"],
   186: ["scripts/collect_shareholder_top10_history.py", "--securities-file",str(shareholder_codes),"--quarters-file",str(quarters),"--output-dir",str(OUT),"--retries","1"],
   187: ["scripts/collect_institutional_fund_holdings_history.py", "--start-year","2025","--end-year","2025","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0","--max-tasks","1"],
-  188: ["scripts/collect_company_operating_evidence_cninfo.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--page-size","1","--max-pages","1","--contract-artifact-root","artifacts/collectors"],
-  190: ["scripts/collect_announcement_correction_restatement_history.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--max-pages","1","--page-size","1","--contract-artifact-root","artifacts/collectors"],
-  191: ["scripts/collect_security_lifecycle_control_events_cninfo.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--max-pages","1","--page-size","1","--contract-artifact-root","artifacts/collectors"],
+  188: ["scripts/collect_company_operating_evidence_cninfo.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--page-size","1","--max-pages","2","--contract-artifact-root","artifacts/collectors"],
+  190: ["scripts/collect_announcement_correction_restatement_history.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--max-pages","2","--page-size","1","--contract-artifact-root","artifacts/collectors"],
+  191: ["scripts/collect_security_lifecycle_control_events_cninfo.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--max-pages","2","--page-size","1","--contract-artifact-root","artifacts/collectors"],
 }
 LATEST_PR = {
   145:145,147:147,149:149,150:150,151:151,152:180,153:153,154:154,155:155,
