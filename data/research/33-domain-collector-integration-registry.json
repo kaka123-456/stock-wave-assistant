@@ -106,7 +106,22 @@
       ],
       "integration_state": "source_mapped_test_matrix_pending",
       "full_history_state": "not_claimed",
-      "strict_pit_state": "not_claimed"
+      "strict_pit_state": "not_claimed",
+      "checkpoint_resume_state": "verified_bounded_forced_kill_resume",
+      "real_interface_state": "verified_bounded_live_source",
+      "bounded_evidence": {
+        "workflow_run_id": "52511798724",
+        "artifact_id": "18139714062",
+        "provider": "AkShare.stock_tfp_em",
+        "requested_date": "20261223",
+        "persisted_raw_rows": 21,
+        "persisted_normalized_rows": 21,
+        "forced_kill": true,
+        "resumed": true,
+        "duplicate_primary_keys": 0,
+        "strict_pit_ready": false,
+        "coverage_complete": false
+      }
     },
     {
       "dataset_id": "historical_price_limit_rules",
