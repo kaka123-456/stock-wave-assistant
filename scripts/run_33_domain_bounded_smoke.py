@@ -337,17 +337,9 @@ else:
         # Package real legacy collector outputs into isolated CONTRACT-v2 evidence
         # bundles. This adapter preserves the original rows and never upgrades
         # bounded samples to complete coverage or PIT readiness.
-        if PR in (145, 154, 157, 165, 171, 187) and completed.returncode == 0:
+        if PR in (154, 157, 165, 171, 187) and completed.returncode == 0:
             legacy = json.loads((OUT / "manifest.json").read_text(encoding="utf-8"))
             specs = {
-                145: {
-                    "dataset_id": "corporate_action_event_history",
-                    "tier": "T2_CORPORATE_CONTEXT",
-                    "data": legacy.get("data_file"),
-                    "source": legacy.get("source") or "AkShare/Eastmoney corporate-action endpoint",
-                    "source_url": "https://datacenter.eastmoney.com/",
-                    "checkpoint": legacy.get("checkpoint_file"),
-                },
                 154: {
                     "dataset_id": "policy_news_original_source_archive",
                     "tier": "T1_CORE_FACTS",
@@ -463,12 +455,12 @@ else:
                     evidence_path.write_text(json.dumps(evidence_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                     original_status = task.get("status")
                     mapped_status = original_status
-                    if original_status in ("acquired", "success", "completed"):
-                        mapped_status = "candidate_rows_acquired"
+                    if original_status in ("acquired", "success", "completed", "candidate_rows_acquired"):
+                        mapped_status = "acquired"
                     elif original_status in ("skipped_completed", "unchanged"):
                         # A skipped task is positively acquired only when its durable
                         # normalized output is still present in this package.
-                        mapped_status = "candidate_rows_acquired" if normalized_rows else "acquired_unverified"
+                        mapped_status = "acquired" if normalized_rows else "acquired_unverified"
                     elif original_status in ("partial_pages_pending", "running"):
                         mapped_status = "acquired_unverified"
                     package_tasks.append({
