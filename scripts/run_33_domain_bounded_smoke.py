@@ -48,7 +48,7 @@ COMMANDS = {
   186: ["scripts/collect_shareholder_top10_history.py", "--securities-file",str(codes),"--quarters-file",str(quarters),"--output-dir",str(OUT),"--retries","1"],
   187: ["scripts/collect_institutional_fund_holdings_history.py", "--start-year","2025","--end-year","2025","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
   188: ["scripts/collect_company_operating_evidence_cninfo.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--page-size","1","--max-pages","1"],
-  190: ["scripts/collect_announcement_correction_restatement_history.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--max-pages","1"],
+  190: ["scripts/collect_announcement_correction_restatement_history.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--max-pages","1","--page-size","1"],
   191: ["scripts/collect_security_lifecycle_control_events_cninfo.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--max-pages","1","--page-size","1"],
 }
 LATEST_PR = {
