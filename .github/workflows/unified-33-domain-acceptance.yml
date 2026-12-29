@@ -50,4 +50,4 @@ jobs:
         with:
           name: unified-33-domain-acceptance-report
           path: reports/33-domain-acceptance/
-          if-no-files-found: warn
+          if-no-files-found: error
