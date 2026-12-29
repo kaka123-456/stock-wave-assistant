@@ -792,3 +792,32 @@ def test_t2_rejects_malformed_non_unknown_publication_timestamp(tmp_path):
     result = validate(path)
     assert result["status"] == "BLOCKED"
     assert any("must be UNKNOWN or a timezone-aware ISO-8601" in item for item in result["errors"])
+
+
+def test_contract_v2_requires_strict_pit_and_full_coverage_for_t2(tmp_path):
+    manifest = complete_manifest()
+    manifest["dataset_id"] = "historical_suspension_resumption"
+    manifest["acceptance_tier"] = "T2_CORPORATE_CONTEXT"
+    manifest["strict_pit_ready"] = False
+    result = validate_with_github(
+        write_artifact(tmp_path, manifest),
+        verify_github_runs=False,
+        contract_version="v2",
+    )
+    assert result["contract_version"] == "v2"
+    assert result["status"] == "BLOCKED"
+    assert any("strict_pit_ready is not true for CONTRACT-v2" in item for item in result["errors"])
+
+
+def test_contract_v2_requires_forced_kill_resume_for_t3(tmp_path):
+    manifest = complete_manifest()
+    manifest["dataset_id"] = "block_trade_history"
+    manifest["acceptance_tier"] = "T3_MARKET_AUXILIARY"
+    manifest["tests"].pop("forced_kill_resume_passed")
+    result = validate_with_github(
+        write_artifact(tmp_path, manifest),
+        verify_github_runs=False,
+        contract_version="v2",
+    )
+    assert result["status"] == "BLOCKED"
+    assert any("forced_kill_resume_passed" in item for item in result["errors"])
