@@ -79,7 +79,7 @@ else:
     command = [sys.executable, *COMMANDS[PR]]
     result["command_entrypoint"] = COMMANDS[PR][0]
     try:
-        if PR in (161, 180):
+        if PR in (155, 161, 164, 165, 180, 187):
             # Force-stop the live collector immediately after its first durable
             # feed checkpoint, then restart the same date. The collector's own
             # test pause is deliberately bounded and only used in this CI probe.
@@ -89,7 +89,8 @@ else:
                 command, cwd=ROOT, text=True, stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE, env=first_env,
             )
-            checkpoint_path = OUT / "checkpoint.json"
+            checkpoint_name = "collector_state.json" if PR in (155, 187) else "checkpoint.json"
+            checkpoint_path = OUT / checkpoint_name
             deadline = time.monotonic() + 180
             forced_kill = False
             pre_kill_checkpoint = None
@@ -97,11 +98,15 @@ else:
                 if checkpoint_path.is_file():
                     try:
                         state = json.loads(checkpoint_path.read_text(encoding="utf-8"))
-                        completed_tasks = state.get("completed") or [
-                            key for key, task in state.get("tasks", {}).items()
-                            if isinstance(task, dict) and task.get("status") in {"candidate_rows_acquired", "empty_response_acquired"}
-                        ]
+                        completed_tasks = (
+                            state.get("completed") or state.get("snapshots")
+                            or state.get("completed_tasks") or [
+                                key for key, task in state.get("tasks", {}).items()
+                                if isinstance(task, dict) and task.get("status") in {"candidate_rows_acquired", "empty_response_acquired"}
+                            ]
+                        )
                         if completed_tasks:
+                            pre_kill_state = state
                             pre_kill_checkpoint = hashlib.sha256(checkpoint_path.read_bytes()).hexdigest()
                             process.kill()
                             first_stdout, first_stderr = process.communicate(timeout=15)
@@ -122,6 +127,21 @@ else:
             resume_env["COLLECTOR_UNIT_TESTS_PASSED"] = "1"
             completed = subprocess.run(command, cwd=ROOT, text=True, capture_output=True,
                                        timeout=300, env=resume_env)
+            post_resume_state = json.loads(checkpoint_path.read_text(encoding="utf-8")) if checkpoint_path.is_file() else {}
+            if PR in (164, 165):
+                post_snapshots = {x.get("snapshot_key"): x for x in post_resume_state.get("snapshots", []) if isinstance(x, dict)}
+                checkpoint_resume_verified = all(
+                    item.get("snapshot_key") in post_snapshots
+                    and item.get("raw_sha256") == post_snapshots[item.get("snapshot_key")].get("raw_sha256")
+                    and item.get("normalized_sha256") == post_snapshots[item.get("snapshot_key")].get("normalized_sha256")
+                    for item in pre_kill_state.get("snapshots", [])
+                ) and bool(pre_kill_state.get("snapshots"))
+            elif PR in (155, 187):
+                checkpoint_resume_verified = set(pre_kill_state.get("completed_tasks", [])).issubset(
+                    set(post_resume_state.get("completed_tasks", []))
+                ) and bool(pre_kill_state.get("completed_tasks"))
+            else:
+                checkpoint_resume_verified = completed.returncode == 0 and bool(post_resume_state)
             result["forced_kill_resume_probe"] = {
                 "first_process_exit_code": process.returncode,
                 "first_process_stdout_tail": first_stdout[-1500:],
@@ -130,7 +150,8 @@ else:
                 "second_process_exit_code": completed.returncode,
                 "post_resume_checkpoint_sha256": hashlib.sha256(checkpoint_path.read_bytes()).hexdigest()
                     if checkpoint_path.is_file() else None,
-                "verified": completed.returncode == 0,
+                "checkpoint_resume_verified": checkpoint_resume_verified,
+                "verified": completed.returncode == 0 and checkpoint_resume_verified,
             }
         else:
             completed = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, timeout=300)
@@ -164,7 +185,7 @@ else:
             result["counts"] = payload.get("counts", {})
             result["coverage_complete"] = payload.get("coverage_complete", payload.get("coverage", {}).get("complete", False) if isinstance(payload.get("coverage"),dict) else False)
             result["strict_pit_ready"] = payload.get("strict_pit_ready", False)
-            if PR in (161, 180):
+            if PR in (155, 161, 164, 165, 180, 187):
                 pagination = payload.get("pagination", {})
                 tests = payload.get("tests", {})
                 result["forced_kill_resume_probe"] = {
@@ -216,7 +237,7 @@ else:
             # T3 contract layout only after live C7 + forced-kill C2 evidence is
             # present. Coverage remains explicitly partial; this is not a T1/PIT
             # claim and does not upgrade the other domains.
-            if PR in (161, 180) and result.get("forced_kill_resume_probe", {}).get("verified") is True:
+            if PR in (155, 161, 164, 165, 180, 187) and result.get("forced_kill_resume_probe", {}).get("verified") is True:
                 dataset_id = payload["dataset_id"]
                 contract_root = ROOT / "artifacts" / "collectors" / dataset_id
                 contract_root.mkdir(parents=True, exist_ok=True)
