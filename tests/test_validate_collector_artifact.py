@@ -1,8 +1,9 @@
 import hashlib
 import io
 import json
+from datetime import datetime
 
-from scripts.validate_collector_artifact import DATASET_ACCEPTANCE_TIERS
+from scripts.validate_collector_artifact import DATASET_ACCEPTANCE_TIERS, parse_raw_source_timestamp, parse_timestamp
 from scripts.validate_collector_artifact import validate as validate_with_github
 from scripts.validate_collector_artifact import verify_github_action_run
 
@@ -821,3 +822,12 @@ def test_contract_v2_requires_forced_kill_resume_for_t3(tmp_path):
     )
     assert result["status"] == "BLOCKED"
     assert any("forced_kill_resume_passed" in item for item in result["errors"])
+
+
+def test_raw_unix_epoch_milliseconds_are_verified_without_losing_precision():
+    source_time = "2026-10-28T18:00:00+08:00"
+    epoch_ms = int(datetime.fromisoformat(source_time).timestamp() * 1000)
+    expected = parse_timestamp(source_time)
+    assert parse_raw_source_timestamp(epoch_ms) == expected
+    assert parse_raw_source_timestamp(str(epoch_ms)) == expected
+    assert parse_raw_source_timestamp(1234567890) is None
