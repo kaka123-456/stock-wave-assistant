@@ -914,6 +914,60 @@ else:
                         },
                     })
                 (package_root / "manifest.json").write_text(json.dumps(package_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                # The institutional-fund collector contributes both its
+                # dedicated domain and the umbrella shareholders/institutions
+                # source family. Keep separate immutable package directories
+                # so the 33-domain preflight never loses one through overwrite.
+                if PR == 187:
+                    clone_root = ROOT / "artifacts" / "collectors" / "institutional_fund_holdings"
+                    if clone_root.exists():
+                        shutil.rmtree(clone_root)
+                    shutil.copytree(package_root, clone_root)
+                    def replace_dataset_id(value):
+                        if isinstance(value, dict):
+                            for key, child in list(value.items()):
+                                if key == "dataset_id" and child == spec["dataset_id"]:
+                                    value[key] = "institutional_fund_holdings"
+                                else:
+                                    replace_dataset_id(child)
+                        elif isinstance(value, list):
+                            for child in value:
+                                replace_dataset_id(child)
+                    for clone_file in clone_root.rglob("*"):
+                        if not clone_file.is_file():
+                            continue
+                        if clone_file.suffix == ".jsonl":
+                            rows = []
+                            for line in clone_file.read_text(encoding="utf-8").splitlines():
+                                if line.strip():
+                                    row = json.loads(line)
+                                    replace_dataset_id(row)
+                                    rows.append(json.dumps(row, ensure_ascii=False, separators=(",", ":")))
+                            clone_file.write_text("\n".join(rows) + ("\n" if rows else ""), encoding="utf-8")
+                        elif clone_file.suffix == ".json":
+                            try:
+                                payload = json.loads(clone_file.read_text(encoding="utf-8"))
+                            except json.JSONDecodeError:
+                                continue
+                            replace_dataset_id(payload)
+                            clone_file.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    clone_manifest_path = clone_root / "manifest.json"
+                    clone_manifest = json.loads(clone_manifest_path.read_text(encoding="utf-8"))
+                    clone_manifest["dataset_id"] = "institutional_fund_holdings"
+                    def refresh_file_refs(value):
+                        if isinstance(value, dict):
+                            if isinstance(value.get("path"), str) and isinstance(value.get("sha256"), str):
+                                target = clone_root / value["path"]
+                                if target.is_file():
+                                    value["sha256"] = hashlib.sha256(target.read_bytes()).hexdigest()
+                            for child in value.values():
+                                refresh_file_refs(child)
+                        elif isinstance(value, list):
+                            for child in value:
+                                refresh_file_refs(child)
+                    refresh_file_refs(clone_manifest)
+                    clone_manifest_path.write_text(json.dumps(clone_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    result["cloned_contract_datasets"] = ["institutional_fund_holdings"]
                 result["persisted_normalized_rows"] = len(normalized_rows)
                 result["sample_row_count"] = max(int(result.get("sample_row_count", 0) or 0), len(normalized_rows))
                 result["legacy_contract_package"] = {
