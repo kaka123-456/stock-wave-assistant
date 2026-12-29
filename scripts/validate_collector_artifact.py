@@ -405,7 +405,7 @@ def verify_github_action_run(
 def validate(
     manifest_path: Path, *, verify_github_runs: bool = True,
     repository: str | None = None, token: str | None = None,
-    urlopen_fn: Any = None,
+    urlopen_fn: Any = None, contract_version: str = "v1",
 ) -> dict[str, Any]:
     errors: list[str] = []
     manifest_path = manifest_path.resolve()
@@ -414,6 +414,9 @@ def validate(
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         return {"status": "BLOCKED", "errors": [f"manifest unreadable: {exc}"]}
+
+    if contract_version not in {"v1", "v2"}:
+        return {"status": "BLOCKED", "errors": [f"unsupported contract_version: {contract_version}"]}
 
     # Select a tier from the immutable 33-domain registry; a manifest cannot downgrade itself.
     dataset_id = manifest.get("dataset_id")
@@ -426,7 +429,9 @@ def validate(
         tier = "T1_CORE_FACTS"
     if expected_tier and tier != expected_tier:
         errors.append(f"dataset {dataset_id} is assigned {expected_tier}, not {tier}")
-    strict_tier = tier == "T1_CORE_FACTS"
+    # CONTRACT-v2 applies the full-history, four-timestamp, PIT and resume gates
+    # uniformly to T1, T2 and T3. v1 retains its historical tier-specific rules.
+    strict_tier = tier == "T1_CORE_FACTS" or contract_version == "v2"
     context_tier = tier == "T2_CORPORATE_CONTEXT"
     auxiliary_tier = tier == "T3_MARKET_AUXILIARY"
 
@@ -434,7 +439,7 @@ def validate(
     required_fields = ["dataset_id", "run_id", "collector_entrypoint", "created_at",
                        "source", "parameters", "time_window", "tasks", "counts",
                        "files", "tests", "acceptance_tier", "strict_pit_ready"]
-    if not auxiliary_tier:
+    if not auxiliary_tier or contract_version == "v2":
         required_fields.extend(["coverage", "pagination"])
     else:
         required_fields.append("coverage")
@@ -646,7 +651,7 @@ def validate(
             errors.append(f"normalized file unreadable: {exc}")
 
     if strict_tier and manifest.get("strict_pit_ready") is not True:
-        errors.append("strict_pit_ready is not true for T1_CORE_FACTS")
+        errors.append("strict_pit_ready is not true for CONTRACT-v2" if contract_version == "v2" else "strict_pit_ready is not true for T1_CORE_FACTS")
     if not strict_tier and manifest.get("strict_pit_ready") is True:
         errors.append(f"{tier} cannot claim strict_pit_ready=true")
 
@@ -658,7 +663,7 @@ def validate(
     else:
         required_test_flags = ["unit_tests_passed", "live_api_passed"]
         required_run_ids = ["unit_test_run_id", "live_run_id"]
-        if not auxiliary_tier:
+        if not auxiliary_tier or contract_version == "v2":
             required_test_flags.append("forced_kill_resume_passed")
             required_run_ids.append("forced_kill_resume_run_id")
         for key in required_test_flags:
@@ -678,7 +683,7 @@ def validate(
                     value = tests.get(key)
                     if isinstance(value, str) and value.isdigit():
                         verify_github_action_run(value, repository, token, f"tests.{key}", errors, urlopen_fn)
-        if not auxiliary_tier:
+        if not auxiliary_tier or contract_version == "v2":
             resume_payload = load_json_evidence(
                 root, tests.get("forced_kill_resume_evidence"),
                 "tests.forced_kill_resume_evidence", errors,
@@ -701,6 +706,7 @@ def validate(
     return {
         "dataset_id": manifest.get("dataset_id"),
         "acceptance_tier": tier,
+        "contract_version": contract_version,
         "status": "PASS" if not errors else "BLOCKED",
         "task_count": len(tasks),
         "raw_file_verified": raw_path is not None,
