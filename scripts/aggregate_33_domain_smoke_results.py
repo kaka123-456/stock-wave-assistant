@@ -111,7 +111,7 @@ def aggregate(registry_path: Path, results_root: Path) -> dict:
         "collector_pr_count": len({c["pull_request"] for x in registry["items"] for c in x["collectors"]}),
         "smoke_result_count": len(results),
         "counts": counts,
-        "all_33_have_bounded_sample": all(
+        "all_33_have_bounded_sample": len(by_domain) == 33 and all(
             x["sample_rows"] > 0 and x["smoke_status"] in (ACQUIRED | PARTIAL)
             for x in by_domain
         ),
