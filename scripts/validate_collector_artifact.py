@@ -18,6 +18,9 @@ GOOD_STATUSES = {"acquired", "completed"}
 CONTEXT_STATUSES = GOOD_STATUSES | {"candidate_rows_acquired", "acquired_unverified", "empty_unverified", "empty_response_acquired", "skipped_completed"}
 PIT_FIELDS = ("report_period", "source_public_at", "known_at", "captured_at")
 TRUSTED_SOURCE_HOSTS = {"sse.com.cn", "szse.cn", "bse.cn", "cninfo.com.cn", "csrc.gov.cn", "pbc.gov.cn", "gov.cn"}
+# Third-party providers are acceptable evidence sources for T2/T3 market and
+# context domains, but never substitute for official authorities on T1 facts.
+TRUSTED_PROVIDER_HOSTS = {"eastmoney.com", "eastmoney.com.cn", "akfamily.xyz", "tushare.pro", "baostock.com", "10jqka.com.cn", "jqka.com.cn", "sina.com.cn"}
 ACCEPTANCE_TIERS = {"T1_CORE_FACTS", "T2_CORPORATE_CONTEXT", "T3_MARKET_AUXILIARY"}
 DATASET_ACCEPTANCE_TIERS = {
     "shareholders_institutions_funds": "T2_CORPORATE_CONTEXT",
@@ -84,6 +87,10 @@ def parse_raw_source_timestamp(value: Any) -> datetime | None:
 def trusted_source_host(host: str) -> bool:
     host = host.rstrip(".").lower()
     return any(host == domain or host.endswith("." + domain) for domain in TRUSTED_SOURCE_HOSTS)
+
+def trusted_provider_host(host: str) -> bool:
+    host = host.rstrip(".").lower()
+    return any(host == domain or host.endswith("." + domain) for domain in TRUSTED_PROVIDER_HOSTS)
 
 
 def sha256(path: Path) -> str:
@@ -227,7 +234,7 @@ def load_json_evidence(root: Path, reference: Any, label: str, errors: list[str]
 
 def validate_coverage_evidence(
     root: Path, reference: Any, window: Any, pagination: Any,
-    label: str, errors: list[str],
+    label: str, errors: list[str], tier: str,
 ) -> None:
     payload = load_json_evidence(root, reference, label, errors)
     if payload is None:
@@ -368,8 +375,12 @@ def validate_coverage_evidence(
         parsed = urlsplit(source_url) if isinstance(source_url, str) else None
         if (parsed is None or parsed.scheme != "https" or not parsed.hostname
                 or parsed.username or parsed.password or parsed.fragment
-                or parsed.port not in (None, 443) or not trusted_source_host(parsed.hostname)):
-            errors.append(f"{label} source_url must identify an allowlisted official HTTPS host")
+                or parsed.port not in (None, 443)
+                or not (
+                    trusted_source_host(parsed.hostname)
+                    or (tier != "T1_CORE_FACTS" and trusted_provider_host(parsed.hostname))
+                )):
+            errors.append(f"{label} source_url host is not allowlisted for acceptance tier {tier}")
     except ValueError:
         errors.append(f"{label} source_url is malformed")
     if isinstance(pagination, dict):
@@ -549,7 +560,7 @@ def validate(
             for index, evidence in enumerate(coverage["evidence"]):
                 validate_coverage_evidence(
                     root, evidence, manifest.get("time_window"), manifest.get("pagination"),
-                    f"coverage.evidence[{index}]", errors,
+                    f"coverage.evidence[{index}]", errors, tier,
                 )
     else:
         limitations = coverage.get("limitations")
