@@ -17,8 +17,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: 33-domain-collector-integration-${{ github.event.pull_request.head.sha || github.sha }}
-  cancel-in-progress: false
+  group: 33-domain-collector-integration-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   collector-branch-tests:
