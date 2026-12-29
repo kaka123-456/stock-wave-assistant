@@ -171,7 +171,7 @@ jobs:
           status=$?
           set -e
           if [ "$status" -ne 0 ] && [ "$status" -ne 2 ]; then exit "$status"; fi
-          printf '%s\\n' "DIAGNOSTIC ONLY: bounded smoke artifacts are samples, not full-history CONTRACT-v2 acceptance evidence." > reports/33-domain-bounded-artifact-diagnostics/DIAGNOSTIC-ONLY.txt
+          printf '%s\n' "DIAGNOSTIC ONLY: bounded smoke artifacts are samples, not full-history CONTRACT-v2 acceptance evidence." > reports/33-domain-bounded-artifact-diagnostics/DIAGNOSTIC-ONLY.txt
       - name: Upload bounded artifact diagnostics (not acceptance)
         if: always()
         uses: actions/upload-artifact@v4
