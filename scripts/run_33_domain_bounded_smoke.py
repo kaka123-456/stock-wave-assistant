@@ -99,7 +99,7 @@ else:
             counts = result.get("counts", {})
             row_candidates = [
                 counts.get(key, 0) for key in
-                ("rows", "new_rows", "acquired_rows", "rows_new_this_process", "record_count", "item_count", "items")
+                ("rows", "new_rows", "acquired_rows", "rows_new_this_process", "record_count", "records_this_run", "item_count", "items")
                 if isinstance(counts.get(key, 0), int)
             ]
             row_candidates.extend([
