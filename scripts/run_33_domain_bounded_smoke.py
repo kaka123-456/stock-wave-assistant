@@ -30,7 +30,7 @@ feeds = write("official-policy-feeds.txt", "https://www.gov.cn/pushinfo/v150203/
 # Only the newest hardened PR for a shared collector family runs a live probe.
 COMMANDS = {
   145: ["scripts/collect_baostock_corporate_actions.py", "--start-year","2024","--end-year","2026","--shard-index","0","--shard-count","1","--max-securities","3","--delay","0.2","--output",str(OUT)],
-  147: ["scripts/collect_cninfo_announcements.py", "--start-date","2026-12-23","--end-date","2026-12-23","--markets","sh","--output",str(OUT),"--page-size","1","--max-pages","1","--delay","0"],
+  147: ["scripts/collect_cninfo_announcements.py", "--start-date","2026-12-01","--end-date","2026-12-23","--markets","sh","--output",str(OUT),"--page-size","1","--max-pages","1","--delay","0"],
   149: ["scripts/collect_margin_financing_history.py", "--calendar",str(date_csv),"--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
   150: ["scripts/collect_block_trade_history.py", "--calendar",str(date_csv),"--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
   151: ["scripts/collect_lhb_institutional_history.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
@@ -47,9 +47,9 @@ COMMANDS = {
   180: ["scripts/collect_historical_suspension_resumption.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0","--max-tasks","1"],
   186: ["scripts/collect_shareholder_top10_history.py", "--securities-file",str(codes),"--quarters-file",str(quarters),"--output-dir",str(OUT),"--retries","1"],
   187: ["scripts/collect_institutional_fund_holdings_history.py", "--start-year","2025","--end-year","2025","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
-  188: ["scripts/collect_company_operating_evidence_cninfo.py", "--start-date","2026-12-23","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--page-size","1","--max-pages","1"],
-  190: ["scripts/collect_announcement_correction_restatement_history.py", "--start-date","2026-12-23","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--max-pages","1"],
-  191: ["scripts/collect_security_lifecycle_control_events_cninfo.py", "--start-date","2026-12-23","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--max-pages","1","--page-size","1"],
+  188: ["scripts/collect_company_operating_evidence_cninfo.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--page-size","1","--max-pages","1"],
+  190: ["scripts/collect_announcement_correction_restatement_history.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--max-pages","1"],
+  191: ["scripts/collect_security_lifecycle_control_events_cninfo.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--max-pages","1","--page-size","1"],
 }
 LATEST_PR = {
   145:145,147:147,149:149,150:150,151:151,152:180,153:153,154:154,155:155,
