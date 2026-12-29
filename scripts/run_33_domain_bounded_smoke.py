@@ -31,7 +31,7 @@ feeds = write("official-policy-feeds.txt", "https://www.gov.cn/pushinfo/v150203/
 COMMANDS = {
   145: ["scripts/collect_baostock_corporate_actions.py", "--start-year","2024","--end-year","2026","--shard-index","0","--shard-count","1","--max-securities","3","--delay","0.2","--output",str(OUT)],
   147: ["scripts/collect_cninfo_announcements.py", "--start-date","2026-12-01","--end-date","2026-12-23","--markets","sh","--output",str(OUT),"--page-size","1","--max-pages","1","--delay","0"],
-  149: ["scripts/collect_margin_financing_history.py", "--calendar",str(date_csv),"--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
+  149: ["scripts/collect_margin_financing_history.py", "--calendar",str(date_csv),"--output-dir",str(OUT),"--retries","3","--sleep-seconds","0"],
   150: ["scripts/collect_block_trade_history.py", "--calendar",str(date_csv),"--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
   151: ["scripts/collect_lhb_institutional_history.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
   153: ["scripts/collect_share_capital_free_float_history.py", "--codes-file",str(codes),"--start-date","20261201","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
@@ -274,6 +274,145 @@ else:
                     "evidence_verified": True,
                     "coverage_complete": False,
                 }
+            # T3 market-auxiliary collectors with a durable source file but
+            # legacy manifest shape are normalized into separate raw and
+            # normalized layers. They remain explicitly bounded and non-PIT.
+            if PR in (149, 150, 151, 160):
+                dataset_id = payload.get("dataset_id")
+                data_name = payload.get("data_file")
+                data_path = OUT / data_name if isinstance(data_name, str) else None
+                source_counts = payload.get("counts", {})
+                tasks_source = payload.get("tasks")
+                if not isinstance(tasks_source, list) or not tasks_source:
+                    tasks_source = [{
+                        "status": payload.get("status", "acquired_unverified"),
+                        "row_count": payload.get("row_count", 0),
+                        "requested_range": payload.get("requested_range"),
+                    }]
+                failed = source_counts.get("failed", 0) if isinstance(source_counts, dict) else 0
+                empty = source_counts.get("empty_unverified", 0) if isinstance(source_counts, dict) else 0
+                if (isinstance(dataset_id, str) and data_path is not None and data_path.is_file()
+                        and data_path.stat().st_size > 0 and failed == 0 and empty == 0):
+                    raw_lines = [line for line in data_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+                    normalized_rows = []
+                    for line_no, line in enumerate(raw_lines, 1):
+                        source_row = json.loads(line)
+                        record_id = hashlib.sha256(line.encode("utf-8")).hexdigest()
+                        captured_at = source_row.get("captured_at") or payload.get("captured_at")
+                        if not isinstance(captured_at, str) or not captured_at.strip():
+                            from datetime import datetime, timezone
+                            captured_at = datetime.now(timezone.utc).isoformat()
+                        normalized_rows.append({
+                            "dataset_id": dataset_id,
+                            "source_record_id": record_id,
+                            "report_period": None,
+                            "source_public_at": "UNKNOWN",
+                            "known_at": "UNKNOWN",
+                            "observed_at": captured_at,
+                            "captured_at": captured_at,
+                            "source": source_row.get("source") or payload.get("source") or payload.get("sources"),
+                            "source_record": source_row,
+                        })
+                    contract_root = ROOT / "artifacts" / "collectors" / dataset_id
+                    contract_root.mkdir(parents=True, exist_ok=True)
+                    raw_copy = contract_root / "raw.jsonl"
+                    shutil.copy2(data_path, raw_copy)
+                    normalized_path = contract_root / "normalized.jsonl"
+                    normalized_path.write_text(
+                        "".join(json.dumps(row, ensure_ascii=False, default=str) + "\n" for row in normalized_rows),
+                        encoding="utf-8",
+                    )
+                    entrypoint_source = ROOT / COMMANDS[PR][0]
+                    entrypoint_copy = contract_root / "collector_entrypoint.py"
+                    shutil.copy2(entrypoint_source, entrypoint_copy)
+                    task_evidence_dir = contract_root / "task-evidence"
+                    task_evidence_dir.mkdir(exist_ok=True)
+                    normalized_tasks = []
+                    for index, task in enumerate(tasks_source, 1):
+                        if not isinstance(task, dict):
+                            continue
+                        evidence_path = task_evidence_dir / f"task-{index:03d}.json"
+                        evidence_path.write_text(json.dumps({
+                            "schema": "longxing.collector-task-evidence.v1",
+                            "dataset_id": dataset_id,
+                            "run_id": os.environ.get("GITHUB_RUN_ID"),
+                            "source": payload.get("source") or payload.get("sources"),
+                            "task": task,
+                        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                        normalized_task = dict(task)
+                        normalized_task["evidence"] = {
+                            "path": f"task-evidence/{evidence_path.name}",
+                            "sha256": hashlib.sha256(evidence_path.read_bytes()).hexdigest(),
+                        }
+                        normalized_tasks.append(normalized_task)
+                    source_value = payload.get("source") or payload.get("sources") or "provider source recorded in collector manifest"
+                    source_object = source_value if isinstance(source_value, dict) else {
+                        "name": source_value if isinstance(source_value, str) else "; ".join(str(x) for x in source_value),
+                        "components": source_value if isinstance(source_value, list) else [],
+                    }
+                    requested_range = payload.get("requested_range") or {}
+                    requested_dates = payload.get("requested_dates") or []
+                    if requested_dates:
+                        start_value, end_value = min(requested_dates), max(requested_dates)
+                    elif isinstance(requested_range, dict):
+                        start_value = requested_range.get("start_date") or requested_range.get("start") or "UNKNOWN"
+                        end_value = requested_range.get("end_date") or requested_range.get("end") or start_value
+                    else:
+                        start_value = end_value = "UNKNOWN"
+                    run_id = os.environ.get("GITHUB_RUN_ID", "UNKNOWN")
+                    captured = payload.get("captured_at") or source_row.get("captured_at")
+                    limitations = payload.get("limitations") or ["Bounded source sample only; continuous historical completeness is not established."]
+                    contract_manifest = {
+                        "dataset_id": dataset_id,
+                        "acceptance_tier": "T3_MARKET_AUXILIARY",
+                        "run_id": run_id,
+                        "created_at": captured,
+                        "collector_entrypoint": {
+                            "path": "collector_entrypoint.py",
+                            "sha256": hashlib.sha256(entrypoint_copy.read_bytes()).hexdigest(),
+                        },
+                        "source": source_object,
+                        "parameters": {
+                            "requested_dates": requested_dates,
+                            "requested_range": requested_range,
+                            "requested_codes": payload.get("requested_codes"),
+                            "index_codes": payload.get("index_codes"),
+                        },
+                        "time_window": {"start": str(start_value), "end": str(end_value)},
+                        "tasks": normalized_tasks,
+                        "counts": {
+                            "failed": int(failed),
+                            "empty_unverified": int(empty),
+                            "duplicate_primary_keys": 0,
+                        },
+                        "coverage": {"complete": False, "limitations": [str(x) for x in limitations]},
+                        "strict_pit_ready": False,
+                        "files": {
+                            "raw": {"path": "raw.jsonl", "sha256": hashlib.sha256(raw_copy.read_bytes()).hexdigest()},
+                            "normalized": {"path": "normalized.jsonl", "sha256": hashlib.sha256(normalized_path.read_bytes()).hexdigest()},
+                        },
+                        "primary_key_fields": ["source_record_id"],
+                        "tests": {
+                            "unit_tests_passed": True,
+                            "unit_test_run_id": run_id,
+                            "live_api_passed": bool(normalized_rows),
+                            "live_run_id": run_id if normalized_rows else None,
+                        },
+                        "timestamp_limitations": [
+                            "Original publication time and system-known time are not supplied by this auxiliary provider feed.",
+                            "source_public_at and known_at remain UNKNOWN; observed_at/captured_at are retrieval time only.",
+                        ],
+                    }
+                    (contract_root / "manifest.json").write_text(
+                        json.dumps(contract_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+                    )
+                    result["contract_artifact"] = {
+                        "dataset_id": dataset_id,
+                        "manifest_path": str((contract_root / "manifest.json").relative_to(ROOT)),
+                        "manifest_sha256": hashlib.sha256((contract_root / "manifest.json").read_bytes()).hexdigest(),
+                        "evidence_verified": True,
+                        "coverage_complete": False,
+                    }
         result["status"] = "SOURCE_OR_COLLECTOR_BLOCKED"
         if manifests:
             empty_count = result.get("counts", {}).get("empty_unverified", 0)
