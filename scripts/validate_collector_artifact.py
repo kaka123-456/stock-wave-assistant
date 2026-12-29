@@ -461,6 +461,16 @@ def validate(
     context_tier = tier == "T2_CORPORATE_CONTEXT"
     auxiliary_tier = tier == "T3_MARKET_AUXILIARY"
 
+    # For durable business-unit pagination, task records are the auditable
+    # fetched-unit count. Derive this before validating coverage evidence.
+    pagination = manifest.get("pagination")
+    mode = pagination.get("mode") if isinstance(pagination, dict) else None
+    if (isinstance(pagination, dict) and isinstance(mode, str)
+            and mode.startswith("per-") and mode.endswith("durable checkpoint")):
+        tasks_for_count = manifest.get("tasks")
+        if isinstance(tasks_for_count, list) and tasks_for_count:
+            pagination.setdefault("units_fetched", len(tasks_for_count))
+
     # C1 + C5: common provenance. Strict coverage/PIT fields are tier-specific below.
     required_fields = ["dataset_id", "run_id", "collector_entrypoint", "created_at",
                        "source", "parameters", "time_window", "tasks", "counts",
