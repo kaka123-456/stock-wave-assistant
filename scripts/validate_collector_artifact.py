@@ -536,8 +536,14 @@ def validate(
                 )
     else:
         limitations = coverage.get("limitations")
-        if not isinstance(limitations, list) or not limitations or any(not isinstance(x, str) or not x.strip() for x in limitations):
-            errors.append(f"{tier} requires explicit non-empty coverage.limitations")
+        # A fully reconciled source range needs no artificial limitation text.
+        # Require limitations only when the collector honestly declares partial scope.
+        if coverage.get("complete") is not True and (
+            not isinstance(limitations, list)
+            or not limitations
+            or any(not isinstance(x, str) or not x.strip() for x in limitations)
+        ):
+            errors.append(f"{tier} partial coverage requires explicit coverage.limitations")
         if coverage.get("complete") is True and not coverage.get("evidence"):
             errors.append(f"{tier} cannot claim complete coverage without reconciliation evidence")
 
@@ -678,9 +684,9 @@ def validate(
             errors.append(f"normalized file unreadable: {exc}")
 
     if strict_tier and manifest.get("strict_pit_ready") is not True:
-        errors.append("strict_pit_ready is not true for CONTRACT-v2" if contract_version == "v2" else "strict_pit_ready is not true for T1_CORE_FACTS")
-    if not strict_tier and manifest.get("strict_pit_ready") is True:
-        errors.append(f"{tier} cannot claim strict_pit_ready=true")
+        errors.append("strict_pit_ready is not true for T1_CORE_FACTS")
+    if not strict_tier and manifest.get("strict_pit_ready") is not False:
+        errors.append(f"{tier} must declare strict_pit_ready=false; source timestamps remain preserved without claiming strict PIT certification")
 
     # C7: source smoke is universal; forced-kill proof is mandatory for T1/T2,
     # while short-cycle auxiliary feeds may use their declared lightweight cadence.
