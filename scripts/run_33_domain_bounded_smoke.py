@@ -1534,8 +1534,14 @@ else:
                         "normalized": {"path": normalized_path.name, "sha256": hashlib.sha256(normalized_path.read_bytes()).hexdigest()},
                     },
                     "primary_key_fields": ["source_record_id"],
+                    "coverage": {
+                        "complete": False,
+                        "universe": f"Bounded provider tasks for {dataset_id}; full historical universe is not claimed.",
+                        "limitations": [str(value) for value in limitations],
+                    },
                     "pagination": {
                         "mode": "snapshot",
+                        "pages_fetched": max(1, len(normalized_tasks)),
                         "resumed": True,
                         "resume_verified": True,
                         "checkpoint": {
