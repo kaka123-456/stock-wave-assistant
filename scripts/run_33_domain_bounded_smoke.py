@@ -5,7 +5,7 @@ This deliberately does not run full-market/full-history jobs and never upgrades 
 bounded smoke artifact to a domain CONTRACT pass.
 """
 from __future__ import annotations
-import hashlib, json, os, subprocess, sys, time
+import hashlib, json, os, shutil, subprocess, sys, time
 from pathlib import Path
 
 PR = int(sys.argv[1])
@@ -214,6 +214,68 @@ else:
                     if isinstance(t, dict) and isinstance(t.get("row_count", 0), int)),
             ])
             result["sample_row_count"] = max(row_candidates or [0])
+
+            # The market-breadth collector already emits both immutable raw and
+            # normalized JSONL layers. Package those exact files into the shared
+            # T3 contract layout only after live C7 + forced-kill C2 evidence is
+            # present. Coverage remains explicitly partial; this is not a T1/PIT
+            # claim and does not upgrade the other domains.
+            if PR == 161 and result.get("forced_kill_resume_probe", {}).get("verified") is True:
+                dataset_id = "market_daily_breadth_turnover_sentiment_history"
+                contract_root = ROOT / "artifacts" / "collectors" / dataset_id
+                contract_root.mkdir(parents=True, exist_ok=True)
+                entrypoint_source = ROOT / payload["collector_entrypoint"]
+                entrypoint_copy = OUT / "collector_entrypoint.py"
+                shutil.copy2(entrypoint_source, entrypoint_copy)
+                payload["collector_entrypoint"] = {
+                    "path": "collector_entrypoint.py",
+                    "sha256": hashlib.sha256(entrypoint_copy.read_bytes()).hexdigest(),
+                }
+                payload["acceptance_tier"] = "T3_MARKET_AUXILIARY"
+                payload["primary_key_fields"] = ["primary_key"]
+                for index, task in enumerate(payload.get("tasks", [])):
+                    evidence_rel = f"task-evidence/task-{index + 1:03d}.json"
+                    evidence_path = OUT / evidence_rel
+                    evidence_path.parent.mkdir(parents=True, exist_ok=True)
+                    evidence_path.write_text(
+                        json.dumps({
+                            "schema": "longxing.collector-task-evidence.v1",
+                            "dataset_id": dataset_id,
+                            "run_id": payload.get("run_id"),
+                            "source": payload.get("source"),
+                            "task": task,
+                        }, ensure_ascii=False, indent=2) + "\\n",
+                        encoding="utf-8",
+                    )
+                    task["evidence"] = {
+                        "path": evidence_rel,
+                        "sha256": hashlib.sha256(evidence_path.read_bytes()).hexdigest(),
+                    }
+                resume_probe = result["forced_kill_resume_probe"]
+                resume_evidence = {
+                    "resume_schema": "longxing.forced-resume-evidence.v1",
+                    "forced_kill": True,
+                    "resumed": True,
+                    "duplicate_primary_keys": payload.get("counts", {}).get("duplicate_primary_keys", 0),
+                    "pre_kill_checkpoint_sha256": resume_probe.get("pre_kill_checkpoint_sha256"),
+                    "post_resume_checkpoint_sha256": resume_probe.get("post_resume_checkpoint_sha256"),
+                    "run_id": payload.get("run_id"),
+                }
+                resume_path = OUT / "forced-kill-resume-evidence.json"
+                resume_path.write_text(json.dumps(resume_evidence, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                payload.setdefault("tests", {})["forced_kill_resume_evidence"] = {
+                    "path": resume_path.name,
+                    "sha256": hashlib.sha256(resume_path.read_bytes()).hexdigest(),
+                }
+                manifest_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                shutil.copytree(OUT, contract_root, dirs_exist_ok=True)
+                result["contract_artifact"] = {
+                    "dataset_id": dataset_id,
+                    "manifest_path": str((contract_root / "manifest.json").relative_to(ROOT)),
+                    "manifest_sha256": hashlib.sha256((contract_root / "manifest.json").read_bytes()).hexdigest(),
+                    "evidence_verified": True,
+                    "coverage_complete": False,
+                }
         result["status"] = "SOURCE_OR_COLLECTOR_BLOCKED"
         if manifests:
             empty_count = result.get("counts", {}).get("empty_unverified", 0)
