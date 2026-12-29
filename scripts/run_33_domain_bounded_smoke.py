@@ -262,6 +262,35 @@ else:
                 })
                 st_manifest_path.write_text(json.dumps(st_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
+        if PR == 165 and result.get("forced_kill_resume_probe", {}).get("verified") is True:
+            run_id = os.environ.get("GITHUB_RUN_ID")
+            profit_package = ROOT / "artifacts" / "collectors" / "industry_supply_demand_profit_pool_history"
+            profit_manifest_path = profit_package / "manifest.json"
+            if profit_manifest_path.is_file():
+                profit_manifest = json.loads(profit_manifest_path.read_text(encoding="utf-8"))
+                resume_evidence = {
+                    "resume_schema": "longxing.forced-resume-evidence.v1",
+                    "forced_kill": result["forced_kill_resume_probe"].get("first_process_exit_code") != 0,
+                    "resumed": result["forced_kill_resume_probe"].get("second_process_exit_code") == 0,
+                    "pre_kill_checkpoint_sha256": result["forced_kill_resume_probe"].get("pre_kill_checkpoint_sha256"),
+                    "post_resume_checkpoint_sha256": result["forced_kill_resume_probe"].get("post_resume_checkpoint_sha256"),
+                    "completed_tasks": json.loads((OUT / "profit-pool-history" / "checkpoint.json").read_text(encoding="utf-8")).get("completed_tasks", []),
+                    "run_id": run_id,
+                }
+                evidence_path = profit_package / "forced-kill-resume-evidence.json"
+                evidence_path.write_text(json.dumps(resume_evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                profit_manifest["pagination"]["resumed"] = True
+                profit_manifest["pagination"]["resume_verified"] = True
+                profit_manifest["tests"].update({
+                    "forced_kill_resume_passed": True,
+                    "forced_kill_resume_run_id": run_id,
+                    "forced_kill_resume_evidence": {
+                        "path": evidence_path.name,
+                        "sha256": hashlib.sha256(evidence_path.read_bytes()).hexdigest(),
+                    },
+                })
+                profit_manifest_path.write_text(json.dumps(profit_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
         # Package real legacy collector outputs into isolated CONTRACT-v2 evidence
         # bundles. This adapter preserves the original rows and never upgrades
         # bounded samples to complete coverage or PIT readiness.
