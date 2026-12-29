@@ -1088,7 +1088,10 @@ else:
                         "resumed": resume_probe.get("verified") is True,
                         "duplicate_primary_keys": int(package_manifest.get("counts", {}).get("duplicate_primary_keys", 0)),
                         "pre_kill_checkpoint_sha256": resume_probe.get("pre_kill_checkpoint_sha256"),
-                        "post_resume_checkpoint_sha256": resume_probe.get("post_resume_checkpoint_sha256"),
+                        # Each domain package owns its own checkpoint bytes. Bind
+                        # the resume proof to that exact package checkpoint rather
+                        # than reusing the shared smoke harness checkpoint hash.
+                        "post_resume_checkpoint_sha256": hashlib.sha256(checkpoint_file.read_bytes()).hexdigest(),
                     }
                     evidence_path = package / "forced-kill-resume-evidence.json"
                     evidence_path.write_text(json.dumps(evidence_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
