@@ -518,7 +518,7 @@ else:
             result["exit_code"] = resumed.returncode
             if resumed.returncode != 0:
                 result["stderr_tail"] = resumed.stderr[-4000:]
-        if PR in (147, 170, 188, 190):
+        if PR in (145, 147, 170, 188, 190, 191):
             # The collectors emit one isolated v2 package per dataset.
             # Do not synthesize a single shared manifest for multiple domains.
             expected_cninfo_domains = (
