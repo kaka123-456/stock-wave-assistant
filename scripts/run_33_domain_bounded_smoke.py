@@ -896,6 +896,7 @@ else:
                 )
             )
             cninfo_root = ROOT / "artifacts" / "collectors"
+            cninfo_status = {}
             for dataset_id in expected_cninfo_domains:
                 package = cninfo_root / dataset_id
                 manifest_file = package / "manifest.json"
