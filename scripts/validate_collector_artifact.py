@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from typing import Any
 
-GOOD_STATUSES = {"acquired", "completed"}
+GOOD_STATUSES = {"acquired", "completed", "candidate_rows_acquired"}
 CONTEXT_STATUSES = GOOD_STATUSES | {"candidate_rows_acquired", "acquired_unverified", "empty_unverified", "empty_response_acquired", "skipped_completed"}
 PIT_FIELDS = ("report_period", "source_public_at", "known_at", "captured_at")
 TRUSTED_SOURCE_HOSTS = {"sse.com.cn", "szse.cn", "bse.cn", "cninfo.com.cn", "csrc.gov.cn", "pbc.gov.cn", "gov.cn"}
