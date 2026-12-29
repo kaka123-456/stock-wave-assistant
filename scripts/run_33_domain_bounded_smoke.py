@@ -546,7 +546,7 @@ else:
         # Package real legacy collector outputs into isolated CONTRACT-v2 evidence
         # bundles. This adapter preserves the original rows and never upgrades
         # bounded samples to complete coverage or PIT readiness.
-        if PR in (154, 157, 171, 187) and completed.returncode == 0:
+        if PR in (154, 157, 171, 186, 187) and completed.returncode == 0:
             legacy = json.loads((OUT / "manifest.json").read_text(encoding="utf-8"))
             specs = {
                 154: {
@@ -578,6 +578,14 @@ else:
                     "tier": "T2_CORPORATE_CONTEXT",
                     "data": legacy.get("data_file"),
                     "source": legacy.get("sources") or "AkShare/Eastmoney pledge, reduction and unlock feeds",
+                    "source_url": "https://datacenter.eastmoney.com/",
+                    "checkpoint": legacy.get("checkpoint_file"),
+                },
+                186: {
+                    "dataset_id": "shareholder_top10_and_control_changes",
+                    "tier": "T2_CORPORATE_CONTEXT",
+                    "data": legacy.get("data_file"),
+                    "source": legacy.get("sources") or "AkShare top-10 shareholder and tradable-shareholder feeds",
                     "source_url": "https://datacenter.eastmoney.com/",
                     "checkpoint": legacy.get("checkpoint_file"),
                 },
@@ -810,7 +818,7 @@ else:
                     "unit_ids": expected_units,
                     "full_historical_universe_claimed": False,
                 }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-                pagination_mode = "snapshot" if PR in (154, 187) else ("date_window" if PR == 157 else "cursor")
+                pagination_mode = "snapshot" if PR in (154, 186, 187) else ("date_window" if PR == 157 else "cursor")
                 if PR == 154:
                     pages_fetched = max(1, len(legacy.get("snapshots", [])))
                 elif PR == 157:
