@@ -1393,6 +1393,12 @@ else:
                     if status in {"unchanged", "recovered"}:
                         task_copy["completed_status"] = "candidate_rows_acquired"
                         task_copy["status"] = "skipped_completed"
+                    if status in {"candidate_rows_acquired", "acquired_unverified", "skipped_completed"} and (
+                        int(task_copy.get("row_count", 0) or 0) > 0
+                        or task_copy.get("completed_status") == "candidate_rows_acquired"
+                    ):
+                        task_copy["source_status"] = status
+                        task_copy["status"] = "acquired"
                     evidence_path = task_evidence_dir / f"task-{index:03d}.json"
                     evidence_path.write_text(json.dumps({
                         "schema": "longxing.collector-task-evidence.v1",
@@ -1457,7 +1463,11 @@ else:
                         "empty_unverified": int(counts.get("empty_unverified", 0)),
                         "duplicate_primary_keys": 0,
                     },
-                    "coverage": {"complete": False, "limitations": [str(x) for x in limitations]},
+                    "coverage": {
+                        "complete": False,
+                        "universe": f"Bounded smoke tasks for {dataset_id}; full historical universe is not claimed.",
+                        "limitations": [str(x) for x in limitations],
+                    },
                     "strict_pit_ready": False,
                     "files": {
                         "raw": {"path": raw_path.name, "sha256": hashlib.sha256(raw_path.read_bytes()).hexdigest()},
@@ -1586,7 +1596,10 @@ else:
                         }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                         normalized_task = dict(task)
                         source_status = normalized_task.get("status")
-                        if source_status in {"candidate_rows_acquired", "skipped_completed"}:
+                        if source_status in {"candidate_rows_acquired", "acquired_unverified", "skipped_completed"} and (
+                            int(normalized_task.get("row_count", 0) or 0) > 0
+                            or normalized_task.get("completed_status") == "candidate_rows_acquired"
+                        ):
                             normalized_task["source_status"] = source_status
                             normalized_task["status"] = "acquired"
                         normalized_task["evidence"] = {
