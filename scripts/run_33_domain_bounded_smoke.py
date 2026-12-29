@@ -487,16 +487,22 @@ else:
                 start_value = date_range.get("start") or query_start or captured_date
                 end_value = date_range.get("end") or query_end or start_value
                 coverage_path = package_root / "coverage-evidence.json"
+                expected_units = [str(task.get("task_id")) for task in package_tasks if task.get("task_id")]
+                observed_units = [
+                    str(task.get("task_id")) for task in package_tasks
+                    if task.get("task_id") and task.get("status") in ("acquired", "empty_response_acquired")
+                ]
                 coverage_payload = {
                     "coverage_schema": "longxing.coverage-reconciliation.v1",
-                    "dataset_id": spec["dataset_id"],
                     "method": f"bounded_legacy_collector_pr_{PR}_task_inventory",
                     "source_url": spec["source_url"],
-                    "query_range": query_range,
-                    "tasks": package_tasks,
-                    "coverage_complete": False,
-                    "limitations": ["Bounded provider smoke only; full historical coverage is not established.",
-                                    "The adapter preserves provider records and does not infer missing publication timestamps."],
+                    "requested_start": str(start_value),
+                    "requested_end": str(end_value),
+                    "expected_units": expected_units,
+                    "observed_units": observed_units,
+                    "missing_units": sorted(set(expected_units) - set(observed_units)),
+                    "source_manifest_sha256": hashlib.sha256((OUT / "manifest.json").read_bytes()).hexdigest(),
+                    "scope": "bounded provider task inventory only; full historical coverage is not established",
                 }
                 coverage_path.write_text(json.dumps(coverage_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 package_manifest = {
