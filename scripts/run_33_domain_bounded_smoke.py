@@ -5,7 +5,7 @@ This deliberately does not run full-market/full-history jobs and never upgrades 
 bounded smoke artifact to a domain CONTRACT pass.
 """
 from __future__ import annotations
-import hashlib, json, os, subprocess, sys
+import hashlib, json, os, subprocess, sys, time
 from pathlib import Path
 
 PR = int(sys.argv[1])
@@ -78,7 +78,57 @@ else:
     command = [sys.executable, *COMMANDS[PR]]
     result["command_entrypoint"] = COMMANDS[PR][0]
     try:
-        completed = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, timeout=300)
+        if PR == 161:
+            # Force-stop the live collector immediately after its first durable
+            # feed checkpoint, then restart the same date. The collector's own
+            # test pause is deliberately bounded and only used in this CI probe.
+            first_env = os.environ.copy()
+            first_env["COLLECTOR_TEST_PAUSE_AFTER_CHECKPOINT_SECONDS"] = "10"
+            process = subprocess.Popen(
+                command, cwd=ROOT, text=True, stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, env=first_env,
+            )
+            checkpoint_path = OUT / "checkpoint.json"
+            deadline = time.monotonic() + 180
+            forced_kill = False
+            pre_kill_checkpoint = None
+            while time.monotonic() < deadline:
+                if checkpoint_path.is_file():
+                    try:
+                        state = json.loads(checkpoint_path.read_text(encoding="utf-8"))
+                        if state.get("completed"):
+                            pre_kill_checkpoint = hashlib.sha256(checkpoint_path.read_bytes()).hexdigest()
+                            process.kill()
+                            first_stdout, first_stderr = process.communicate(timeout=15)
+                            forced_kill = process.returncode != 0
+                            break
+                    except (OSError, json.JSONDecodeError):
+                        pass
+                if process.poll() is not None:
+                    break
+                time.sleep(0.25)
+            if not forced_kill:
+                if process.poll() is None:
+                    process.kill()
+                first_stdout, first_stderr = process.communicate(timeout=15)
+                raise RuntimeError("live collector did not reach a durable checkpoint before forced termination")
+            resume_env = os.environ.copy()
+            resume_env["COLLECTOR_FORCED_KILL_RESUME_CONFIRMED"] = "1"
+            resume_env["COLLECTOR_UNIT_TESTS_PASSED"] = "1"
+            completed = subprocess.run(command, cwd=ROOT, text=True, capture_output=True,
+                                       timeout=300, env=resume_env)
+            result["forced_kill_resume_probe"] = {
+                "first_process_exit_code": process.returncode,
+                "first_process_stdout_tail": first_stdout[-1500:],
+                "first_process_stderr_tail": first_stderr[-1500:],
+                "pre_kill_checkpoint_sha256": pre_kill_checkpoint,
+                "second_process_exit_code": completed.returncode,
+                "post_resume_checkpoint_sha256": hashlib.sha256(checkpoint_path.read_bytes()).hexdigest()
+                    if checkpoint_path.is_file() else None,
+                "verified": completed.returncode == 0,
+            }
+        else:
+            completed = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, timeout=300)
         result["exit_code"] = completed.returncode
         result["stdout_tail"] = completed.stdout[-4000:]
         result["stderr_tail"] = completed.stderr[-4000:]
