@@ -1,0 +1,64 @@
+name: 33-domain collector integration matrix
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/33-domain-collector-integration.yml"
+      - "scripts/run_unified_33_domain_acceptance.py"
+      - "scripts/validate_collector_artifact.py"
+      - "data/research/33-core-data-gap-collector-tracker.json"
+  push:
+    branches:
+      - feat/unified-33-domain-acceptance-clean-20261229
+    paths:
+      - ".github/workflows/33-domain-collector-integration.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: 33-domain-collector-integration-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  collector-branch-tests:
+    name: "Collector PR #${{ matrix.pr }} integration"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        pr: [145, 147, 149, 150, 151, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 170, 171, 180, 186, 187, 188, 190, 191]
+    steps:
+      - name: Checkout integration workflow
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch exact collector PR head
+        env:
+          PR_NUMBER: ${{ matrix.pr }}
+        run: |
+          git fetch --no-tags origin "refs/pull/${PR_NUMBER}/head"
+          git checkout --detach FETCH_HEAD
+          git fetch --no-tags origin main
+      - name: Install common collector test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest pandas requests akshare baostock pdfplumber pypdf beautifulsoup4 lxml feedparser
+      - name: Compile changed collector modules
+        run: |
+          mapfile -t changed_py < <(git diff --name-only origin/main...HEAD -- '*.py' | grep -E '^(scripts|tests)/' || true)
+          if [ "${#changed_py[@]}" -eq 0 ]; then
+            echo "No changed Python collector files found" >&2
+            exit 1
+          fi
+          python -m py_compile "${changed_py[@]}"
+      - name: Run changed collector regression tests
+        run: |
+          mapfile -t tests < <(git diff --name-only origin/main...HEAD -- '*.py' | grep -E '(^|/)(test_[^/]*|[^/]*_test)\.py$' || true)
+          if [ "${#tests[@]}" -eq 0 ]; then
+            echo "No changed regression tests found; refusing a green integration result" >&2
+            exit 1
+          fi
+          python -m pytest -q "${tests[@]}"
