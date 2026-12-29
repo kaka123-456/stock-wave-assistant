@@ -69,11 +69,11 @@ result = {
   "evidence_type": "bounded_source_smoke_only",
   "contract_pass": False,
 }
-if PR not in COMMANDS:
-    result.update(status="SKIPPED_NO_BOUNDED_ADAPTER", reason="no bounded smoke adapter defined")
-elif LATEST_PR.get(PR) != PR:
+if PR in LATEST_PR and LATEST_PR.get(PR) != PR:
     result.update(status="SKIPPED_SUPERSEDED", latest_collector_pr=LATEST_PR.get(PR),
                   reason="newer hardened collector PR owns the bounded live probe")
+elif PR not in COMMANDS:
+    result.update(status="SKIPPED_NO_BOUNDED_ADAPTER", reason="no bounded smoke adapter defined")
 else:
     command = [sys.executable, *COMMANDS[PR]]
     result["command_entrypoint"] = COMMANDS[PR][0]
