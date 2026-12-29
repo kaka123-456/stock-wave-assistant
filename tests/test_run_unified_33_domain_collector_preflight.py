@@ -30,7 +30,13 @@ def _artifact(tmp_path: Path) -> Path:
     raw = _write(root / "raw.jsonl", json.dumps(raw_row) + "\n")
     normalized = _write(root / "normalized.jsonl", json.dumps(normalized_row) + "\n")
     checkpoint = _write(root / "checkpoint.json", json.dumps({"completed": ["task-1"]}) + "\n")
-    resume = _write(root / "resume.json", json.dumps({"forced_kill": True, "resumed": True}) + "\n")
+    resume = _write(root / "resume.json", json.dumps({
+        "forced_kill": True,
+        "resumed": True,
+        "duplicate_primary_keys": 0,
+        "pre_kill_checkpoint_sha256": "before",
+        "post_resume_checkpoint_sha256": checkpoint["sha256"],
+    }) + "\n")
     manifest = {
         "dataset_id": "sample_domain",
         "acceptance_tier": "T2_CORPORATE_CONTEXT",
