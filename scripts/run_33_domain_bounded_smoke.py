@@ -43,7 +43,7 @@ feeds = write("official-policy-feeds.txt", "https://www.gov.cn/zhengce/zuixin/ZU
 
 # Only the newest hardened PR for a shared collector family runs a live probe.
 COMMANDS = {
-  145: ["scripts/collect_baostock_corporate_actions.py", "--start-year","2024","--end-year","2026","--shard-index","0","--shard-count","1","--max-securities","3","--delay","0.2","--output",str(OUT)],
+  145: ["scripts/collect_baostock_corporate_actions.py", "--source","eastmoney","--report-periods","20260930","--output",str(OUT)],
   147: ["scripts/collect_cninfo_announcements.py", "--start-date","2026-12-01","--end-date","2026-12-23","--markets","sh","--output",str(OUT),"--page-size","1","--max-pages","1","--delay","0"],
   149: ["scripts/collect_margin_financing_history.py", "--calendar",str(date_csv),"--output-dir",str(OUT),"--retries","3","--sleep-seconds","0"],
   150: ["scripts/collect_block_trade_history.py", "--calendar",str(date_csv),"--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
