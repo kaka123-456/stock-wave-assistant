@@ -936,6 +936,10 @@ else:
                     for clone_file in clone_root.rglob("*"):
                         if not clone_file.is_file():
                             continue
+                        if clone_file.name == "raw.jsonl":
+                            # Raw bytes are immutable source evidence; keep the
+                            # original hash and source-record payload unchanged.
+                            continue
                         if clone_file.suffix == ".jsonl":
                             rows = []
                             for line in clone_file.read_text(encoding="utf-8").splitlines():
