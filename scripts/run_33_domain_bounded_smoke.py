@@ -237,7 +237,7 @@ else:
             # T3 contract layout only after live C7 + forced-kill C2 evidence is
             # present. Coverage remains explicitly partial; this is not a T1/PIT
             # claim and does not upgrade the other domains.
-            if PR in (155, 161, 164, 165, 180, 187) and result.get("forced_kill_resume_probe", {}).get("verified") is True:
+            if PR in (161, 180) and result.get("forced_kill_resume_probe", {}).get("verified") is True:
                 dataset_id = payload["dataset_id"]
                 contract_root = ROOT / "artifacts" / "collectors" / dataset_id
                 contract_root.mkdir(parents=True, exist_ok=True)
