@@ -12,12 +12,6 @@ on:
         required: true
         type: boolean
         default: true
-  pull_request:
-    paths:
-      - "scripts/run_unified_33_domain_acceptance.py"
-      - "tests/test_run_unified_33_domain_acceptance.py"
-      - ".github/workflows/unified-33-domain-acceptance.yml"
-      - "scripts/validate_collector_artifact.py"
 
 permissions:
   contents: read
