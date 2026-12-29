@@ -96,10 +96,34 @@ else:
             result["strict_pit_ready"] = payload.get("strict_pit_ready", False)
             statuses = [str(t.get("status") or "unknown") for t in payload.get("tasks",[]) if isinstance(t,dict)]
             result["task_status_counts"] = {s: statuses.count(s) for s in sorted(set(statuses))}
-        result["status"] = "COMMAND_EXIT_ZERO" if completed.returncode == 0 else "SOURCE_OR_COLLECTOR_BLOCKED"
-        if completed.returncode == 0 and result.get("counts",{}).get("empty_unverified",0):
-            result["status"] = "EMPTY_UNVERIFIED"
-        if not manifests:
+            counts = result.get("counts", {})
+            row_candidates = [
+                counts.get(key, 0) for key in
+                ("rows", "new_rows", "acquired_rows", "rows_new_this_process", "record_count", "item_count", "items")
+                if isinstance(counts.get(key, 0), int)
+            ]
+            row_candidates.extend([
+                payload.get("row_count", 0) if isinstance(payload.get("row_count", 0), int) else 0,
+                len(payload.get("records", [])) if isinstance(payload.get("records"), list) else 0,
+                len(payload.get("items", [])) if isinstance(payload.get("items"), list) else 0,
+                sum(t.get("row_count", 0) for t in payload.get("tasks", [])
+                    if isinstance(t, dict) and isinstance(t.get("row_count", 0), int)),
+            ])
+            result["sample_row_count"] = max(row_candidates or [0])
+        result["status"] = "SOURCE_OR_COLLECTOR_BLOCKED"
+        if manifests:
+            empty_count = result.get("counts", {}).get("empty_unverified", 0)
+            empty_count += result.get("task_status_counts", {}).get("empty_unverified", 0)
+            failed_count = result.get("counts", {}).get("failed", 0)
+            if result.get("sample_row_count", 0) > 0:
+                result["status"] = "ACQUIRED_BOUNDED_SAMPLE" if completed.returncode == 0 else "BOUNDED_PARTIAL"
+            elif empty_count > 0:
+                result["status"] = "EMPTY_UNVERIFIED"
+            elif failed_count > 0 or result.get("stderr_tail"):
+                result["status"] = "SOURCE_OR_COLLECTOR_BLOCKED"
+            else:
+                result["status"] = "NO_ROWS_OR_UNKNOWN"
+        else:
             result["status"] = "NO_MANIFEST_CREATED"
     except subprocess.TimeoutExpired as exc:
         result.update(status="TIMEOUT", timeout_seconds=300, stdout_tail=(exc.stdout or "")[-2000:] if isinstance(exc.stdout,str) else "")
