@@ -56,7 +56,7 @@ COMMANDS = {
   160: ["scripts/collect_index_constituents_weights_history.py", "--index-codes-file",str(index_codes),"--output-dir",str(OUT),"--retries","1"],
   161: ["scripts/collect_market_daily_breadth_sentiment_history.py", "--dates-file",str(date_txt),"--output-dir",str(OUT),"--retries","1"],
   164: ["scripts/collect_macro_economic_time_series.py", "--output-dir",str(OUT)],
-  165: ["scripts/collect_industry_commodity_price_inventory.py", "--trade-date","20261223","--output-dir",str(OUT),"--commodities","铜","--profit-pool-start-year","1990","--profit-pool-end-year","2026","--profit-pool-artifact-root","artifacts/collectors"],
+  165: ["scripts/collect_industry_commodity_price_inventory.py", "--trade-date","20261223","--output-dir",str(OUT),"--commodities","铜","--profit-pool-start-year","1990","--profit-pool-end-year","2025","--profit-pool-artifact-root","artifacts/collectors"],
   170: ["scripts/collect_historical_price_limit_st_rules.py", "--build-inputs-from-baostock","--start-date","2026-12-23","--end-date","2026-12-23","--max-securities","2","--output-dir",str(OUT),"--contract-artifact-root","artifacts/collectors"],
   171: ["scripts/collect_pledge_reduction_unlocks_history.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--timeout-seconds","60","--max-pages-per-feed","1"],
   180: ["scripts/collect_historical_suspension_resumption.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0","--max-tasks","1","--resume"],
@@ -103,7 +103,7 @@ else:
                 command, cwd=ROOT, text=True, stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE, env=first_env,
             )
-            checkpoint_name = "collector_state.json" if PR in (155, 186, 187) else "checkpoint.json"
+            checkpoint_name = "collector_state.json" if PR in (155, 186, 187) else ("profit-pool-history/checkpoint.json" if PR == 165 else "checkpoint.json")
             checkpoint_path = OUT / checkpoint_name
             deadline = time.monotonic() + 180
             forced_kill = False
@@ -131,7 +131,7 @@ else:
                             or (isinstance(state.get("in_progress_feed"), str) and bool(state.get("in_progress_feed")))
                             or bool(state.get("tasks"))
                         )
-                        if completed_tasks or (PR in (170, 186) and has_durable_task_attempt):
+                        if completed_tasks or (PR in (165, 170, 186) and has_durable_task_attempt):
                             pre_kill_state = state
                             pre_kill_checkpoint = hashlib.sha256(checkpoint_path.read_bytes()).hexdigest()
                             process.kill()
@@ -164,16 +164,15 @@ else:
                 post_snapshots = {x.get("snapshot_key"): x for x in post_resume_state.get("snapshots", []) if isinstance(x, dict)}
                 pre_snapshots = pre_kill_state.get("snapshots", [])
                 if PR == 165 and not pre_snapshots:
-                    # The first durable checkpoint is now written before the provider
-                    # call. If the source stalls before yielding rows, verify that the
-                    # resumed process re-entered and finalized/re-wrote that attempt;
-                    # an empty provider result remains unverified data, not acquired data.
+                    # The NBS annual profit-pool endpoint writes its task checkpoint
+                    # before the provider request. The resumed run must complete the
+                    # same task and advance the durable checkpoint.
                     checkpoint_resume_verified = (
-                        bool(pre_kill_state.get("in_progress_feed"))
+                        bool(pre_kill_state.get("in_progress_task"))
                         and bool(pre_kill_state.get("updated_at"))
                         and bool(post_resume_state.get("updated_at"))
                         and post_resume_state.get("updated_at") != pre_kill_state.get("updated_at")
-                        and "in_progress_feed" in post_resume_state
+                        and bool(post_resume_state.get("completed_tasks"))
                     )
                 else:
                     checkpoint_resume_verified = all(
