@@ -46,7 +46,6 @@ jobs:
             --output-dir reports/33-domain-acceptance "${args[@]}"
       - name: Upload unified acceptance report
         if: always() && github.event_name == 'workflow_dispatch'
-        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: unified-33-domain-acceptance-report
