@@ -116,7 +116,7 @@ jobs:
             echo "FUYAO_PROBE=SECRET_MISSING"
             exit 0
           fi
-          for path in /openapi.json /api/openapi.json /docs /redoc /api/docs /api/a-share/prices /api/a-share/special-data/limit-up-statistics /api/a-share/special-data/limit-up-statistics?trade_date=20261223; do
+          for path in /openapi.json /api/openapi.json /docs /redoc /api/docs /api/a-share/prices /api/a-share/special-data/limit-up-statistics /api/a-share/special-data/limit-up-statistics?trade_date=20261223 /api/dump/market-dumps/daily-k/download-url; do
             safe_name=$(echo "$path" | tr '/' '_')
             code=$(curl --silent --show-error --output "/tmp/fuyao-probe-${safe_name}.json" --write-out "%{http_code}|%{content_type}" --max-time 15 -H "X-api-key: ${HITHINK_FINANCE_API_KEY}" -H "Accept: application/json" "https://fuyao.aicubes.cn$path" || true)
             echo "FUYAO_PATH=$path HTTP_STATUS=$code"
@@ -147,12 +147,15 @@ jobs:
               print("DATA_TYPE="+type(data).__name__)
               if isinstance(data,dict):
                   print("DATA_KEYS="+json.dumps(list(data)[:40],ensure_ascii=False))
-                  for key in ("page_boards","exact_boards"):
+                  for key in ("page_boards","exact_boards","columns","fields","schema"):
                       values=data.get(key)
                       if isinstance(values,list) and values:
                           first=values[0]
+                          print(key.upper()+"_COUNT="+str(len(values)))
                           print(key.upper()+"_FIRST_KEYS="+json.dumps(list(first)[:40] if isinstance(first,dict) else type(first).__name__,ensure_ascii=False))
                           if isinstance(first,dict): print(key.upper()+"_FIRST="+json.dumps(first,ensure_ascii=False)[:600])
+                      elif isinstance(values,dict):
+                          print(key.upper()+"_KEYS="+json.dumps(list(values)[:40],ensure_ascii=False))
               if isinstance(data,list):
                   print("DATA_ROWS="+str(len(data)))
                   if data and isinstance(data[0],dict): print("FIRST_ROW_KEYS="+json.dumps(list(data[0])[:40],ensure_ascii=False))
