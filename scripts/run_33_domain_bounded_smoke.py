@@ -798,6 +798,38 @@ else:
                 else:
                     payload["acceptance_tier"] = "T2_CORPORATE_CONTEXT"
                     payload["primary_key_fields"] = ["row_sha256"]
+                    requested_dates = payload.get("requested_dates", [])
+                    observed_dates = []
+                    for task in payload.get("tasks", []):
+                        status = task.get("status")
+                        effective = task.get("completed_status") if status == "skipped_completed" else status
+                        if effective in ("candidate_rows_acquired", "empty_response_acquired", "acquired"):
+                            observed_dates.append(task.get("query_date"))
+                    expected_dates = sorted(set(str(day) for day in requested_dates))
+                    observed_dates = sorted(set(str(day) for day in observed_dates if day))
+                    coverage_path = OUT / "coverage-evidence.json"
+                    coverage_payload = {
+                        "coverage_schema": "longxing.coverage-reconciliation.v1",
+                        "method": "akshare_stock_tfp_em_requested_date_inventory",
+                        "requested_start": min(expected_dates) if expected_dates else payload.get("requested_start"),
+                        "requested_end": max(expected_dates) if expected_dates else payload.get("requested_end"),
+                        "expected_units": expected_dates,
+                        "observed_units": observed_dates,
+                        "missing_units": sorted(set(expected_dates) - set(observed_dates)),
+                        "source_manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+                        "scope": "explicit requested date windows only; not continuous full historical coverage",
+                    }
+                    coverage_path.write_text(json.dumps(coverage_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    payload["coverage"] = {
+                        "complete": False,
+                        "universe": "AkShare.stock_tfp_em provider response for each explicitly requested trading date; historical delisted and continuous date coverage are not established",
+                        "evidence": [{"path": coverage_path.name, "sha256": hashlib.sha256(coverage_path.read_bytes()).hexdigest()}],
+                        "limitations": [
+                            "Only explicitly requested dates are covered; the current smoke is a bounded date sample.",
+                            "Provider query date is not an event date or first-public timestamp.",
+                            "source_public_at remains UNKNOWN; known_at/captured_at record local retrieval time.",
+                        ],
+                    }
                 for index, task in enumerate(payload.get("tasks", [])):
                     evidence_rel = f"task-evidence/task-{index + 1:03d}.json"
                     evidence_path = OUT / evidence_rel
