@@ -493,7 +493,7 @@ else:
                             "source_field": public_field,
                             "raw_record_sha256": raw_record_hash,
                         }
-                        public_evidence_path.write_text(json.dumps(public_evidence_payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                        public_evidence_path.write_text(json.dumps(public_evidence_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                         normalized["source_public_at_evidence"] = {
                             "path": f"row-evidence/{public_evidence_name}",
                             "sha256": hashlib.sha256(public_evidence_path.read_bytes()).hexdigest(),
