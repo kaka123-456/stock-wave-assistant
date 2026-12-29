@@ -260,14 +260,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      # Download the exact artifacts produced by every collector matrix job.
-      # Bounded smoke packages are diagnostic evidence only; the validator must
-      # reject incomplete coverage/PIT rather than promote samples to full-history PASS.
-      - name: Download collector evidence packages
+      # Formal acceptance consumes ONLY dedicated full-history CONTRACT-v2
+      # packages. Bounded source-smoke artifacts are never eligible for PASS.
+      # Each collector must publish 33-domain-full-history-contract-v2-pr<N>
+      # after its full-history pagination, checkpoint-resume, raw/normalized,
+      # manifest/hash and coverage evidence has been produced.
+      - name: Download full-history CONTRACT-v2 evidence packages
         uses: actions/download-artifact@v4
         with:
-          pattern: 33-domain-bounded-source-smoke-pr*
-          path: reports/collector-evidence
+          pattern: 33-domain-full-history-contract-v2-pr*
+          path: reports/full-history-contract
           merge-multiple: true
           if-no-artifact-found: warn
       - name: Install and run unified validator regression tests
@@ -278,10 +280,10 @@ jobs:
         id: collector-preflight
         continue-on-error: true
         run: |
-          python scripts/run_unified_33_domain_collector_preflight.py --artifact-root reports/collector-evidence/collectors --output-dir reports/33-domain-preflight
+          python scripts/run_unified_33_domain_collector_preflight.py --artifact-root reports/bounded-smoke/collectors --output-dir reports/33-domain-preflight
       - name: Run fail-closed acceptance report on collected evidence
         run: |
-          python scripts/run_unified_33_domain_acceptance.py --artifact-root reports/collector-evidence/collectors --output-dir reports/33-domain-acceptance
+          python scripts/run_unified_33_domain_acceptance.py --artifact-root reports/full-history-contract/collectors --output-dir reports/33-domain-acceptance
       - name: Upload unified acceptance report
         if: always()
         uses: actions/upload-artifact@v4
