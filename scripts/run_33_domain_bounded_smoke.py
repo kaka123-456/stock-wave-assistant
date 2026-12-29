@@ -255,6 +255,15 @@ else:
                 if PR == 161:
                     payload["acceptance_tier"] = "T3_MARKET_AUXILIARY"
                     payload["primary_key_fields"] = ["primary_key"]
+                    coverage = payload.setdefault("coverage", {})
+                    if not coverage.get("limitations"):
+                        coverage["limitations"] = [
+                            str(item) for item in (
+                                coverage.get("evidence") or payload.get("limitations") or [
+                                    "Bounded one-date sample; complete historical breadth is not established."
+                                ]
+                            )
+                        ]
                 else:
                     payload["acceptance_tier"] = "T2_CORPORATE_CONTEXT"
                     payload["primary_key_fields"] = ["row_sha256"]
