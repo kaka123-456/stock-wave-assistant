@@ -261,10 +261,35 @@ else:
                     continue
                 try:
                     package_manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+                    entrypoint = package_manifest.get("collector_entrypoint")
+                    entrypoint_path = package / entrypoint.get("path", "") if isinstance(entrypoint, dict) else None
+                    entrypoint_verified = bool(
+                        isinstance(entrypoint, dict) and entrypoint_path and entrypoint_path.is_file()
+                        and hashlib.sha256(entrypoint_path.read_bytes()).hexdigest() == entrypoint.get("sha256")
+                    )
+                    coverage_refs = package_manifest.get("coverage", {}).get("evidence", [])
+                    coverage_evidence_verified = bool(coverage_refs) and all(
+                        isinstance(ref, dict) and isinstance(ref.get("path"), str)
+                        and isinstance(ref.get("sha256"), str)
+                        and (package / ref["path"]).is_file()
+                        and hashlib.sha256((package / ref["path"]).read_bytes()).hexdigest() == ref["sha256"]
+                        for ref in coverage_refs
+                    )
+                    task_evidence_verified = all(
+                        isinstance(task, dict) and isinstance(task.get("evidence"), dict)
+                        and isinstance(task["evidence"].get("path"), str)
+                        and isinstance(task["evidence"].get("sha256"), str)
+                        and (package / task["evidence"]["path"]).is_file()
+                        and hashlib.sha256((package / task["evidence"]["path"]).read_bytes()).hexdigest() == task["evidence"]["sha256"]
+                        for task in package_manifest.get("tasks", [])
+                    )
                     cninfo_status[dataset_id] = {
                         "contract_version": package_manifest.get("contract_version"),
                         "strict_pit_ready": package_manifest.get("strict_pit_ready"),
                         "coverage_complete": package_manifest.get("coverage", {}).get("complete"),
+                        "collector_entrypoint_verified": entrypoint_verified,
+                        "coverage_evidence_verified": coverage_evidence_verified,
+                        "task_evidence_verified": task_evidence_verified,
                         "manifest_sha256": hashlib.sha256(manifest_file.read_bytes()).hexdigest(),
                     }
                 except (OSError, json.JSONDecodeError) as exc:
@@ -272,6 +297,9 @@ else:
             result["cninfo_domain_packages"] = cninfo_status
             result["cninfo_packages_complete"] = all(
                 isinstance(value, dict) and value.get("contract_version") == "v2"
+                and value.get("collector_entrypoint_verified") is True
+                and value.get("coverage_evidence_verified") is True
+                and value.get("task_evidence_verified") is True
                 for value in cninfo_status.values()
             )
         manifests = sorted(OUT.rglob("manifest.json"))
