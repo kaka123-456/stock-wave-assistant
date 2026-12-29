@@ -462,16 +462,19 @@ else:
                         if public_time:
                             break
                     normalized["source_public_at"] = public_time or "UNKNOWN"
+                    raw_rows[-1]["source_public_at_normalized"] = public_time
+                    raw_rows[-1]["source_public_at_raw_field"] = public_field
                     normalized.setdefault("captured_at", legacy.get("captured_at") or datetime.now(timezone.utc).isoformat())
                     if normalized.get("known_at") in (None, "", "UNKNOWN"):
                         normalized["known_at"] = normalized["captured_at"]
                     normalized["observed_at"] = normalized.get("observed_at") or normalized["captured_at"]
-                    raw_record_hash = hashlib.sha256(
-                        json.dumps(source_record, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
-                    ).hexdigest()
+                    raw_record_line = (json.dumps(raw_rows[-1], ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+                    raw_record_hash = hashlib.sha256(raw_record_line).hexdigest()
+                    raw_source_url = raw_rows[-1]["source_url"]
                     evidence_name = "known-at-" + hashlib.sha256(source_record_id.encode("utf-8")).hexdigest()[:20] + ".json"
                     evidence_path = row_evidence_dir / evidence_name
                     evidence_payload = {
+                        "source_url": raw_source_url,
                         "dataset_id": spec["dataset_id"],
                         "source_record_id": source_record_id,
                         "known_at": normalized["known_at"],
@@ -487,9 +490,11 @@ else:
                         public_evidence_name = "source-public-" + hashlib.sha256(source_record_id.encode("utf-8")).hexdigest()[:20] + ".json"
                         public_evidence_path = row_evidence_dir / public_evidence_name
                         public_evidence_payload = {
+                            "source_url": raw_source_url,
                             "dataset_id": spec["dataset_id"],
                             "source_record_id": source_record_id,
                             "source_public_at": public_time,
+                            "raw_timestamp_field": "source_public_at_normalized",
                             "source_field": public_field,
                             "raw_record_sha256": raw_record_hash,
                         }
