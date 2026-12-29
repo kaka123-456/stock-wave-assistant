@@ -542,7 +542,15 @@ def validate(
         if not isinstance(pagination, dict):
             errors.append("pagination must be an object")
         else:
-            allowed_modes = {"cursor", "full_dump"} if strict_tier else {"cursor", "full_dump", "date_window", "snapshot"}
+            # T1 corporate facts require a source-wide cursor or immutable dump.
+            # T2/T3 providers legitimately expose historical date windows or
+            # periodic snapshots; CONTRACT-v2 still enforces PIT, coverage,
+            # hashes and forced-resume evidence for those modes.
+            allowed_modes = (
+                {"cursor", "full_dump"}
+                if tier == "T1_CORE_FACTS"
+                else {"cursor", "full_dump", "date_window", "snapshot"}
+            )
             if pagination.get("mode") not in allowed_modes:
                 errors.append(f"{tier} pagination.mode is unsupported")
             if pagination.get("resume_verified") is not True or pagination.get("resumed") is not True:
