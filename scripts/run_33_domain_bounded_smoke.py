@@ -229,7 +229,7 @@ else:
         # Package real legacy collector outputs into isolated CONTRACT-v2 evidence
         # bundles. This adapter preserves the original rows and never upgrades
         # bounded samples to complete coverage or PIT readiness.
-        if PR in (145, 154, 157, 171, 187) and completed.returncode == 0:
+        if PR in (145, 154, 157, 165, 171, 187) and completed.returncode == 0:
             legacy = json.loads((OUT / "manifest.json").read_text(encoding="utf-8"))
             specs = {
                 145: {
@@ -254,6 +254,14 @@ else:
                     "data": legacy.get("data_file"),
                     "source": legacy.get("source") or "AkShare.stock_jgdy_tj_em",
                     "source_url": "https://www.eastmoney.com/",
+                    "checkpoint": legacy.get("checkpoint_file"),
+                },
+                165: {
+                    "dataset_id": "industry_price_inventory_capacity_history",
+                    "tier": "T2_CORPORATE_CONTEXT",
+                    "data": legacy.get("data_file"),
+                    "source": legacy.get("sources") or "AkShare commodity spot/basis and warehouse receipt feeds",
+                    "source_url": "https://akshare.akfamily.xyz/",
                     "checkpoint": legacy.get("checkpoint_file"),
                 },
                 171: {
