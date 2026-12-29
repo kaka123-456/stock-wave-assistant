@@ -25,7 +25,7 @@ def run_suite(artifact_root: Path, verify_github_runs: bool = False) -> dict:
                 "errors": ["manifest.json not found; domain cannot pass without collector evidence"],
             })
             continue
-        result = validate(manifest_path, verify_github_runs=verify_github_runs)
+        result = validate(manifest_path, verify_github_runs=verify_github_runs, contract_version="v2")
         declared_dataset_id = result.get("dataset_id")
         declared_tier = result.get("acceptance_tier")
         result["manifest_dataset_id"] = declared_dataset_id
@@ -52,7 +52,8 @@ def run_suite(artifact_root: Path, verify_github_runs: bool = False) -> dict:
     counts = {state: sum(item["status"] == state for item in results)
               for state in ("PASS", "BLOCKED", "MISSING")}
     return {
-        "schema": "longxing.unified-33-domain-acceptance.v1",
+        "schema": "longxing.unified-33-domain-acceptance.v2",
+        "contract_version": "v2",
         "registered_domains": len(DATASET_ACCEPTANCE_TIERS),
         "counts": counts,
         "all_pass": counts["PASS"] == len(DATASET_ACCEPTANCE_TIERS),
@@ -66,7 +67,7 @@ def write_reports(report: dict, output_dir: Path) -> None:
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     lines = [
-        "# 33域统一验收报告", "",
+        "# 33域统一验收报告（CONTRACT-v2）", "",
         f"- 注册域数：{report['registered_domains']}",
         f"- PASS：{report['counts']['PASS']}",
         f"- BLOCKED：{report['counts']['BLOCKED']}",
@@ -81,7 +82,7 @@ def write_reports(report: dict, output_dir: Path) -> None:
             f"| {item['dataset_id']} | {item.get('acceptance_tier', '—')} | "
             f"{item['status']} | {reason.replace('|', '/')} |"
         )
-    lines += ["", "本报告只验收已存在的本地manifest证据；缺失证据一律MISSING，不会伪造采集成功。"]
+    lines += ["", "本报告按CONTRACT-v2统一验收33域：全历史覆盖、四时间戳PIT、原始/标准化证据、分页检查点与强制中断恢复；缺失证据一律MISSING，有界样本不能通过。"]
     (output_dir / "33-domain-acceptance.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -96,7 +97,8 @@ def main() -> int:
     except Exception as exc:
         error = f"unified acceptance runner exception: {type(exc).__name__}: {exc}"
         report = {
-            "schema": "longxing.unified-33-domain-acceptance.v1",
+            "schema": "longxing.unified-33-domain-acceptance.v2",
+            "contract_version": "v2",
             "registered_domains": len(DATASET_ACCEPTANCE_TIERS),
             "counts": {"PASS": 0, "BLOCKED": len(DATASET_ACCEPTANCE_TIERS), "MISSING": 0},
             "all_pass": False,
