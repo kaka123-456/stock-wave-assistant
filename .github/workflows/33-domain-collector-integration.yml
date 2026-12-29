@@ -16,6 +16,7 @@ on:
       - feat/unified-33-domain-acceptance-clean-20261229
     paths:
       - ".github/workflows/33-domain-collector-integration.yml"
+      - "scripts/run_33_domain_bounded_smoke.py"
       - "data/research/33-domain-collector-integration-registry.json"
       - "scripts/verify_33_domain_collector_registry.py"
       - "tests/test_verify_33_domain_collector_registry.py"
