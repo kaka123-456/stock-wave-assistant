@@ -46,6 +46,7 @@ jobs:
           PR_NUMBER: ${{ matrix.pr }}
         run: |
           cp data/research/33-domain-collector-integration-registry.json "$RUNNER_TEMP/33-domain-registry.json"
+          cp scripts/run_33_domain_bounded_smoke.py "$RUNNER_TEMP/run_33_domain_bounded_smoke.py"
           git fetch --no-tags origin "refs/pull/${PR_NUMBER}/head"
           git checkout --detach FETCH_HEAD
           git fetch --no-tags origin main
@@ -103,6 +104,19 @@ jobs:
             echo "Checking ${script} --help"
             python "${script}" --help >/dev/null
           done
+      - name: Run bounded live-source smoke for the mapped collector
+        env:
+          PR_NUMBER: ${{ matrix.pr }}
+          TUSHARE_TOKEN: ${{ secrets.TUSHARE_TOKEN }}
+        run: python "$RUNNER_TEMP/run_33_domain_bounded_smoke.py" "$PR_NUMBER"
+      - name: Upload bounded source evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 33-domain-bounded-source-smoke-pr${{ matrix.pr }}
+          path: artifacts/33-domain-smoke/pr${{ matrix.pr }}/
+          if-no-files-found: warn
+          retention-days: 30
 
   registry-contract:
     name: Fixed 33-domain registry contract
