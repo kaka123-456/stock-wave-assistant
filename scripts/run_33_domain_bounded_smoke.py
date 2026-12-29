@@ -64,7 +64,7 @@ COMMANDS = {
   187: ["scripts/collect_institutional_fund_holdings_history.py", "--start-year","2025","--end-year","2025","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0","--max-tasks","1"],
   188: ["scripts/collect_company_operating_evidence_cninfo.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--page-size","1","--max-pages","1","--contract-artifact-root","artifacts/collectors"],
   190: ["scripts/collect_announcement_correction_restatement_history.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--max-pages","1","--page-size","1","--contract-artifact-root","artifacts/collectors"],
-  191: ["scripts/collect_security_lifecycle_control_events_cninfo.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--max-pages","1","--page-size","1"],
+  191: ["scripts/collect_security_lifecycle_control_events_cninfo.py", "--start-date","2026-01-01","--end-date","2026-12-23","--markets","sh","--output-dir",str(OUT),"--max-pages","1","--page-size","1","--contract-artifact-root","artifacts/collectors"],
 }
 LATEST_PR = {
   145:145,147:147,149:149,150:150,151:151,152:180,153:153,154:154,155:155,
@@ -216,7 +216,7 @@ else:
                 # unchanged; only this smoke process uses short explicit bounds.
                 probe_env["BAOSTOCK_LOGIN_ATTEMPTS"] = "2"
                 probe_env["BAOSTOCK_SOCKET_TIMEOUT_SECONDS"] = "15"
-            if PR in (147, 170, 188, 190):
+            if PR in (147, 170, 188, 190, 191):
                 # This harness runs only after the mapped collector's regression
                 # test step succeeded in the same integration job.
                 probe_env["COLLECTOR_UNIT_TESTS_PASSED"] = "1"
@@ -252,6 +252,11 @@ else:
                         ) if PR == 188 else (
                             "announcement_correction_version_history",
                             "financial_statement_restatement_versions",
+                        ) if PR == 190 else (
+                            "issuer_legal_entity_control_asset_history",
+                            "security_listing_delisting_name_change_history",
+                            "security_identifier_crosswalk_history",
+                            "security_board_st_risk_status_history",
                         )
                     )
                 )
