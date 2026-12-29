@@ -439,7 +439,29 @@ else:
                     normalized["dataset_id"] = spec["dataset_id"]
                     normalized["source_record_id"] = source_record_id
                     normalized.setdefault("report_period", "UNKNOWN")
-                    normalized.setdefault("source_public_at", "UNKNOWN")
+                    # Use a source publication time only when the raw provider
+                    # actually supplies a timezone-aware timestamp. Date-only
+                    # event/effective dates are never promoted to publication time.
+                    public_time = None
+                    public_field = None
+                    for container in (original, source_record):
+                        for field in ("source_public_at","first_public_at","announcementTime",
+                                      "PUBLISH_DATE","NOTICE_DATE","EITIME","DECLARE_DATE",
+                                      "公告时间","发布时间"):
+                            candidate = container.get(field) if isinstance(container,dict) else None
+                            if candidate in (None,"","UNKNOWN"):
+                                continue
+                            try:
+                                parsed = datetime.fromisoformat(str(candidate).replace("Z","+00:00"))
+                            except ValueError:
+                                continue
+                            if parsed.tzinfo is not None and parsed.utcoffset() is not None:
+                                public_time = parsed.isoformat()
+                                public_field = field
+                                break
+                        if public_time:
+                            break
+                    normalized["source_public_at"] = public_time or "UNKNOWN"
                     normalized.setdefault("captured_at", legacy.get("captured_at") or datetime.now(timezone.utc).isoformat())
                     if normalized.get("known_at") in (None, "", "UNKNOWN"):
                         normalized["known_at"] = normalized["captured_at"]
@@ -461,6 +483,21 @@ else:
                         "path": f"row-evidence/{evidence_name}",
                         "sha256": hashlib.sha256(evidence_path.read_bytes()).hexdigest(),
                     }
+                    if public_time:
+                        public_evidence_name = "source-public-" + hashlib.sha256(source_record_id.encode("utf-8")).hexdigest()[:20] + ".json"
+                        public_evidence_path = row_evidence_dir / public_evidence_name
+                        public_evidence_payload = {
+                            "dataset_id": spec["dataset_id"],
+                            "source_record_id": source_record_id,
+                            "source_public_at": public_time,
+                            "source_field": public_field,
+                            "raw_record_sha256": raw_record_hash,
+                        }
+                        public_evidence_path.write_text(json.dumps(public_evidence_payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                        normalized["source_public_at_evidence"] = {
+                            "path": f"row-evidence/{public_evidence_name}",
+                            "sha256": hashlib.sha256(public_evidence_path.read_bytes()).hexdigest(),
+                        }
                     normalized_rows.append(normalized)
                 raw_path = package_root / "raw.jsonl"
                 normalized_path = package_root / "normalized.jsonl"
