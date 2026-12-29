@@ -1215,12 +1215,19 @@ else:
                     if not evidence_path.is_file() or hashlib.sha256(evidence_path.read_bytes()).hexdigest() != evidence.get("sha256"):
                         corporate_evidence_verified = False
                         break
+                coverage_evidence_verified = True
+                for evidence in corporate_manifest.get("coverage", {}).get("evidence", []):
+                    evidence_path = corporate_root / str(evidence.get("path") or "")
+                    if not evidence_path.is_file() or hashlib.sha256(evidence_path.read_bytes()).hexdigest() != evidence.get("sha256"):
+                        coverage_evidence_verified = False
+                        break
                 result["corporate_action_contract_package"] = {
                     "dataset_id": "corporate_action_event_history",
                     "manifest_sha256": hashlib.sha256(corporate_manifest_path.read_bytes()).hexdigest(),
                     "files_verified": corporate_files_verified,
                     "collector_entrypoint_verified": corporate_entrypoint_verified,
                     "task_evidence_verified": corporate_evidence_verified,
+                    "coverage_evidence_verified": coverage_evidence_verified,
                     "coverage_complete": corporate_manifest.get("coverage", {}).get("complete") is True,
                     "strict_pit_ready": corporate_manifest.get("strict_pit_ready") is True,
                 }
