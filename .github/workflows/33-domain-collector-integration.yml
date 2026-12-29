@@ -9,6 +9,7 @@ on:
       - "data/research/33-core-data-gap-collector-tracker.json"
       - "data/research/33-domain-collector-integration-registry.json"
       - "scripts/verify_33_domain_collector_registry.py"
+      - "scripts/run_33_domain_bounded_smoke.py"
       - "tests/test_verify_33_domain_collector_registry.py"
   push:
     branches:
