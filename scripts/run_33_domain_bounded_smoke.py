@@ -337,7 +337,7 @@ else:
         # Package real legacy collector outputs into isolated CONTRACT-v2 evidence
         # bundles. This adapter preserves the original rows and never upgrades
         # bounded samples to complete coverage or PIT readiness.
-        if PR in (154, 157, 165, 171, 187) and completed.returncode == 0:
+        if PR in (154, 157, 171, 187) and completed.returncode == 0:
             legacy = json.loads((OUT / "manifest.json").read_text(encoding="utf-8"))
             specs = {
                 154: {
