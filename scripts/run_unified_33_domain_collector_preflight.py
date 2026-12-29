@@ -20,7 +20,7 @@ except ModuleNotFoundError:
 
 PIT_FIELDS = ("report_period", "source_public_at", "known_at", "captured_at")
 PAGINATION_MODES = {"cursor", "full_dump", "date_window", "snapshot"}
-FATAL_TASK_STATES = {"failed", "blocked_credentials", "source_blocked", "timeout", "collector_error"}
+FATAL_TASK_STATES = {"failed", "blocked_credentials", "blocked_provider", "source_blocked", "source_or_collector_blocked", "timeout", "collector_error"}
 
 
 def sha256(path: Path) -> str:
