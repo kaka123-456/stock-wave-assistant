@@ -50,7 +50,7 @@ COMMANDS = {
   150: ["scripts/collect_block_trade_history.py", "--calendar",str(date_csv),"--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
   151: ["scripts/collect_lhb_institutional_history.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
   153: ["scripts/collect_share_capital_free_float_history.py", "--codes-file",str(share_capital_codes),"--start-date","20100101","--end-date","20261223","--output-dir",str(OUT),"--retries","2","--sleep-seconds","0"],
-  154: ["scripts/collect_policy_news_original_source_archive.py", "--feeds-file",str(feeds),"--output-dir",str(OUT)],
+  154: ["scripts/collect_policy_news_original_source_archive.py", "--feeds-file",str(feeds),"--archive-articles","--max-articles","3","--output-dir",str(OUT)],
   155: ["scripts/collect_insider_management_share_trade_history.py", "--codes-file",str(codes),"--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
   157: ["scripts/collect_research_visits_history.py", "--start-date","20261223","--end-date","20261223","--output-dir",str(OUT),"--retries","1","--sleep-seconds","0"],
   160: ["scripts/collect_index_constituents_weights_history.py", "--index-codes-file",str(index_codes),"--output-dir",str(OUT),"--retries","1"],
