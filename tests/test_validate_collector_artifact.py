@@ -1017,7 +1017,7 @@ def test_pit_provenance_accepts_compact_reference_when_hashed_payload_binds_sour
     for field in ("source_public_at_evidence", "known_at_evidence"):
         reference = row[field]
         row[field] = {"path": reference["path"], "sha256": reference["sha256"]}
-    normalized.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+    normalized.write_text(json.dumps(row) + "\n", encoding="utf-8")
     manifest["files"]["normalized"] = file_ref(normalized)
     path.write_text(json.dumps(manifest), encoding="utf-8")
     result = validate(path)
@@ -1035,7 +1035,7 @@ def test_pit_provenance_still_rejects_payload_source_record_mismatch(tmp_path):
     row = json.loads(normalized.read_text(encoding="utf-8"))
     row["source_public_at_evidence"] = {"path": "evidence.json", "sha256": file_ref(evidence)["sha256"]}
     row["known_at_evidence"] = {"path": "evidence.json", "sha256": file_ref(evidence)["sha256"]}
-    normalized.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+    normalized.write_text(json.dumps(row) + "\n", encoding="utf-8")
     manifest["files"]["normalized"] = file_ref(normalized)
     path.write_text(json.dumps(manifest), encoding="utf-8")
     result = validate(path)
