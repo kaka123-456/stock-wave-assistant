@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "snapshot_id": "2026-12-29T21-43Z",
-  "captured_at_utc": "2026-12-29T21:43:58.777568+00:00",
+  "snapshot_id": "2026-12-30T07-37Z",
+  "captured_at_utc": "2026-12-30T07:37:40.265396+00:00",
   "sources": {
     "news": {
       "ok": true,
@@ -13,9 +13,9 @@
     },
     "limitup": {
       "ok": true,
-      "count": 75,
-      "limit_up_count": 60,
-      "limit_down_count": 15
+      "count": 88,
+      "limit_up_count": 41,
+      "limit_down_count": 47
     },
     "movers": {
       "ok": false,
@@ -29,9 +29,8 @@
       "count": 100
     },
     "boards_concept": {
-      "ok": false,
-      "count": 0,
-      "error": "HTTP 502: {\"ok\":false,\"type\":\"concept\",\"error\":\"https://push2.eastmoney.com/api/qt/clist/get HTTP 502\",\"source\":\"东方财富板块行情公开接口\",\"items\":[]}"
+      "ok": true,
+      "count": 100
     },
     "flow": {
       "ok": false,
@@ -53,26 +52,25 @@
     },
     "themes": {
       "ok": true,
-      "count": 8,
-      "requested_codes": 40
+      "count": 6,
+      "requested_codes": 50
     },
     "announcements": {
       "ok": true,
-      "count": 30,
-      "requested_codes": 40,
+      "count": 17,
+      "requested_codes": 50,
       "sentiment_counts": {
-        "positive": 12,
-        "negative": 12,
+        "positive": 3,
+        "negative": 8,
         "mixed": 0,
         "unclear": 6
       },
       "event_category_counts": {
-        "监管诉讼": 2,
-        "股东资本运作": 12,
-        "其他待核实": 8,
-        "债务流动性": 5,
+        "股东资本运作": 4,
+        "债务流动性": 6,
         "订单经营": 1,
-        "并购股权": 2
+        "其他待核实": 5,
+        "监管诉讼": 1
       }
     }
   }
