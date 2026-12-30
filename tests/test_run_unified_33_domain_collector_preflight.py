@@ -133,3 +133,29 @@ def test_preflight_accepts_complete_coverage_without_artificial_limitations(tmp_
     result = validate_domain(path, "sample_domain", "T2_CORPORATE_CONTEXT")
     assert result["status"] == "READY", result["errors"]
     assert result["coverage_complete"] is True
+
+
+def test_resolve_manifest_path_finds_contract_package_nested_by_pull_request(tmp_path):
+    from scripts.run_unified_33_domain_collector_preflight import resolve_manifest_path
+    artifact_root = tmp_path / "reports" / "bounded-smoke" / "collectors"
+    nested = artifact_root.parent / "by-pr" / "33-domain-bounded-source-smoke-pr149" / "collectors" / "sample_domain"
+    nested.mkdir(parents=True)
+    manifest = nested / "manifest.json"
+    manifest.write_text(json.dumps({
+        "schema": "longxing.collector-contract.v2",
+        "dataset_id": "sample_domain",
+    }), encoding="utf-8")
+    assert resolve_manifest_path(artifact_root, "sample_domain") == manifest
+
+
+def test_resolve_manifest_path_does_not_select_ambiguous_nested_packages(tmp_path):
+    from scripts.run_unified_33_domain_collector_preflight import resolve_manifest_path
+    artifact_root = tmp_path / "reports" / "bounded-smoke" / "collectors"
+    for pr in (149, 150):
+        nested = artifact_root.parent / "by-pr" / f"33-domain-bounded-source-smoke-pr{pr}" / "collectors" / "sample_domain"
+        nested.mkdir(parents=True)
+        (nested / "manifest.json").write_text(json.dumps({
+            "schema": "longxing.collector-contract.v2",
+            "dataset_id": "sample_domain",
+        }), encoding="utf-8")
+    assert resolve_manifest_path(artifact_root, "sample_domain") == artifact_root / "sample_domain" / "manifest.json"
