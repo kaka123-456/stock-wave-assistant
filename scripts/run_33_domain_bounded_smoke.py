@@ -1352,18 +1352,22 @@ else:
             # Rebind and assert the proof after cloning so later packaging steps
             # cannot leave the alias pointing at a different checkpoint.
             if source_id == "industry_supply_demand_profit_pool_history" and target_id == "industry_supply_demand_profit_chain":
-                resumed_checkpoint = OUT / "profit-pool-history" / "checkpoint.json"
+                # The PR-165 source package is the authority for this alias.
+                # OUT/profit-pool-history is a sibling runtime path and can hold
+                # a different dataset's checkpoint; copying it creates a false
+                # cross-domain proof mismatch.
+                resumed_checkpoint = source_root / "checkpoint.json"
                 alias_checkpoint = target_root / "checkpoint.json"
+                resume_proof_path = source_root / "forced-kill-resume-evidence.json"
                 if not resumed_checkpoint.is_file():
-                    raise RuntimeError("PR-165 alias resumed checkpoint is missing")
-                shutil.copy2(resumed_checkpoint, alias_checkpoint)
-                checkpoint_sha256 = hashlib.sha256(alias_checkpoint.read_bytes()).hexdigest()
-                resume_proof_path = target_root / "forced-kill-resume-evidence.json"
+                    raise RuntimeError("PR-165 source resumed checkpoint is missing")
                 if not resume_proof_path.is_file():
-                    raise RuntimeError("PR-165 alias forced-resume proof is missing")
+                    raise RuntimeError("PR-165 source forced-resume proof is missing")
                 resume_proof = json.loads(resume_proof_path.read_text(encoding="utf-8"))
+                checkpoint_sha256 = hashlib.sha256(resumed_checkpoint.read_bytes()).hexdigest()
                 if resume_proof.get("post_resume_checkpoint_sha256") != checkpoint_sha256:
-                    raise RuntimeError("PR-165 alias checkpoint does not match the exact post-resume proof")
+                    raise RuntimeError("PR-165 source checkpoint does not match its exact post-resume proof")
+                shutil.copy2(resumed_checkpoint, alias_checkpoint)
                 target_manifest.setdefault("pagination", {})["checkpoint"] = {
                     "path": "checkpoint.json",
                     "sha256": checkpoint_sha256,
