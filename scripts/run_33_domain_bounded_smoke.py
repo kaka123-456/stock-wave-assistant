@@ -428,7 +428,7 @@ else:
                     "post_resume_checkpoint_sha256": post_hash,
                 }
                 resume_path = package_root / "forced-kill-resume-evidence.json"
-                resume_path.write_text(json.dumps(resume_evidence, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                resume_path.write_text(json.dumps(resume_evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 task_evidence_refs = []
                 for index, task in enumerate(source_manifest.get("tasks", []), 1):
                     evidence_path = package_root / "task-evidence" / f"task-{index:04d}.json"
@@ -438,7 +438,7 @@ else:
                         "source": source_manifest.get("source"),
                         "task": task,
                         "smoke_manifest_sha256": hashlib.sha256(source_manifest_path.read_bytes()).hexdigest(),
-                    }, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                     task_evidence_refs.append({**task, "evidence": package_ref(evidence_path)})
                 coverage_path = package_root / "coverage-evidence.json"
                 coverage_path.write_text(json.dumps({
@@ -448,7 +448,7 @@ else:
                     "observed_dates": sorted({task.get("date") for task in source_manifest.get("tasks", []) if task.get("status") == "candidate_rows_acquired"}),
                     "complete": False,
                     "limitations": source_manifest.get("limitations", []) + ["This is a bounded smoke package, not full-history coverage."],
-                }, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 package_manifest = {
                     "schema": "longxing.collector-contract.v2",
                     "dataset_id": "market_daily_breadth_turnover_sentiment_history",
@@ -490,7 +490,7 @@ else:
                     "strict_pit_ready": False,
                     "timestamp_limitations": ["Market observations have retrieval/known-at evidence but no verified historical first-public timestamp."],
                 }
-                (package_root / "manifest.json").write_text(json.dumps(package_manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                (package_root / "manifest.json").write_text(json.dumps(package_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
         if PR == 145 and result.get("forced_kill_resume_probe", {}).get("verified") is True:
             run_id = os.environ.get("GITHUB_RUN_ID")
@@ -1518,7 +1518,7 @@ else:
             if evidence_path.is_file():
                 evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
                 evidence["dataset_id"] = target_id
-                evidence_path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                evidence_path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             _refresh_manifest_refs(target_manifest, target_root)
             target_manifest_path.write_text(json.dumps(target_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             return True
