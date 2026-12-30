@@ -2449,6 +2449,10 @@ else:
                 "path": "checkpoint.json",
                 "sha256": checkpoint_sha256,
             }
+            alias_manifest.setdefault("tests", {})["forced_kill_resume_evidence"] = {
+                "path": "forced-kill-resume-evidence.json",
+                "sha256": hashlib.sha256(alias_proof_path.read_bytes()).hexdigest(),
+            }
             alias_manifest_path.write_text(
                 json.dumps(alias_manifest, ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8",
