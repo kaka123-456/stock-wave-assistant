@@ -127,14 +127,17 @@ else:
                         # A checkpoint is written after every attempted task, including
                         # empty/failed responses. Those states must remain retryable, but
                         # they are still durable progress and are valid kill boundaries.
+                        # Empty checkpoint containers only prove initialization, not
+                        # durable progress. Kill only after a real in-flight task or
+                        # at least one completed unit has been persisted.
                         has_durable_task_attempt = (
-                            isinstance(state.get("completed_tasks"), list)
-                            or isinstance(state.get("completed_dates"), list)
-                            or isinstance(state.get("completed_ranges"), list)
-                            or isinstance(state.get("completed"), list)
-                            or isinstance(state.get("snapshots"), list)
+                            bool(state.get("completed_tasks"))
+                            or bool(state.get("completed_dates"))
+                            or bool(state.get("completed_ranges"))
+                            or bool(state.get("completed"))
+                            or bool(state.get("snapshots"))
                             or (isinstance(state.get("in_progress_task"), str) and bool(state.get("in_progress_task")))
-                            or (isinstance(state.get("in_progress_task"), dict) and bool(state.get("in_progress_task").get("dataset_id")))
+                            or (isinstance(state.get("in_progress_task"), dict) and bool(state.get("in_progress_task")))
                             or (isinstance(state.get("in_progress_feed"), str) and bool(state.get("in_progress_feed")))
                             or bool(state.get("tasks"))
                         )
