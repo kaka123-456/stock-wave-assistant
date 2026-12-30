@@ -947,3 +947,22 @@ def test_t1_coverage_evidence_rejects_third_party_market_provider_host(tmp_path)
     assert result["status"] == "BLOCKED"
     assert any("not allowlisted for acceptance tier T1_CORE_FACTS" in item for item in result["errors"])
 
+
+
+def test_contract_v2_rejects_unreconciled_complete_t2_coverage(tmp_path):
+    manifest = complete_manifest()
+    manifest["dataset_id"] = "historical_suspension_resumption"
+    manifest["acceptance_tier"] = "T2_CORPORATE_CONTEXT"
+    manifest["strict_pit_ready"] = False
+    manifest["timestamp_limitations"] = ["Source publication timestamps are not always exposed."]
+    path = write_artifact(tmp_path, manifest)
+    coverage_path = tmp_path / "coverage.json"
+    coverage = json.loads(coverage_path.read_text(encoding="utf-8"))
+    coverage["observed_units"] = coverage["expected_units"] + 1
+    coverage_path.write_text(json.dumps(coverage), encoding="utf-8")
+    manifest["coverage"]["evidence"] = [file_ref(coverage_path)]
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    result = validate_with_github(path, verify_github_runs=False, contract_version="v2")
+    assert result["status"] == "BLOCKED"
+    assert any("observed_units does not reconcile" in item for item in result["errors"])
