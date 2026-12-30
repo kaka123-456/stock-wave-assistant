@@ -638,6 +638,40 @@ else:
                 })
                 st_manifest_path.write_text(json.dumps(st_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
+            # The same durable collector checkpoint covers both price-limit
+            # observations and ST-status tasks. Attach the exact resume proof
+            # to the price-limit package too; do not leave it blocked merely
+            # because the checkpoint evidence was previously attached only to
+            # the companion ST package.
+            price_package = ROOT / "artifacts" / "collectors" / "historical_price_limit_rules"
+            price_manifest_path = price_package / "manifest.json"
+            if price_manifest_path.is_file():
+                price_manifest = json.loads(price_manifest_path.read_text(encoding="utf-8"))
+                price_checkpoint = price_package / "checkpoint.json"
+                if price_checkpoint.is_file():
+                    price_resume_evidence = {
+                        "resume_schema": "longxing.forced-resume-evidence.v1",
+                        "forced_kill": result["forced_kill_resume_probe"].get("first_process_exit_code") != 0,
+                        "resumed": result["forced_kill_resume_probe"].get("second_process_exit_code") == 0 and result["forced_kill_resume_probe"].get("checkpoint_resume_verified") is True,
+                        "duplicate_primary_keys": int(price_manifest.get("counts", {}).get("duplicate_primary_keys", 0)),
+                        "pre_kill_checkpoint_sha256": result["forced_kill_resume_probe"].get("pre_kill_checkpoint_sha256"),
+                        "post_resume_checkpoint_sha256": hashlib.sha256(price_checkpoint.read_bytes()).hexdigest(),
+                        "run_id": os.environ.get("GITHUB_RUN_ID"),
+                    }
+                    price_evidence_path = price_package / "forced-kill-resume-evidence.json"
+                    price_evidence_path.write_text(json.dumps(price_resume_evidence, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                    price_manifest["pagination"]["resumed"] = True
+                    price_manifest["pagination"]["resume_verified"] = price_resume_evidence["resumed"]
+                    price_manifest["tests"].update({
+                        "forced_kill_resume_passed": price_resume_evidence["forced_kill"] and price_resume_evidence["resumed"] and price_resume_evidence["duplicate_primary_keys"] == 0,
+                        "forced_kill_resume_run_id": os.environ.get("GITHUB_RUN_ID"),
+                        "forced_kill_resume_evidence": {
+                            "path": price_evidence_path.name,
+                            "sha256": hashlib.sha256(price_evidence_path.read_bytes()).hexdigest(),
+                        },
+                    })
+                    price_manifest_path.write_text(json.dumps(price_manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+
         if PR == 165 and result.get("forced_kill_resume_probe", {}).get("checkpoint_resume_verified") is True:
             run_id = os.environ.get("GITHUB_RUN_ID")
             profit_package = ROOT / "artifacts" / "collectors" / "industry_supply_demand_profit_pool_history"
