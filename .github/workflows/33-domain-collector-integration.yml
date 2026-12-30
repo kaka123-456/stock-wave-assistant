@@ -115,7 +115,7 @@ jobs:
         shell: bash
         run: |
           set +x
-          python -m pip install --quiet pyarrow
+          python -m pip install --quiet pyarrow fsspec
           if [ -z "${HITHINK_FINANCE_API_KEY:-}" ]; then
             echo "FUYAO_PROBE=SECRET_MISSING"
             exit 0
@@ -199,19 +199,11 @@ jobs:
           if length > 100 * 1024 * 1024:
               print("DAILY_K_DUMP_SCHEMA=SKIPPED_SIZE_BOUND")
               raise SystemExit(0)
-          request = urllib.request.Request(signed, headers={"Range": "bytes=0-104857599"})
-          with urllib.request.urlopen(request, timeout=60) as response:
-              blob = response.read(100 * 1024 * 1024 + 1)
-          if len(blob) > 100 * 1024 * 1024:
-              print("DAILY_K_DUMP_SCHEMA=SKIPPED_SIZE_BOUND")
-              raise SystemExit(0)
-          print("DAILY_K_DUMP_BYTES=" + str(len(blob)))
-          print("DAILY_K_DUMP_MAGIC=" + blob[:12].hex())
-          print("DAILY_K_DUMP_TAIL=" + blob[-8:].hex())
           try:
-              if blob[:4] == b"PAR1":
-                  import pyarrow.parquet as pq
-                  parquet = pq.ParquetFile(io.BytesIO(blob))
+              import fsspec
+              import pyarrow.parquet as pq
+              with fsspec.open(signed, "rb", block_size=1024 * 1024) as remote:
+                  parquet = pq.ParquetFile(remote)
                   schema = parquet.schema_arrow
                   print("DAILY_K_DUMP_FORMAT=PARQUET")
                   print("DAILY_K_DUMP_ROWS=" + str(parquet.metadata.num_rows))
@@ -220,24 +212,8 @@ jobs:
                   for name in schema.names:
                       if any(token in name.lower() for token in ("limit", "upper", "lower", "涨停", "跌停", "st")):
                           print("DAILY_K_DUMP_LIMIT_FIELD=" + name)
-              elif blob[:4] == bytes.fromhex("504b0304"):
-                  with zipfile.ZipFile(io.BytesIO(blob)) as archive:
-                      names = archive.namelist()
-                      print("DAILY_K_DUMP_FILES=" + json.dumps(names[:30], ensure_ascii=False))
-                      for name in names:
-                          if name.lower().endswith((".csv", ".txt")):
-                              with archive.open(name) as stream:
-                                  first = stream.readline(4096).decode("utf-8-sig", "replace").strip()
-                              print("DAILY_K_DUMP_FIRST_FILE=" + name)
-                              print("DAILY_K_DUMP_COLUMNS=" + first[:1200])
-                              break
-              elif blob[:2] == bytes.fromhex("1f8b"):
-                  decoded = gzip.decompress(blob)
-                  print("DAILY_K_DUMP_GZIP_PREFIX=" + decoded[:4096].decode("utf-8-sig", "replace").splitlines()[0][:1200])
-              else:
-                  print("DAILY_K_DUMP_PREFIX=" + blob[:4096].decode("utf-8-sig", "replace").splitlines()[0][:1200])
           except Exception as exc:
-              print("DAILY_K_DUMP_SCHEMA_INSPECTION_FAILED=" + type(exc).__name__)
+              print("DAILY_K_DUMP_SCHEMA_INSPECTION_FAILED=" + type(exc).__name__ + ": " + str(exc)[:240])
           PY
       - name: Run bounded live-source smoke for the mapped collector
         env:
