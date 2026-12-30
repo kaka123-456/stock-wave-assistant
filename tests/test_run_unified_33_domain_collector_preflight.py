@@ -13,19 +13,19 @@ def _write(path: Path, content: str) -> dict:
 def _artifact(tmp_path: Path) -> Path:
     root = tmp_path / "sample_domain"
     root.mkdir()
-    entry = _write(root / "collector.py", "print('collector')\\n")
+    entry = _write(root / "collector.py", "print('collector')\n")
     raw_row = {"dataset_id": "sample_domain", "source_record_id": "row-1", "source_record": {"date": "2026-12-23"}}
     normalized_row = {
         "dataset_id": "sample_domain", "source_record_id": "row-1", "report_period": None,
         "source_public_at": "UNKNOWN", "known_at": "UNKNOWN", "captured_at": "2026-12-30T00:00:00+00:00",
     }
-    raw = _write(root / "raw.jsonl", json.dumps(raw_row) + "\\n")
-    normalized = _write(root / "normalized.jsonl", json.dumps(normalized_row) + "\\n")
-    checkpoint = _write(root / "checkpoint.json", json.dumps({"completed": ["task-1"]}) + "\\n")
+    raw = _write(root / "raw.jsonl", json.dumps(raw_row) + "\n")
+    normalized = _write(root / "normalized.jsonl", json.dumps(normalized_row) + "\n")
+    checkpoint = _write(root / "checkpoint.json", json.dumps({"completed": ["task-1"]}) + "\n")
     resume = _write(root / "resume.json", json.dumps({
         "forced_kill": True, "resumed": True, "duplicate_primary_keys": 0,
         "pre_kill_checkpoint_sha256": "before", "post_resume_checkpoint_sha256": checkpoint["sha256"],
-    }) + "\\n")
+    }) + "\n")
     manifest = {
         "dataset_id": "sample_domain", "acceptance_tier": "T2_CORPORATE_CONTEXT",
         "collector_entrypoint": entry, "files": {"raw": raw, "normalized": normalized},
@@ -80,7 +80,7 @@ def test_preflight_blocks_raw_normalized_identity_mismatch(tmp_path):
     raw = root / "raw.jsonl"
     row = json.loads(raw.read_text())
     row["source_record_id"] = "different-row"
-    raw.write_text(json.dumps(row) + "\\n")
+    raw.write_text(json.dumps(row) + "\n")
     manifest = json.loads(path.read_text())
     manifest["files"]["raw"]["sha256"] = hashlib.sha256(raw.read_bytes()).hexdigest()
     path.write_text(json.dumps(manifest))
