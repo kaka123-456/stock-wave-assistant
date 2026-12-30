@@ -920,7 +920,7 @@ else:
                     "units": unit_records,
                     "full_historical_universe_claimed": False,
                 }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-                pagination_mode = "snapshot" if PR in (154, 186, 187) else ("date_window" if PR == 157 else "cursor")
+                pagination_mode = "snapshot" if PR in (154, 155, 164, 186, 187) else ("date_window" if PR == 157 else "cursor")
                 if PR == 154:
                     pages_fetched = max(1, len(legacy.get("snapshots", [])))
                 elif PR == 157:
