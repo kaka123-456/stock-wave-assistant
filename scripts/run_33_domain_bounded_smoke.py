@@ -659,7 +659,7 @@ else:
                         "run_id": os.environ.get("GITHUB_RUN_ID"),
                     }
                     price_evidence_path = price_package / "forced-kill-resume-evidence.json"
-                    price_evidence_path.write_text(json.dumps(price_resume_evidence, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                    price_evidence_path.write_text(json.dumps(price_resume_evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                     price_manifest["pagination"]["resumed"] = True
                     price_manifest["pagination"]["resume_verified"] = price_resume_evidence["resumed"]
                     price_manifest["tests"].update({
@@ -670,7 +670,7 @@ else:
                             "sha256": hashlib.sha256(price_evidence_path.read_bytes()).hexdigest(),
                         },
                     })
-                    price_manifest_path.write_text(json.dumps(price_manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                    price_manifest_path.write_text(json.dumps(price_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
         if PR == 165 and result.get("forced_kill_resume_probe", {}).get("checkpoint_resume_verified") is True:
             run_id = os.environ.get("GITHUB_RUN_ID")
