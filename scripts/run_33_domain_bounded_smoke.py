@@ -1317,9 +1317,23 @@ else:
                         continue
                     replace_id(payload)
                     file_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            # Alias packages must retain the exact source checkpoint and
+            # forced-resume proof. Re-copy them after any identity normalization
+            # so the proof cannot accidentally point at another sibling domain's
+            # checkpoint (a prior PR-165 roll-up produced this mismatch).
+            for immutable_name in ("checkpoint.json", "forced-kill-resume-evidence.json"):
+                source_file = source_root / immutable_name
+                target_file = target_root / immutable_name
+                if source_file.is_file():
+                    shutil.copy2(source_file, target_file)
             target_manifest_path = target_root / "manifest.json"
             target_manifest = json.loads(target_manifest_path.read_text(encoding="utf-8"))
             target_manifest["dataset_id"] = target_id
+            evidence_path = target_root / "forced-kill-resume-evidence.json"
+            if evidence_path.is_file():
+                evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+                evidence["dataset_id"] = target_id
+                evidence_path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
             _refresh_manifest_refs(target_manifest, target_root)
             target_manifest_path.write_text(json.dumps(target_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             return True
