@@ -217,8 +217,18 @@ jobs:
                   print("DAILY_K_DUMP_ROWS=" + str(parquet.metadata.num_rows))
                   print("DAILY_K_DUMP_ROW_GROUPS=" + str(parquet.metadata.num_row_groups))
                   print("DAILY_K_DUMP_COLUMNS=" + json.dumps(schema.names, ensure_ascii=False))
+                  sample_columns = [name for name in ("thscode", "interval", "adjusted", "date_ms", "close_price") if name in schema.names]
+                  sample = next(parquet.iter_batches(batch_size=10, columns=sample_columns), None)
+                  if sample is not None:
+                      print("DAILY_K_DUMP_SAMPLE=" + json.dumps(sample.to_pylist(), ensure_ascii=False, default=str))
+                  date_index = schema.get_field_index("date_ms")
+                  if date_index >= 0:
+                      for group_index in range(parquet.metadata.num_row_groups):
+                          stats = parquet.metadata.row_group(group_index).column(date_index).statistics
+                          if stats is not None:
+                              print(f"DAILY_K_DUMP_DATE_STATS_GROUP_{group_index}=" + json.dumps({"min": str(stats.min), "max": str(stats.max)}))
                   for name in schema.names:
-                      if any(token in name.lower() for token in ("limit", "upper", "lower", "涨停", "跌停", "st")):
+                      if any(token in name.lower() for token in ("limit", "upper", "lower", "涨停", "跌停")):
                           print("DAILY_K_DUMP_LIMIT_FIELD=" + name)
           except Exception as exc:
               print("DAILY_K_DUMP_SCHEMA_INSPECTION_FAILED=" + type(exc).__name__ + ": " + str(exc)[:240])
