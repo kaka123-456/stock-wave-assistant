@@ -514,7 +514,8 @@ else:
                 resume_evidence = {
                     "resume_schema": "longxing.forced-resume-evidence.v1",
                     "forced_kill": result["forced_kill_resume_probe"].get("first_process_exit_code") != 0,
-                    "resumed": result["forced_kill_resume_probe"].get("checkpoint_resume_verified") is True,
+                    "resumed": result["forced_kill_resume_probe"].get("second_process_exit_code") == 0 and result["forced_kill_resume_probe"].get("checkpoint_resume_verified") is True,
+                    "duplicate_primary_keys": int(st_manifest.get("counts", {}).get("duplicate_primary_keys", 0)),
                     "pre_kill_checkpoint_sha256": result["forced_kill_resume_probe"].get("pre_kill_checkpoint_sha256"),
                     "post_resume_checkpoint_sha256": hashlib.sha256((st_package / "checkpoint.json").read_bytes()).hexdigest(),
                     "completed_st_symbols": json.loads((OUT / "checkpoint.json").read_text(encoding="utf-8")).get("completed_st_symbols", []),
@@ -525,7 +526,7 @@ else:
                 st_manifest["pagination"]["resumed"] = True
                 st_manifest["pagination"]["resume_verified"] = True
                 st_manifest["tests"].update({
-                    "forced_kill_resume_passed": True,
+                    "forced_kill_resume_passed": resume_evidence["forced_kill"] and resume_evidence["resumed"] and resume_evidence["duplicate_primary_keys"] == 0,
                     "forced_kill_resume_run_id": run_id,
                     "forced_kill_resume_evidence": {
                         "path": evidence_path.name,
@@ -555,7 +556,7 @@ else:
                 profit_manifest["pagination"]["resumed"] = True
                 profit_manifest["pagination"]["resume_verified"] = True
                 profit_manifest["tests"].update({
-                    "forced_kill_resume_passed": True,
+                    "forced_kill_resume_passed": resume_evidence["forced_kill"] and resume_evidence["resumed"] and resume_evidence["duplicate_primary_keys"] == 0,
                     "forced_kill_resume_run_id": run_id,
                     "forced_kill_resume_evidence": {
                         "path": evidence_path.name,
