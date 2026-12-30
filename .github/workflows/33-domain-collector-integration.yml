@@ -240,7 +240,7 @@ jobs:
       - name: Run bounded live-source smoke for the mapped collector
         env:
           PR_NUMBER: ${{ matrix.pr }}
-          TUSHARE_TOKEN: ${{ secrets.TUSHARE_TOKEN }}
+          TUSHARE_TOKEN: ${{ secrets.TUSHARE_TOKEN || secrets.TUSHARE_PRO_TOKEN || secrets.TUSHARE_API_TOKEN || secrets.TUSHARE_PRO_API_TOKEN }}
           HITHINK_FINANCE_API_KEY: ${{ secrets.HITHINK_FINANCE_API_KEY }}
           EASTMONEY_REQUEST_ATTEMPTS: "4"
         run: timeout --signal=TERM --kill-after=15s 180s python "$RUNNER_TEMP/run_33_domain_bounded_smoke.py" "$PR_NUMBER"
