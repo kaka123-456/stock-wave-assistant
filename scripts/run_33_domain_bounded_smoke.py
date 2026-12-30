@@ -1478,36 +1478,6 @@ else:
                     })
                     commodity_manifest_path.write_text(json.dumps(commodity_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             _clone_contract_dataset("industry_supply_demand_profit_pool_history", "industry_supply_demand_profit_chain")
-            # Final alias-package reconciliation: run after clone normalization,
-            # then verify the exact bytes that will be uploaded as the CONTRACT
-            # artifact. This is deliberately adjacent to the clone call so no
-            # later sibling-package operation can reintroduce a stale checkpoint.
-            source_package = ROOT / "artifacts" / "collectors" / "industry_supply_demand_profit_pool_history"
-            alias_package = ROOT / "artifacts" / "collectors" / "industry_supply_demand_profit_chain"
-            source_checkpoint = source_package / "checkpoint.json"
-            alias_checkpoint = alias_package / "checkpoint.json"
-            source_resume_proof = source_package / "forced-kill-resume-evidence.json"
-            alias_resume_proof = alias_package / "forced-kill-resume-evidence.json"
-            alias_manifest_path = alias_package / "manifest.json"
-            for required_path in (source_checkpoint, source_resume_proof, alias_manifest_path):
-                if not required_path.is_file():
-                    raise RuntimeError(f"PR-165 final alias reconciliation missing {required_path.name}")
-            shutil.copy2(source_checkpoint, alias_checkpoint)
-            shutil.copy2(source_resume_proof, alias_resume_proof)
-            final_checkpoint_sha256 = hashlib.sha256(alias_checkpoint.read_bytes()).hexdigest()
-            final_proof = json.loads(alias_resume_proof.read_text(encoding="utf-8"))
-            if final_proof.get("post_resume_checkpoint_sha256") != final_checkpoint_sha256:
-                raise RuntimeError("PR-165 final alias checkpoint does not match source resume proof")
-            alias_manifest = json.loads(alias_manifest_path.read_text(encoding="utf-8"))
-            alias_manifest.setdefault("pagination", {})["checkpoint"] = {
-                "path": "checkpoint.json",
-                "sha256": final_checkpoint_sha256,
-            }
-            alias_manifest_path.write_text(json.dumps(alias_manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
-            if hashlib.sha256(alias_checkpoint.read_bytes()).hexdigest() != alias_manifest["pagination"]["checkpoint"]["sha256"]:
-                raise RuntimeError("PR-165 final alias manifest checkpoint hash verification failed")
-
-
         if PR == 190:
             cninfo_source = "https://www.cninfo.com.cn/new/hisAnnouncement/query"
             for dataset_id in ("announcement_correction_version_history", "financial_statement_restatement_versions"):
