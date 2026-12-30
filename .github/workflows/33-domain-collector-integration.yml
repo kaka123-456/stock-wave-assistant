@@ -115,7 +115,7 @@ jobs:
         shell: bash
         run: |
           set +x
-          python -m pip install --quiet pyarrow fsspec
+          python -m pip install --quiet pyarrow fsspec aiohttp requests
           if [ -z "${HITHINK_FINANCE_API_KEY:-}" ]; then
             echo "FUYAO_PROBE=SECRET_MISSING"
             exit 0
