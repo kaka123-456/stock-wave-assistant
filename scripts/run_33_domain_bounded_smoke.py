@@ -604,9 +604,17 @@ else:
         # Package real legacy collector outputs into isolated CONTRACT-v2 evidence
         # bundles. This adapter preserves the original rows and never upgrades
         # bounded samples to complete coverage or PIT readiness.
-        if PR in (154, 157, 171, 186, 187) and completed.returncode == 0:
+        if PR in (154, 155, 157, 164, 171, 186, 187) and completed.returncode == 0:
             legacy = json.loads((OUT / "manifest.json").read_text(encoding="utf-8"))
             specs = {
+                155: {
+                    "dataset_id": "insider_management_share_trade_history",
+                    "tier": "T2_CORPORATE_CONTEXT",
+                    "data": legacy.get("data_file"),
+                    "source": legacy.get("sources") or "Tonghuashun management/shareholder change feeds via AkShare",
+                    "source_url": "https://data.10jqka.com.cn/",
+                    "checkpoint": legacy.get("checkpoint_file"),
+                },
                 154: {
                     "dataset_id": "policy_news_original_source_archive",
                     "tier": "T1_CORE_FACTS",
@@ -621,6 +629,14 @@ else:
                     "data": legacy.get("data_file"),
                     "source": legacy.get("source") or "AkShare.stock_jgdy_tj_em",
                     "source_url": "https://www.eastmoney.com/",
+                    "checkpoint": legacy.get("checkpoint_file"),
+                },
+                164: {
+                    "dataset_id": "macro_industry_market_time_series",
+                    "tier": "T2_CORPORATE_CONTEXT",
+                    "data": legacy.get("data_file"),
+                    "source": legacy.get("sources") or "National Bureau of Statistics macro series via AkShare",
+                    "source_url": "https://data.stats.gov.cn/",
                     "checkpoint": legacy.get("checkpoint_file"),
                 },
                 165: {
