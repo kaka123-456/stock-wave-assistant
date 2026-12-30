@@ -549,12 +549,15 @@ def validate(
     coverage = manifest.get("coverage")
     if not isinstance(coverage, dict):
         errors.append("coverage must be an object")
-    elif strict_tier:
+    elif strict_tier or contract_version == "v2":
+        # CONTRACT-v2 is the common 33-domain full-history gate. T2/T3 may
+        # retain UNKNOWN publication/known-at timestamps, but they may not
+        # pass with sampled/partial history or an unverified empty window.
         if coverage.get("complete") is not True:
-            errors.append("coverage.complete is not true")
+            errors.append("coverage.complete is not true; CONTRACT-v2 requires reconciled full-history coverage for every domain")
         if not coverage.get("universe"):
             errors.append("coverage must identify the covered universe")
-        elif not isinstance(coverage.get("evidence"), list) or not coverage["evidence"]:
+        if not isinstance(coverage.get("evidence"), list) or not coverage["evidence"]:
             errors.append("coverage.evidence must contain hashed reconciliation evidence files")
         else:
             for index, evidence in enumerate(coverage["evidence"]):
