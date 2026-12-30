@@ -572,8 +572,19 @@ def validate(
             or any(not isinstance(x, str) or not x.strip() for x in limitations)
         ):
             errors.append(f"{tier} partial coverage requires explicit coverage.limitations")
-        if coverage.get("complete") is True and not coverage.get("evidence"):
-            errors.append(f"{tier} cannot claim complete coverage without reconciliation evidence")
+        if coverage.get("complete") is True:
+            evidence_items = coverage.get("evidence")
+            if not isinstance(evidence_items, list) or not evidence_items:
+                errors.append(f"{tier} cannot claim complete coverage without reconciliation evidence")
+            else:
+                # CONTRACT-v2 must verify the actual reconciliation payload for
+                # every tier. Merely checking that an evidence list is non-empty
+                # lets T2/T3 claim full-history completion with forged/empty refs.
+                for index, evidence in enumerate(evidence_items):
+                    validate_coverage_evidence(
+                        root, evidence, manifest.get("time_window"), manifest.get("pagination"),
+                        f"coverage.evidence[{index}]", errors, tier,
+                    )
 
     pagination = manifest.get("pagination")
     if strict_tier or context_tier:
