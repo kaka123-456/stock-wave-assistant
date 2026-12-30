@@ -115,6 +115,7 @@ jobs:
         shell: bash
         run: |
           set +x
+          python -m pip install --quiet pyarrow
           if [ -z "${HITHINK_FINANCE_API_KEY:-}" ]; then
             echo "FUYAO_PROBE=SECRET_MISSING"
             exit 0
@@ -204,9 +205,22 @@ jobs:
           if len(blob) > 100 * 1024 * 1024:
               print("DAILY_K_DUMP_SCHEMA=SKIPPED_SIZE_BOUND")
               raise SystemExit(0)
+          print("DAILY_K_DUMP_BYTES=" + str(len(blob)))
           print("DAILY_K_DUMP_MAGIC=" + blob[:12].hex())
+          print("DAILY_K_DUMP_TAIL=" + blob[-8:].hex())
           try:
-              if blob[:4] == bytes.fromhex("504b0304"):
+              if blob[:4] == b"PAR1":
+                  import pyarrow.parquet as pq
+                  parquet = pq.ParquetFile(io.BytesIO(blob))
+                  schema = parquet.schema_arrow
+                  print("DAILY_K_DUMP_FORMAT=PARQUET")
+                  print("DAILY_K_DUMP_ROWS=" + str(parquet.metadata.num_rows))
+                  print("DAILY_K_DUMP_ROW_GROUPS=" + str(parquet.metadata.num_row_groups))
+                  print("DAILY_K_DUMP_COLUMNS=" + json.dumps(schema.names, ensure_ascii=False))
+                  for name in schema.names:
+                      if any(token in name.lower() for token in ("limit", "upper", "lower", "涨停", "跌停", "st")):
+                          print("DAILY_K_DUMP_LIMIT_FIELD=" + name)
+              elif blob[:4] == bytes.fromhex("504b0304"):
                   with zipfile.ZipFile(io.BytesIO(blob)) as archive:
                       names = archive.namelist()
                       print("DAILY_K_DUMP_FILES=" + json.dumps(names[:30], ensure_ascii=False))
