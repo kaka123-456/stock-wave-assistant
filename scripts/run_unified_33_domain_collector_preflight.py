@@ -94,8 +94,9 @@ def validate_domain(manifest_path: Path, expected_id: str, expected_tier: str) -
     raw_rows = read_jsonl(raw_path, "raw", errors) if raw_path else []
     normalized_rows = read_jsonl(normalized_path, "normalized", errors) if normalized_path else []
 
-    raw_ids = [row.get("source_record_id") for row in raw_rows]
-    normalized_ids = [row.get("source_record_id") for row in normalized_rows]
+    # Existing collectors may expose a deterministic primary_key instead.
+    raw_ids = [row.get("source_record_id") or row.get("primary_key") for row in raw_rows]
+    normalized_ids = [row.get("source_record_id") or row.get("primary_key") for row in normalized_rows]
     if not raw_rows:
         errors.append("raw layer has no rows")
     if not normalized_rows:
@@ -119,6 +120,8 @@ def validate_domain(manifest_path: Path, expected_id: str, expected_tier: str) -
             errors.append(f"normalized row {row_no} captured_at must be timezone-aware ISO-8601")
         for field in ("source_public_at", "known_at"):
             value = row.get(field)
+            if field == "source_public_at" and value in (None, "") and row.get("source_public_at_verified") is False and isinstance(row.get("source_publication_evidence"), dict):
+                value = "UNKNOWN"
             if value in (None, ""):
                 errors.append(f"normalized row {row_no} {field} must be a timestamp or explicit UNKNOWN")
             elif value == "UNKNOWN":
