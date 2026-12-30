@@ -452,7 +452,7 @@ else:
                 package_manifest["pagination"]["resumed"] = True
                 package_manifest["pagination"]["resume_verified"] = True
                 package_manifest["tests"].update({
-                    "forced_kill_resume_passed": True,
+                    "forced_kill_resume_passed": resume_evidence["forced_kill"] and resume_evidence["resumed"] and resume_evidence["duplicate_primary_keys"] == 0,
                     "forced_kill_resume_run_id": run_id,
                     "forced_kill_resume_evidence": {
                         "path": evidence_path.name,
@@ -486,7 +486,7 @@ else:
                 package_manifest["pagination"]["resumed"] = True
                 package_manifest["pagination"]["resume_verified"] = True
                 package_manifest["tests"].update({
-                    "forced_kill_resume_passed": True,
+                    "forced_kill_resume_passed": resume_evidence["forced_kill"] and resume_evidence["resumed"] and resume_evidence["duplicate_primary_keys"] == 0,
                     "forced_kill_resume_run_id": run_id,
                     "forced_kill_resume_evidence": {
                         "path": evidence_path.name,
@@ -522,7 +522,7 @@ else:
                 package_manifest["pagination"]["resumed"] = True
                 package_manifest["pagination"]["resume_verified"] = True
                 package_manifest["tests"].update({
-                    "forced_kill_resume_passed": True,
+                    "forced_kill_resume_passed": resume_evidence["forced_kill"] and resume_evidence["resumed"] and resume_evidence["duplicate_primary_keys"] == 0,
                     "forced_kill_resume_run_id": run_id,
                     "forced_kill_resume_evidence": {
                         "path": evidence_path.name,
@@ -1380,7 +1380,7 @@ else:
                         "checkpoint": {"path": "checkpoint.json", "sha256": checkpoint_hash},
                     })
                     commodity_manifest["tests"].update({
-                        "forced_kill_resume_passed": True,
+                        "forced_kill_resume_passed": resume_evidence["forced_kill"] and resume_evidence["resumed"] and resume_evidence["duplicate_primary_keys"] == 0,
                         "forced_kill_resume_run_id": os.environ.get("GITHUB_RUN_ID"),
                         "forced_kill_resume_evidence": {
                             "path": evidence_path.name,
@@ -1988,7 +1988,7 @@ else:
                         "unit_test_run_id": run_id,
                         "live_api_passed": bool(normalized_rows) and int(counts.get("failed", 0)) == 0,
                         "live_run_id": run_id,
-                        "forced_kill_resume_passed": True,
+                        "forced_kill_resume_passed": resume_evidence["forced_kill"] and resume_evidence["resumed"] and resume_evidence["duplicate_primary_keys"] == 0,
                         "forced_kill_resume_run_id": run_id,
                         "forced_kill_resume_evidence": {
                             "path": evidence_path.name,
