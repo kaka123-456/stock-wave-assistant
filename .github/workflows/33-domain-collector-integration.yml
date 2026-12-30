@@ -180,8 +180,14 @@ jobs:
               "https://fuyao.aicubes.cn/api/dump/market-dumps/daily-k/download-url",
               headers={"X-api-key": key, "Accept": "application/json"},
           )
-          with urllib.request.urlopen(req, timeout=20) as response:
-              payload = json.loads(response.read().decode("utf-8"))
+          try:
+              with urllib.request.urlopen(req, timeout=35) as response:
+                  payload = json.loads(response.read().decode("utf-8"))
+          except Exception as exc:
+              # Diagnostic-only probe: transient TLS/network failures must not
+              # block the real collector smoke or evidence upload.
+              print("DAILY_K_DUMP_URL_UNAVAILABLE=" + type(exc).__name__)
+              raise SystemExit(0)
           data = payload.get("data") or {}
           signed = data.get("presigned_url")
           if not signed:
