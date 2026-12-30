@@ -150,14 +150,35 @@ def load_raw_record_hashes(path: Path, errors: list[str]) -> dict[str, tuple[str
 
 def validate_row_provenance(
     root: Path, evidence: Any, label: str, source_record_id: Any,
-    expected_timestamp: Any, raw_hashes: dict[str, str], errors: list[str],
+    expected_timestamp: Any, raw_hashes: dict[str, tuple[str, dict[str, Any]]], errors: list[str],
 ) -> None:
     if not isinstance(evidence, dict):
         errors.append(f"{label} must reference a hashed evidence file")
         return
     evidence_path = contained_file(root, evidence, label, errors)
-    source_url = evidence.get("source_url")
-    record_id = evidence.get("source_record_id")
+    if evidence_path is None:
+        return
+    try:
+        payload = json.loads(evidence_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        errors.append(f"{label} evidence is not readable JSON: {exc}")
+        return
+    if not isinstance(payload, dict):
+        errors.append(f"{label} evidence must be a JSON object")
+        return
+
+    # The hashed evidence payload is authoritative for duplicated reference
+    # metadata. Older collectors store only {path, sha256} in the normalized
+    # row; accept that compact reference only after validating the payload.
+    payload_source_url = payload.get("source_url")
+    payload_record_id = payload.get("source_record_id")
+    source_url = evidence.get("source_url") or payload_source_url
+    record_id = evidence.get("source_record_id") or payload_record_id
+    if evidence.get("source_url") and evidence.get("source_url") != payload_source_url:
+        errors.append(f"{label} evidence payload does not match manifest reference")
+    if evidence.get("source_record_id") and evidence.get("source_record_id") != payload_record_id:
+        errors.append(f"{label} evidence payload does not match manifest reference")
+
     if not isinstance(source_url, str):
         errors.append(f"{label} source_url must be an HTTPS URL")
     else:
@@ -184,18 +205,9 @@ def validate_row_provenance(
         errors.append(f"{label} source_record_id must be non-empty")
     if not isinstance(source_record_id, str) or record_id != source_record_id:
         errors.append(f"{label} source_record_id does not match normalized row")
-    if evidence_path is None:
-        return
-    try:
-        payload = json.loads(evidence_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        errors.append(f"{label} evidence is not readable JSON: {exc}")
-        return
-    if not isinstance(payload, dict):
-        errors.append(f"{label} evidence must be a JSON object")
-        return
-    if payload.get("source_url") != source_url or payload.get("source_record_id") != record_id:
+    if payload_source_url != source_url or payload_record_id != record_id:
         errors.append(f"{label} evidence payload does not match manifest reference")
+
     timestamp_field = "source_public_at" if "source_public_at" in label else "known_at"
     evidence_timestamp = parse_timestamp(payload.get(timestamp_field))
     expected_timestamp = parse_timestamp(expected_timestamp)
@@ -211,7 +223,10 @@ def validate_row_provenance(
         if not isinstance(raw_timestamp_field, str) or not raw_timestamp_field.strip():
             errors.append(f"{label} source_public_at evidence must name raw_timestamp_field")
         else:
-            raw_timestamp = parse_raw_source_timestamp(raw_record.get(raw_timestamp_field))
+            raw_timestamp_value = raw_record.get(raw_timestamp_field)
+            if raw_timestamp_value is None and isinstance(raw_record.get("source_record"), dict):
+                raw_timestamp_value = raw_record["source_record"].get(raw_timestamp_field)
+            raw_timestamp = parse_raw_source_timestamp(raw_timestamp_value)
             if raw_timestamp is None or evidence_timestamp is None or raw_timestamp != evidence_timestamp:
                 errors.append(f"{label} raw source timestamp does not match source_public_at evidence")
 
