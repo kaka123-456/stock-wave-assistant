@@ -146,7 +146,7 @@ else:
                             or (PR in (190, 191) and isinstance(state.get("in_progress_task"), dict)
                                 and bool(state.get("in_progress_task", {}).get("task_id")))
                             or completed_tasks
-                            or (PR in (165, 170, 186) and has_durable_task_attempt)
+                            or (PR in (155, 164, 165, 170, 186) and has_durable_task_attempt)
                         ):
                             pre_kill_state = state
                             pre_kill_checkpoint = hashlib.sha256(checkpoint_path.read_bytes()).hexdigest()
@@ -198,7 +198,18 @@ else:
             if PR in (154, 164, 165):
                 post_snapshots = {x.get("snapshot_key"): x for x in post_resume_state.get("snapshots", []) if isinstance(x, dict)}
                 pre_snapshots = pre_kill_state.get("snapshots", [])
-                if PR == 154:
+                if PR == 164 and not pre_snapshots:
+                    # Macro feeds now checkpoint the in-flight feed before the
+                    # request and persist retryable empty/failed outcomes. A
+                    # resumed attempt must advance the durable checkpoint.
+                    checkpoint_resume_verified = (
+                        isinstance(pre_kill_state.get("in_progress_task"), dict)
+                        and bool(pre_kill_state.get("updated_at"))
+                        and bool(post_resume_state.get("updated_at"))
+                        and post_resume_state.get("updated_at") != pre_kill_state.get("updated_at")
+                        and post_resume_state.get("in_progress_task") is None
+                    )
+                elif PR == 154:
                     checkpoint_resume_verified = all(
                         item.get("snapshot_key") in post_snapshots
                         and item.get("raw_sha256") == post_snapshots[item.get("snapshot_key")].get("raw_sha256")
@@ -228,7 +239,7 @@ else:
                 checkpoint_key = "completed_dates" if PR in (150, 157) else ("completed_ranges" if PR == 151 else "completed_tasks")
                 pre_completed = set(pre_kill_state.get(checkpoint_key, []))
                 post_completed = set(post_resume_state.get(checkpoint_key, []))
-                if PR == 186 and not pre_completed:
+                if PR in (155, 186) and not pre_completed:
                     # Empty/failed tasks are deliberately retryable. Prove that the
                     # resumed process rewrote the checkpoint after retrying the task;
                     # do not falsely mark the empty response as acquired.
