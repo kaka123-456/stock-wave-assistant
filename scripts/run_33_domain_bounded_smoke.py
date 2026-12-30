@@ -577,14 +577,32 @@ else:
             profit_manifest_path = profit_package / "manifest.json"
             if profit_manifest_path.is_file():
                 profit_manifest = json.loads(profit_manifest_path.read_text(encoding="utf-8"))
+                # The legacy collector's durable checkpoint lives under OUT, while
+                # the CONTRACT package may contain an older checkpoint copied from
+                # its manifest. Package the exact post-resume checkpoint before
+                # creating the proof so pagination.checkpoint and the proof hash
+                # describe the same bytes.
+                post_resume_checkpoint = OUT / "profit-pool-history" / "checkpoint.json"
+                packaged_checkpoint = profit_package / "checkpoint.json"
+                if not post_resume_checkpoint.is_file():
+                    raise RuntimeError("PR-165 resumed profit-pool checkpoint is missing")
+                shutil.copy2(post_resume_checkpoint, packaged_checkpoint)
+                packaged_checkpoint_sha256 = hashlib.sha256(packaged_checkpoint.read_bytes()).hexdigest()
+                probed_checkpoint_sha256 = result["forced_kill_resume_probe"].get("post_resume_checkpoint_sha256")
+                if probed_checkpoint_sha256 and probed_checkpoint_sha256 != packaged_checkpoint_sha256:
+                    raise RuntimeError("PR-165 packaged checkpoint differs from the checkpoint verified after resume")
+                profit_manifest.setdefault("pagination", {})["checkpoint"] = {
+                    "path": "checkpoint.json",
+                    "sha256": packaged_checkpoint_sha256,
+                }
                 resume_evidence = {
                     "resume_schema": "longxing.forced-resume-evidence.v1",
                     "forced_kill": result["forced_kill_resume_probe"].get("first_process_exit_code") != 0,
                     "resumed": result["forced_kill_resume_probe"].get("second_process_exit_code") == 0,
                     "duplicate_primary_keys": int(profit_manifest.get("counts", {}).get("duplicate_primary_keys", 0)),
                     "pre_kill_checkpoint_sha256": result["forced_kill_resume_probe"].get("pre_kill_checkpoint_sha256"),
-                    "post_resume_checkpoint_sha256": result["forced_kill_resume_probe"].get("post_resume_checkpoint_sha256"),
-                    "completed_tasks": json.loads((OUT / "profit-pool-history" / "checkpoint.json").read_text(encoding="utf-8")).get("completed_tasks", []),
+                    "post_resume_checkpoint_sha256": packaged_checkpoint_sha256,
+                    "completed_tasks": json.loads(packaged_checkpoint.read_text(encoding="utf-8")).get("completed_tasks", []),
                     "run_id": run_id,
                 }
                 evidence_path = profit_package / "forced-kill-resume-evidence.json"
