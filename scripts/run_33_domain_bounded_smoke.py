@@ -604,7 +604,10 @@ else:
         # Package real legacy collector outputs into isolated CONTRACT-v2 evidence
         # bundles. This adapter preserves the original rows and never upgrades
         # bounded samples to complete coverage or PIT readiness.
-        if PR in (154, 155, 157, 164, 171, 186, 187) and completed.returncode == 0:
+        if PR in (154, 155, 157, 164, 171, 186, 187) and (OUT / "manifest.json").is_file():
+            # Package every real acquisition attempt, including partial/failed
+            # task outcomes. A non-zero collector exit must become BLOCKED with
+            # its task evidence, never disappear as a misleading MISSING domain.
             legacy = json.loads((OUT / "manifest.json").read_text(encoding="utf-8"))
             specs = {
                 155: {
@@ -1297,8 +1300,10 @@ else:
             for file_path in target_root.rglob("*"):
                 if not file_path.is_file():
                     continue
-                if file_path.name == "raw.jsonl":
-                    # Preserve immutable source bytes and their row hashes.
+                if file_path.name in {"raw.jsonl", "checkpoint.json", "forced-kill-resume-evidence.json"}:
+                    # Preserve immutable acquisition and resume-proof bytes. The
+                    # cloned dataset is an alias package; rewriting its checkpoint
+                    # after the forced-resume test would invalidate the proof.
                     continue
                 if file_path.suffix == ".jsonl":
                     rows = _read_jsonl(file_path)
