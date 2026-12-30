@@ -400,6 +400,31 @@ else:
                     },
                 })
                 manifest_path.write_text(json.dumps(package_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        if PR == 161 and result.get("forced_kill_resume_probe", {}).get("verified") is True:
+            run_id = os.environ.get("GITHUB_RUN_ID")
+            package_root = ROOT / "artifacts" / "collectors" / "market_daily_breadth_turnover_sentiment_history"
+            manifest_path = package_root / "manifest.json"
+            if manifest_path.is_file() and run_id and run_id.isdigit():
+                package_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                resume_probe = result["forced_kill_resume_probe"]
+                resume_evidence = {
+                    "resume_schema": "longxing.forced-resume-evidence.v1",
+                    "forced_kill": resume_probe.get("first_process_exit_code") != 0,
+                    "resumed": resume_probe.get("second_process_exit_code") == 0 and resume_probe.get("checkpoint_resume_verified") is True,
+                    "pre_kill_checkpoint_sha256": resume_probe.get("pre_kill_checkpoint_sha256"),
+                    "post_resume_checkpoint_sha256": resume_probe.get("post_resume_checkpoint_sha256"),
+                    "duplicate_primary_keys": int(package_manifest.get("counts", {}).get("duplicate_primary_keys", 0)),
+                    "run_id": run_id,
+                }
+                evidence_path = package_root / "forced-kill-resume-evidence.json"
+                evidence_path.write_text(json.dumps(resume_evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                package_manifest.setdefault("pagination", {}).update({"resumed": resume_evidence["resumed"], "resume_verified": resume_evidence["resumed"]})
+                package_manifest.setdefault("tests", {}).update({
+                    "forced_kill_resume_passed": resume_evidence["forced_kill"] and resume_evidence["resumed"] and resume_evidence["duplicate_primary_keys"] == 0,
+                    "forced_kill_resume_run_id": run_id,
+                    "forced_kill_resume_evidence": {"path": evidence_path.name, "sha256": hashlib.sha256(evidence_path.read_bytes()).hexdigest()},
+                })
+                manifest_path.write_text(json.dumps(package_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         if PR == 188 and result.get("forced_kill_resume_probe", {}).get("verified") is True:
             run_id = os.environ.get("GITHUB_RUN_ID")
             operating_domains = (
