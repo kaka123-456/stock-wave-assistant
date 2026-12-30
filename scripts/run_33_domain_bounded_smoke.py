@@ -2448,7 +2448,40 @@ else:
             elif empty_count > 0:
                 result["status"] = "EMPTY_UNVERIFIED"
             elif failed_count > 0 or result.get("stderr_tail"):
-                result["status"] = "SOURCE_OR_COLLECTOR_BLOCKED"
+                # Last-writer-wins reconciliation for the PR-165 alias. The generic
+        # forced-resume packager above writes its own checkpoint into the same
+        # dataset directory, so the alias must be rebound AFTER that packaging.
+        if PR == 165:
+            source_package = ROOT / "artifacts" / "collectors" / "industry_supply_demand_profit_pool_history"
+            alias_package = ROOT / "artifacts" / "collectors" / "industry_supply_demand_profit_chain"
+            source_checkpoint = source_package / "checkpoint.json"
+            source_proof_path = source_package / "forced-kill-resume-evidence.json"
+            alias_checkpoint = alias_package / "checkpoint.json"
+            alias_proof_path = alias_package / "forced-kill-resume-evidence.json"
+            alias_manifest_path = alias_package / "manifest.json"
+            required = (source_checkpoint, source_proof_path, alias_manifest_path)
+            if not all(path.is_file() for path in required):
+                raise RuntimeError("PR-165 final alias reconciliation inputs are incomplete")
+            shutil.copy2(source_checkpoint, alias_checkpoint)
+            shutil.copy2(source_proof_path, alias_proof_path)
+            checkpoint_sha256 = hashlib.sha256(alias_checkpoint.read_bytes()).hexdigest()
+            proof = json.loads(alias_proof_path.read_text(encoding="utf-8"))
+            if proof.get("post_resume_checkpoint_sha256") != checkpoint_sha256:
+                raise RuntimeError("PR-165 final alias checkpoint does not match post-resume proof")
+            alias_manifest = json.loads(alias_manifest_path.read_text(encoding="utf-8"))
+            alias_manifest.setdefault("pagination", {})["checkpoint"] = {
+                "path": "checkpoint.json",
+                "sha256": checkpoint_sha256,
+            }
+            alias_manifest_path.write_text(
+                json.dumps(alias_manifest, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            if hashlib.sha256(alias_checkpoint.read_bytes()).hexdigest() != alias_manifest["pagination"]["checkpoint"]["sha256"]:
+                raise RuntimeError("PR-165 final alias manifest hash does not match checkpoint bytes")
+            result["profit_chain_alias_checkpoint_verified"] = True
+
+        result["status"] = "SOURCE_OR_COLLECTOR_BLOCKED"
             else:
                 result["status"] = "NO_ROWS_OR_UNKNOWN"
         else:
