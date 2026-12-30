@@ -353,10 +353,10 @@ else:
                     "resume_schema": "longxing.forced-resume-evidence.v1",
                     "forced_kill": result["forced_kill_resume_probe"].get("first_process_exit_code") != 0,
                     "resumed": result["forced_kill_resume_probe"].get("second_process_exit_code") == 0 and result["forced_kill_resume_probe"].get("checkpoint_resume_verified") is True,
-                    "duplicate_primary_keys": int(st_manifest.get("counts", {}).get("duplicate_primary_keys", 0)),
+                    "duplicate_primary_keys": package_manifest.get("counts", {}).get("duplicate_primary_keys"),
                     "pre_kill_checkpoint_sha256": result["forced_kill_resume_probe"].get("pre_kill_checkpoint_sha256"),
                     "post_resume_checkpoint_sha256": result["forced_kill_resume_probe"].get("post_resume_checkpoint_sha256"),
-                    "duplicate_primary_keys": 0,
+                    "duplicate_primary_keys": package_manifest.get("counts", {}).get("duplicate_primary_keys"),
                     "run_id": run_id,
                 }
                 evidence_path = package_root / "forced-kill-resume-evidence.json"
