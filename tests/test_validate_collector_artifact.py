@@ -966,3 +966,44 @@ def test_contract_v2_rejects_unreconciled_complete_t2_coverage(tmp_path):
     result = validate_with_github(path, verify_github_runs=False, contract_version="v2")
     assert result["status"] == "BLOCKED"
     assert any("observed_units does not reconcile" in item for item in result["errors"])
+
+
+def test_contract_v2_rejects_partial_t2_history_even_with_documented_limitations(tmp_path):
+    manifest = complete_manifest()
+    manifest["dataset_id"] = "historical_suspension_resumption"
+    manifest["acceptance_tier"] = "T2_CORPORATE_CONTEXT"
+    manifest["strict_pit_ready"] = False
+    manifest["coverage"] = {
+        "complete": False,
+        "universe": "available provider date windows",
+        "limitations": ["Sampled dates do not prove full history."],
+    }
+    manifest["pagination"]["mode"] = "date_window"
+    manifest["timestamp_limitations"] = ["Provider does not expose first-publication timestamps."]
+    result = validate_with_github(
+        write_artifact(tmp_path, manifest),
+        verify_github_runs=False,
+        contract_version="v2",
+    )
+    assert result["status"] == "BLOCKED"
+    assert any("requires reconciled full-history coverage for every domain" in item for item in result["errors"])
+
+
+def test_contract_v2_rejects_partial_t3_history(tmp_path):
+    manifest = complete_manifest()
+    manifest["dataset_id"] = "market_daily_breadth_turnover_sentiment_history"
+    manifest["acceptance_tier"] = "T3_MARKET_AUXILIARY"
+    manifest["strict_pit_ready"] = False
+    manifest["coverage"] = {
+        "complete": False,
+        "universe": "available daily observations",
+        "limitations": ["Bounded sample only."],
+    }
+    manifest["pagination"]["mode"] = "date_window"
+    result = validate_with_github(
+        write_artifact(tmp_path, manifest),
+        verify_github_runs=False,
+        contract_version="v2",
+    )
+    assert result["status"] == "BLOCKED"
+    assert any("requires reconciled full-history coverage for every domain" in item for item in result["errors"])
