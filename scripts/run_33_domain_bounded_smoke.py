@@ -1347,6 +1347,27 @@ else:
             target_manifest_path = target_root / "manifest.json"
             target_manifest = json.loads(target_manifest_path.read_text(encoding="utf-8"))
             target_manifest["dataset_id"] = target_id
+            # PR-165 alias must use the exact checkpoint bytes produced by the
+            # forced-kill/resume probe, not merely a sibling package checkpoint.
+            # Rebind and assert the proof after cloning so later packaging steps
+            # cannot leave the alias pointing at a different checkpoint.
+            if source_id == "industry_supply_demand_profit_pool_history" and target_id == "industry_supply_demand_profit_chain":
+                resumed_checkpoint = OUT / "profit-pool-history" / "checkpoint.json"
+                alias_checkpoint = target_root / "checkpoint.json"
+                if not resumed_checkpoint.is_file():
+                    raise RuntimeError("PR-165 alias resumed checkpoint is missing")
+                shutil.copy2(resumed_checkpoint, alias_checkpoint)
+                checkpoint_sha256 = hashlib.sha256(alias_checkpoint.read_bytes()).hexdigest()
+                resume_proof_path = target_root / "forced-kill-resume-evidence.json"
+                if not resume_proof_path.is_file():
+                    raise RuntimeError("PR-165 alias forced-resume proof is missing")
+                resume_proof = json.loads(resume_proof_path.read_text(encoding="utf-8"))
+                if resume_proof.get("post_resume_checkpoint_sha256") != checkpoint_sha256:
+                    raise RuntimeError("PR-165 alias checkpoint does not match the exact post-resume proof")
+                target_manifest.setdefault("pagination", {})["checkpoint"] = {
+                    "path": "checkpoint.json",
+                    "sha256": checkpoint_sha256,
+                }
             evidence_path = target_root / "forced-kill-resume-evidence.json"
             if evidence_path.is_file():
                 evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
