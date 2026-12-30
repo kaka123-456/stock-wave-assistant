@@ -352,7 +352,8 @@ else:
                 resume_evidence = {
                     "resume_schema": "longxing.forced-resume-evidence.v1",
                     "forced_kill": result["forced_kill_resume_probe"].get("first_process_exit_code") != 0,
-                    "resumed": result["forced_kill_resume_probe"].get("checkpoint_resume_verified") is True,
+                    "resumed": result["forced_kill_resume_probe"].get("second_process_exit_code") == 0 and result["forced_kill_resume_probe"].get("checkpoint_resume_verified") is True,
+                    "duplicate_primary_keys": int(st_manifest.get("counts", {}).get("duplicate_primary_keys", 0)),
                     "pre_kill_checkpoint_sha256": result["forced_kill_resume_probe"].get("pre_kill_checkpoint_sha256"),
                     "post_resume_checkpoint_sha256": result["forced_kill_resume_probe"].get("post_resume_checkpoint_sha256"),
                     "duplicate_primary_keys": 0,
@@ -363,7 +364,7 @@ else:
                 package_manifest["pagination"]["resumed"] = True
                 package_manifest["pagination"]["resume_verified"] = True
                 package_manifest["tests"].update({
-                    "forced_kill_resume_passed": True,
+                    "forced_kill_resume_passed": resume_evidence["forced_kill"] and resume_evidence["resumed"] and resume_evidence["duplicate_primary_keys"] == 0,
                     "forced_kill_resume_run_id": run_id,
                     "forced_kill_resume_evidence": {
                         "path": evidence_path.name,
@@ -391,7 +392,7 @@ else:
                 package_manifest["pagination"]["resumed"] = True
                 package_manifest["pagination"]["resume_verified"] = True
                 package_manifest["tests"].update({
-                    "forced_kill_resume_passed": True,
+                    "forced_kill_resume_passed": resume_evidence["forced_kill"] and resume_evidence["resumed"] and resume_evidence["duplicate_primary_keys"] == 0,
                     "forced_kill_resume_run_id": run_id,
                     "forced_kill_resume_evidence": {
                         "path": evidence_path.name,
@@ -515,7 +516,7 @@ else:
                     "forced_kill": result["forced_kill_resume_probe"].get("first_process_exit_code") != 0,
                     "resumed": result["forced_kill_resume_probe"].get("checkpoint_resume_verified") is True,
                     "pre_kill_checkpoint_sha256": result["forced_kill_resume_probe"].get("pre_kill_checkpoint_sha256"),
-                    "post_resume_checkpoint_sha256": hashlib.sha256((profit_package / "checkpoint.json").read_bytes()).hexdigest(),
+                    "post_resume_checkpoint_sha256": hashlib.sha256((st_package / "checkpoint.json").read_bytes()).hexdigest(),
                     "completed_st_symbols": json.loads((OUT / "checkpoint.json").read_text(encoding="utf-8")).get("completed_st_symbols", []),
                     "run_id": run_id,
                 }
@@ -543,6 +544,7 @@ else:
                     "resume_schema": "longxing.forced-resume-evidence.v1",
                     "forced_kill": result["forced_kill_resume_probe"].get("first_process_exit_code") != 0,
                     "resumed": result["forced_kill_resume_probe"].get("second_process_exit_code") == 0,
+                    "duplicate_primary_keys": int(profit_manifest.get("counts", {}).get("duplicate_primary_keys", 0)),
                     "pre_kill_checkpoint_sha256": result["forced_kill_resume_probe"].get("pre_kill_checkpoint_sha256"),
                     "post_resume_checkpoint_sha256": result["forced_kill_resume_probe"].get("post_resume_checkpoint_sha256"),
                     "completed_tasks": json.loads((OUT / "profit-pool-history" / "checkpoint.json").read_text(encoding="utf-8")).get("completed_tasks", []),
@@ -1110,7 +1112,7 @@ else:
                         # Each domain package owns its own checkpoint bytes. Bind
                         # the resume proof to that exact package checkpoint rather
                         # than reusing the shared smoke harness checkpoint hash.
-                        "post_resume_checkpoint_sha256": hashlib.sha256(checkpoint_file.read_bytes()).hexdigest(),
+                        "post_resume_checkpoint_sha256": hashlib.sha256(checkpoint_path.read_bytes()).hexdigest(),
                     }
                     evidence_path = package / "forced-kill-resume-evidence.json"
                     evidence_path.write_text(json.dumps(evidence_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
