@@ -205,22 +205,25 @@ jobs:
               print("DAILY_K_DUMP_SCHEMA=SKIPPED_SIZE_BOUND")
               raise SystemExit(0)
           print("DAILY_K_DUMP_MAGIC=" + blob[:12].hex())
-          if blob[:4] == b"PK\x03\x04":
-              with zipfile.ZipFile(io.BytesIO(blob)) as archive:
-                  names = archive.namelist()
-                  print("DAILY_K_DUMP_FILES=" + json.dumps(names[:30], ensure_ascii=False))
-                  for name in names:
-                      if name.lower().endswith((".csv", ".txt")):
-                          with archive.open(name) as stream:
-                              first = stream.readline(4096).decode("utf-8-sig", "replace").strip()
-                          print("DAILY_K_DUMP_FIRST_FILE=" + name)
-                          print("DAILY_K_DUMP_COLUMNS=" + first[:1200])
-                          break
-          elif blob[:2] == b"\x1f\x8b":
-              decoded = gzip.decompress(blob)
-              print("DAILY_K_DUMP_GZIP_PREFIX=" + decoded[:4096].decode("utf-8-sig", "replace").splitlines()[0][:1200])
-          else:
-              print("DAILY_K_DUMP_PREFIX=" + blob[:4096].decode("utf-8-sig", "replace").splitlines()[0][:1200])
+          try:
+              if blob[:4] == b"PK\\x03\\x04":
+                  with zipfile.ZipFile(io.BytesIO(blob)) as archive:
+                      names = archive.namelist()
+                      print("DAILY_K_DUMP_FILES=" + json.dumps(names[:30], ensure_ascii=False))
+                      for name in names:
+                          if name.lower().endswith((".csv", ".txt")):
+                              with archive.open(name) as stream:
+                                  first = stream.readline(4096).decode("utf-8-sig", "replace").strip()
+                              print("DAILY_K_DUMP_FIRST_FILE=" + name)
+                              print("DAILY_K_DUMP_COLUMNS=" + first[:1200])
+                              break
+              elif blob[:2] == b"\\x1f\\x8b":
+                  decoded = gzip.decompress(blob)
+                  print("DAILY_K_DUMP_GZIP_PREFIX=" + decoded[:4096].decode("utf-8-sig", "replace").splitlines()[0][:1200])
+              else:
+                  print("DAILY_K_DUMP_PREFIX=" + blob[:4096].decode("utf-8-sig", "replace").splitlines()[0][:1200])
+          except Exception as exc:
+              print("DAILY_K_DUMP_SCHEMA_INSPECTION_FAILED=" + type(exc).__name__)
           PY
       - name: Run bounded live-source smoke for the mapped collector
         env:
