@@ -94,7 +94,36 @@ else:
     if PR == 170:
         OUT.mkdir(parents=True, exist_ok=True)
         (OUT / "trade_dates.txt").write_text("20261223\n", encoding="utf-8")
-        (OUT / "securities.txt").write_text("sh.600000\nsz.000001\n", encoding="utf-8")
+        # Choose actual limit-hit securities for this date so the credential-free
+        # Eastmoney fallback can prove a real observed upper/lower limit price.
+        sample_codes = []
+        try:
+            import akshare as ak
+            for method_name in ("stock_zt_pool_em", "stock_zt_pool_dtgc_em"):
+                frame = getattr(ak, method_name)(date="20261223")
+                rows = frame.to_dict(orient="records") if hasattr(frame, "to_dict") else []
+                for row in rows:
+                    code = str(row.get("代码") or row.get("股票代码") or "").strip().split(".")[-1]
+                    if len(code) != 6 or not code.isdigit():
+                        continue
+                    market = "sh" if code.startswith(("6", "68")) else ("bj" if code.startswith(("4", "8", "9")) else "sz")
+                    qualified = f"{market}.{code}"
+                    if qualified not in sample_codes:
+                        sample_codes.append(qualified)
+                    if len(sample_codes) >= 4:
+                        break
+                if len(sample_codes) >= 4:
+                    break
+        except Exception as exc:
+            result["limit_pool_sample_selection"] = {"status": "unavailable", "error": type(exc).__name__}
+        if not sample_codes:
+            sample_codes = ["sh.600000", "sz.000001"]
+        (OUT / "securities.txt").write_text("\n".join(sample_codes) + "\n", encoding="utf-8")
+        result["limit_pool_sample_selection"] = {
+            "status": "selected" if len(sample_codes) > 0 else "fallback",
+            "sample_security_count": len(sample_codes),
+            "source": "AkShare Eastmoney limit-up/down pools",
+        }
     command = [sys.executable, *COMMANDS[PR]]
     result["command_entrypoint"] = COMMANDS[PR][0]
     try:
