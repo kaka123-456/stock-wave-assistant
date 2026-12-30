@@ -392,6 +392,106 @@ else:
         result["stdout_tail"] = completed.stdout[-4000:]
         result["stderr_tail"] = completed.stderr[-4000:]
 
+        if PR == 161:
+            # The market-breadth collector historically emitted only its
+            # bounded smoke manifest, unlike the other domains that export a
+            # canonical collector package. Package the exact acquired bytes
+            # and evidence into the common preflight layout. This is explicitly
+            # bounded/incomplete and can never satisfy full-history CONTRACT-v2.
+            source_manifest_path = OUT / "manifest.json"
+            if source_manifest_path.is_file():
+                source_manifest = json.loads(source_manifest_path.read_text(encoding="utf-8"))
+                package_root = ROOT / "artifacts" / "collectors" / "market_daily_breadth_turnover_sentiment_history"
+                package_root.mkdir(parents=True, exist_ok=True)
+                for filename in ("raw.jsonl", "normalized.jsonl", "checkpoint.json"):
+                    source_file = OUT / filename
+                    if source_file.is_file():
+                        shutil.copy2(source_file, package_root / filename)
+                source_payloads = OUT / "source-payloads"
+                if source_payloads.is_dir():
+                    shutil.copytree(source_payloads, package_root / "source-payloads", dirs_exist_ok=True)
+                collector_copy = package_root / "collector.py"
+                shutil.copy2(ROOT / "scripts" / "collect_market_daily_breadth_sentiment_history.py", collector_copy)
+                def package_ref(path):
+                    return {"path": path.relative_to(package_root).as_posix(),
+                            "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+                resume_probe = result.get("forced_kill_resume_probe", {})
+                pre_hash = resume_probe.get("pre_kill_checkpoint_sha256")
+                post_hash = resume_probe.get("post_resume_checkpoint_sha256")
+                resume_evidence = {
+                    "resume_schema": "longxing.forced-resume-evidence.v1",
+                    "run_id": os.environ.get("GITHUB_RUN_ID"),
+                    "forced_kill": resume_probe.get("first_process_exit_code") not in (None, 0),
+                    "resumed": resume_probe.get("checkpoint_resume_verified") is True,
+                    "duplicate_primary_keys": source_manifest.get("counts", {}).get("duplicate_primary_keys"),
+                    "pre_kill_checkpoint_sha256": pre_hash,
+                    "post_resume_checkpoint_sha256": post_hash,
+                }
+                resume_path = package_root / "forced-kill-resume-evidence.json"
+                resume_path.write_text(json.dumps(resume_evidence, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                task_evidence_refs = []
+                for index, task in enumerate(source_manifest.get("tasks", []), 1):
+                    evidence_path = package_root / "task-evidence" / f"task-{index:04d}.json"
+                    evidence_path.parent.mkdir(parents=True, exist_ok=True)
+                    evidence_path.write_text(json.dumps({
+                        "dataset_id": "market_daily_breadth_turnover_sentiment_history",
+                        "source": source_manifest.get("source"),
+                        "task": task,
+                        "smoke_manifest_sha256": hashlib.sha256(source_manifest_path.read_bytes()).hexdigest(),
+                    }, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                    task_evidence_refs.append({**task, "evidence": package_ref(evidence_path)})
+                coverage_path = package_root / "coverage-evidence.json"
+                coverage_path.write_text(json.dumps({
+                    "coverage_schema": "longxing.coverage-reconciliation.v1",
+                    "method": "per-date-per-feed durable checkpoint",
+                    "requested_dates": source_manifest.get("requested_dates", []),
+                    "observed_dates": sorted({task.get("date") for task in source_manifest.get("tasks", []) if task.get("status") == "candidate_rows_acquired"}),
+                    "complete": False,
+                    "limitations": source_manifest.get("limitations", []) + ["This is a bounded smoke package, not full-history coverage."],
+                }, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+                package_manifest = {
+                    "schema": "longxing.collector-contract.v2",
+                    "dataset_id": "market_daily_breadth_turnover_sentiment_history",
+                    "acceptance_tier": "T3_MARKET_AUXILIARY",
+                    "run_id": os.environ.get("GITHUB_RUN_ID", "UNKNOWN"),
+                    "collector_entrypoint": package_ref(collector_copy),
+                    "created_at": source_manifest.get("created_at"),
+                    "source": source_manifest.get("source"),
+                    "parameters": source_manifest.get("parameters", {}),
+                    "time_window": source_manifest.get("time_window", {}),
+                    "tasks": task_evidence_refs,
+                    "counts": source_manifest.get("counts", {}),
+                    "coverage": {
+                        "complete": False,
+                        "universe": "bounded one-date sentiment feed sample; not all A-share securities or all history",
+                        "limitations": source_manifest.get("limitations", []) + ["Bounded probe only; full-history coverage not established."],
+                        "evidence": [package_ref(coverage_path)],
+                    },
+                    "pagination": {
+                        "mode": "per-date-per-feed durable checkpoint",
+                        "resumed": source_manifest.get("pagination", {}).get("resumed") is True,
+                        "resume_verified": resume_probe.get("checkpoint_resume_verified") is True,
+                        "checkpoint": package_ref(package_root / "checkpoint.json"),
+                    },
+                    "files": {
+                        "raw": package_ref(package_root / "raw.jsonl"),
+                        "normalized": package_ref(package_root / "normalized.jsonl"),
+                    },
+                    "primary_key_fields": ["primary_key"],
+                    "tests": {
+                        "unit_tests_passed": source_manifest.get("tests", {}).get("unit_tests_passed") is True,
+                        "unit_test_run_id": os.environ.get("GITHUB_RUN_ID"),
+                        "live_api_passed": source_manifest.get("tests", {}).get("live_api_passed") is True,
+                        "live_run_id": os.environ.get("GITHUB_RUN_ID"),
+                        "forced_kill_resume_passed": resume_evidence["forced_kill"] and resume_evidence["resumed"] and resume_evidence["duplicate_primary_keys"] == 0,
+                        "forced_kill_resume_run_id": os.environ.get("GITHUB_RUN_ID"),
+                        "forced_kill_resume_evidence": package_ref(resume_path),
+                    },
+                    "strict_pit_ready": False,
+                    "timestamp_limitations": ["Market observations have retrieval/known-at evidence but no verified historical first-public timestamp."],
+                }
+                (package_root / "manifest.json").write_text(json.dumps(package_manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+
         if PR == 145 and result.get("forced_kill_resume_probe", {}).get("verified") is True:
             run_id = os.environ.get("GITHUB_RUN_ID")
             package_root = ROOT / "artifacts" / "collectors" / "corporate_action_event_history"
