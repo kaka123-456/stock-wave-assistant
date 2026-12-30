@@ -23,6 +23,10 @@ Historical acquisition is allowed only after Phase A is 33/33 READY. It runs in 
 
 This is validation acquisition on feature branches / Actions artifacts only. It does not merge main, deploy, or publish production data. No single shard may mark a domain complete unless the source's full expected universe/window has been reconciled.
 
+## Contract interpretation amendment
+
+Read `docs/33-domain-contract-v2-pragmatic-amendment.md` together with this workflow policy. The amendment replaces one-size-fits-all evidence mechanics with source-appropriate evidence and separates collection acceptance from strict PIT readiness. It does not permit bounded smoke or partial coverage to be reported as full-history PASS. The validator must be updated to implement the amendment before the revised standard is considered active.
+
 ## Phase C — formal CONTRACT-v2 acceptance
 
 The unified validator consumes only dedicated full-history CONTRACT-v2 packages. It checks complete coverage, pagination termination, raw/normalized lineage, PIT evidence, hashes, and forced-kill/resume evidence. Bounded smoke packages remain ineligible.
