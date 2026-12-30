@@ -38,7 +38,7 @@ jobs:
       max-parallel: 6
       matrix:
         # Prioritize current acceptance blockers and shared CNINFO/alias packages first.
-        pr: [170, 165, 145, 188, 191, 190, 149, 147, 166, 167, 171, 186, 187, 180, 163, 164, 154, 155, 156, 157, 158, 159, 160, 161, 162, 150, 151, 152, 153]
+        pr: [170, 161, 165, 145, 188, 191, 190, 149, 147, 166, 167, 171, 186, 187, 180, 163, 164, 154, 155, 156, 157, 158, 159, 160, 162, 150, 151, 152, 153]
     steps:
       - name: Checkout integration workflow
         uses: actions/checkout@v4
