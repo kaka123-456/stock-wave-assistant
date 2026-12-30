@@ -244,6 +244,7 @@ jobs:
           PR_NUMBER: ${{ matrix.pr }}
           TUSHARE_TOKEN: ${{ secrets.TUSHARE_TOKEN }}
           HITHINK_FINANCE_API_KEY: ${{ secrets.HITHINK_FINANCE_API_KEY }}
+          EASTMONEY_REQUEST_ATTEMPTS: "4"
         run: timeout --signal=TERM --kill-after=15s 180s python "$RUNNER_TEMP/run_33_domain_bounded_smoke.py" "$PR_NUMBER"
       - name: Normalize hashed coverage evidence references without changing completeness
         if: always()
