@@ -201,7 +201,7 @@ jobs:
               print("DAILY_K_DUMP_SCHEMA=SKIPPED_SIZE_BOUND")
               raise SystemExit(0)
           try:
-              import fsspec
+              from fsspec.implementations.http import HTTPFileSystem
               import pyarrow.parquet as pq
               size_probe = urllib.request.Request(signed, headers={"Range": "bytes=0-0"})
               with urllib.request.urlopen(size_probe, timeout=20) as response:
@@ -209,7 +209,8 @@ jobs:
                   total_size = int(content_range.rsplit("/", 1)[1]) if "/" in content_range else int(response.headers.get("Content-Length") or 0)
               if total_size <= 0:
                   raise RuntimeError("signed dump did not expose a usable ranged-read size")
-              with fsspec.open(signed, "rb", size=total_size, block_size=1024 * 1024, expand=False) as remote:
+              http_fs = HTTPFileSystem()
+              with http_fs.open(signed, "rb", size=total_size, block_size=1024 * 1024) as remote:
                   parquet = pq.ParquetFile(remote)
                   schema = parquet.schema_arrow
                   print("DAILY_K_DUMP_FORMAT=PARQUET")
