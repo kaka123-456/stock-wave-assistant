@@ -789,6 +789,8 @@ else:
                     normalized["known_at_evidence"] = {
                         "path": f"row-evidence/{evidence_name}",
                         "sha256": hashlib.sha256(evidence_path.read_bytes()).hexdigest(),
+                        "source_url": evidence_payload["source_url"],
+                        "source_record_id": source_record_id,
                     }
                     if public_time:
                         public_evidence_name = "source-public-" + hashlib.sha256(source_record_id.encode("utf-8")).hexdigest()[:20] + ".json"
@@ -806,6 +808,8 @@ else:
                         normalized["source_public_at_evidence"] = {
                             "path": f"row-evidence/{public_evidence_name}",
                             "sha256": hashlib.sha256(public_evidence_path.read_bytes()).hexdigest(),
+                            "source_url": raw_source_url,
+                            "source_record_id": source_record_id,
                         }
                     normalized_rows.append(normalized)
                 raw_path = package_root / "raw.jsonl"
