@@ -185,22 +185,27 @@ jobs:
           if not signed:
               print("DAILY_K_DUMP=NO_SIGNED_URL")
               raise SystemExit(0)
-          head = urllib.request.Request(signed, method="HEAD")
-          with urllib.request.urlopen(head, timeout=20) as response:
-              length = int(response.headers.get("Content-Length") or 0)
-              kind = response.headers.get("Content-Type", "")
-              disposition = response.headers.get("Content-Disposition", "")
-              print(f"DAILY_K_DUMP_HEAD status={response.status} bytes={length} content_type={kind} disposition={disposition[:120]}")
-          if length <= 0 or length > 100 * 1024 * 1024:
+          length = 0
+          try:
+              head = urllib.request.Request(signed, method="HEAD")
+              with urllib.request.urlopen(head, timeout=20) as response:
+                  length = int(response.headers.get("Content-Length") or 0)
+                  kind = response.headers.get("Content-Type", "")
+                  disposition = response.headers.get("Content-Disposition", "")
+                  print(f"DAILY_K_DUMP_HEAD status={response.status} bytes={length} content_type={kind} disposition={disposition[:120]}")
+          except Exception as exc:
+              print("DAILY_K_DUMP_HEAD_UNAVAILABLE=" + type(exc).__name__)
+          if length > 100 * 1024 * 1024:
               print("DAILY_K_DUMP_SCHEMA=SKIPPED_SIZE_BOUND")
               raise SystemExit(0)
-          with urllib.request.urlopen(signed, timeout=60) as response:
+          request = urllib.request.Request(signed, headers={"Range": "bytes=0-104857599"})
+          with urllib.request.urlopen(request, timeout=60) as response:
               blob = response.read(100 * 1024 * 1024 + 1)
           if len(blob) > 100 * 1024 * 1024:
               print("DAILY_K_DUMP_SCHEMA=SKIPPED_SIZE_BOUND")
               raise SystemExit(0)
           print("DAILY_K_DUMP_MAGIC=" + blob[:12].hex())
-          if blob[:4] == b"PK\\x03\\x04":
+          if blob[:4] == b"PK\x03\x04":
               with zipfile.ZipFile(io.BytesIO(blob)) as archive:
                   names = archive.namelist()
                   print("DAILY_K_DUMP_FILES=" + json.dumps(names[:30], ensure_ascii=False))
@@ -211,7 +216,7 @@ jobs:
                           print("DAILY_K_DUMP_FIRST_FILE=" + name)
                           print("DAILY_K_DUMP_COLUMNS=" + first[:1200])
                           break
-          elif blob[:2] == b"\\x1f\\x8b":
+          elif blob[:2] == b"\x1f\x8b":
               decoded = gzip.decompress(blob)
               print("DAILY_K_DUMP_GZIP_PREFIX=" + decoded[:4096].decode("utf-8-sig", "replace").splitlines()[0][:1200])
           else:
