@@ -238,6 +238,24 @@ else:
                         and isinstance(post_snapshots[item.get("snapshot_key")].get("normalized_file"), str)
                         for item in pre_snapshots
                     ) and bool(pre_snapshots)
+            elif PR == 161:
+                pre_completed = set(pre_kill_state.get("completed", []))
+                post_completed = set(post_resume_state.get("completed", []))
+                resumed_manifest = json.loads((OUT / "manifest.json").read_text(encoding="utf-8")) if (OUT / "manifest.json").is_file() else {}
+                resumed_keys = {
+                    f"{task.get('date')}:{task.get('feed')}"
+                    for task in resumed_manifest.get("tasks", [])
+                    if isinstance(task, dict) and task.get("resumed_from_checkpoint") is True
+                }
+                checkpoint_resume_verified = (
+                    bool(pre_completed)
+                    and pre_completed.issubset(post_completed)
+                    and bool(pre_completed.intersection(resumed_keys))
+                    and bool(pre_kill_checkpoint)
+                    and checkpoint_path.is_file()
+                    and hashlib.sha256(checkpoint_path.read_bytes()).hexdigest() != pre_kill_checkpoint
+                    and resumed_manifest.get("counts", {}).get("duplicate_primary_keys") == 0
+                )
             elif PR in (149, 150, 151, 153, 155, 157, 160, 171, 186, 187):
                 checkpoint_key = "completed_dates" if PR in (150, 157) else ("completed_ranges" if PR == 151 else "completed_tasks")
                 pre_completed = set(pre_kill_state.get(checkpoint_key, []))
