@@ -206,7 +206,7 @@ jobs:
               raise SystemExit(0)
           print("DAILY_K_DUMP_MAGIC=" + blob[:12].hex())
           try:
-              if blob[:4] == b"PK\\x03\\x04":
+              if blob[:4] == bytes.fromhex("504b0304"):
                   with zipfile.ZipFile(io.BytesIO(blob)) as archive:
                       names = archive.namelist()
                       print("DAILY_K_DUMP_FILES=" + json.dumps(names[:30], ensure_ascii=False))
@@ -217,7 +217,7 @@ jobs:
                               print("DAILY_K_DUMP_FIRST_FILE=" + name)
                               print("DAILY_K_DUMP_COLUMNS=" + first[:1200])
                               break
-              elif blob[:2] == b"\\x1f\\x8b":
+              elif blob[:2] == bytes.fromhex("1f8b"):
                   decoded = gzip.decompress(blob)
                   print("DAILY_K_DUMP_GZIP_PREFIX=" + decoded[:4096].decode("utf-8-sig", "replace").splitlines()[0][:1200])
               else:
