@@ -242,7 +242,24 @@ else:
                 checkpoint_key = "completed_dates" if PR in (150, 157) else ("completed_ranges" if PR == 151 else "completed_tasks")
                 pre_completed = set(pre_kill_state.get(checkpoint_key, []))
                 post_completed = set(post_resume_state.get(checkpoint_key, []))
-                if PR in (155, 186) and not pre_completed:
+                if PR == 155:
+                    # The forced kill must occur with a concrete code/feed task in
+                    # flight. Resume is proven only when that exact task appears in
+                    # the durable completed set and no task remains in flight.
+                    interrupted_task = pre_kill_state.get("in_progress_task")
+                    interrupted_task_id = (
+                        interrupted_task.get("task_id")
+                        if isinstance(interrupted_task, dict) else None
+                    )
+                    checkpoint_resume_verified = (
+                        isinstance(interrupted_task_id, str)
+                        and bool(interrupted_task_id)
+                        and interrupted_task_id in post_completed
+                        and post_resume_state.get("in_progress_task") is None
+                        and bool(post_resume_state.get("updated_at"))
+                        and post_resume_state.get("updated_at") != pre_kill_state.get("updated_at")
+                    )
+                elif PR == 186 and not pre_completed:
                     # Empty/failed tasks are deliberately retryable. Prove that the
                     # resumed process rewrote the checkpoint after retrying the task;
                     # do not falsely mark the empty response as acquired.
