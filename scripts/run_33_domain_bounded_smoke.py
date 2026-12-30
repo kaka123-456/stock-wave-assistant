@@ -2418,9 +2418,15 @@ else:
             elif empty_count > 0:
                 result["status"] = "EMPTY_UNVERIFIED"
             elif failed_count > 0 or result.get("stderr_tail"):
-                # Last-writer-wins reconciliation for the PR-165 alias. The generic
+                result["status"] = "SOURCE_OR_COLLECTOR_BLOCKED"
+            else:
+                result["status"] = "NO_ROWS_OR_UNKNOWN"
+        else:
+            result["status"] = "NO_MANIFEST_CREATED"
+
+        # Last-writer-wins reconciliation for the PR-165 alias. The generic
         # forced-resume packager above writes its own checkpoint into the same
-        # dataset directory, so the alias must be rebound AFTER that packaging.
+        # dataset directory, so rebind the alias after that packaging.
         if PR == 165:
             source_package = ROOT / "artifacts" / "collectors" / "industry_supply_demand_profit_pool_history"
             alias_package = ROOT / "artifacts" / "collectors" / "industry_supply_demand_profit_chain"
@@ -2451,11 +2457,6 @@ else:
                 raise RuntimeError("PR-165 final alias manifest hash does not match checkpoint bytes")
             result["profit_chain_alias_checkpoint_verified"] = True
 
-        result["status"] = "SOURCE_OR_COLLECTOR_BLOCKED"
-            else:
-                result["status"] = "NO_ROWS_OR_UNKNOWN"
-        else:
-            result["status"] = "NO_MANIFEST_CREATED"
     except subprocess.TimeoutExpired as exc:
         result.update(status="TIMEOUT", timeout_seconds=300, stdout_tail=(exc.stdout or "")[-2000:] if isinstance(exc.stdout,str) else "")
     except Exception as exc:
