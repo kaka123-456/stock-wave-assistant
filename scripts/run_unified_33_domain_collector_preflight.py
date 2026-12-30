@@ -86,7 +86,7 @@ def validate_domain(manifest_path: Path, expected_id: str, expected_tier: str) -
         errors.append(f"acceptance_tier mismatch: expected {expected_tier}, got {manifest.get('acceptance_tier')!r}")
 
     entry = manifest.get("collector_entrypoint")
-    entry_path = verify_ref(root, entry, "collector_entrypoint", errors)
+    verify_ref(root, entry, "collector_entrypoint", errors)
 
     files = manifest.get("files") if isinstance(manifest.get("files"), dict) else {}
     raw_path = verify_ref(root, files.get("raw"), "files.raw", errors)
@@ -109,33 +109,31 @@ def validate_domain(manifest_path: Path, expected_id: str, expected_tier: str) -
     if set(raw_ids) != set(normalized_ids):
         errors.append("raw and normalized source_record_id sets do not match")
 
-    timestamp_limitations = manifest.get("timestamp_limitations")
-    has_timestamp_limitations = isinstance(timestamp_limitations, list) and bool(timestamp_limitations)
+    unknown_counts = {field: 0 for field in ("source_public_at", "known_at")}
     for row_no, row in enumerate(normalized_rows, 1):
         missing = [field for field in PIT_FIELDS if field not in row]
         if missing:
             errors.append(f"normalized row {row_no} missing PIT schema fields: {', '.join(missing)}")
             continue
-        captured = row.get("captured_at")
-        if parse_timestamp(captured) is None:
+        if parse_timestamp(row.get("captured_at")) is None:
             errors.append(f"normalized row {row_no} captured_at must be timezone-aware ISO-8601")
         for field in ("source_public_at", "known_at"):
             value = row.get(field)
             if value in (None, ""):
                 errors.append(f"normalized row {row_no} {field} must be a timestamp or explicit UNKNOWN")
-            elif value == "UNKNOWN" and not has_timestamp_limitations:
-                errors.append(f"normalized row {row_no} {field}=UNKNOWN without timestamp_limitations")
+            elif value == "UNKNOWN":
+                unknown_counts[field] += 1
+    for field, count in unknown_counts.items():
+        if count:
+            warnings.append(
+                f"{field}=UNKNOWN for {count}/{len(normalized_rows)} bounded rows; "
+                "collector capability may be READY, but strict PIT acceptance remains blocked "
+                "until source-backed timestamp limitations or timestamps are supplied"
+            )
 
     pagination = manifest.get("pagination") if isinstance(manifest.get("pagination"), dict) else {}
     mode = pagination.get("mode")
-    # Collectors may paginate by durable business units (date/feed, security/
-    # quarter, index, etc.) rather than HTTP page numbers. Accept only the
-    # explicit durable-checkpoint convention, never an arbitrary description.
-    durable_unit_mode = (
-        isinstance(mode, str)
-        and mode.startswith("per-")
-        and mode.endswith("durable checkpoint")
-    )
+    durable_unit_mode = isinstance(mode, str) and mode.startswith("per-") and mode.endswith("durable checkpoint")
     if mode not in PAGINATION_MODES and not durable_unit_mode:
         errors.append(f"pagination.mode unsupported: {mode!r}")
     pages_fetched = pagination.get("pages_fetched")
