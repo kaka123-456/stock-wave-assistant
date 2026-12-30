@@ -1007,3 +1007,37 @@ def test_contract_v2_rejects_partial_t3_history(tmp_path):
     )
     assert result["status"] == "BLOCKED"
     assert any("requires reconciled full-history coverage for every domain" in item for item in result["errors"])
+
+
+def test_pit_provenance_accepts_compact_reference_when_hashed_payload_binds_source(tmp_path):
+    manifest = complete_manifest()
+    path = write_artifact(tmp_path, manifest)
+    normalized = tmp_path / "normalized.jsonl"
+    row = json.loads(normalized.read_text(encoding="utf-8"))
+    for field in ("source_public_at_evidence", "known_at_evidence"):
+        reference = row[field]
+        row[field] = {"path": reference["path"], "sha256": reference["sha256"]}
+    normalized.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+    manifest["files"]["normalized"] = file_ref(normalized)
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    result = validate(path)
+    assert result["status"] == "PASS", result["errors"]
+
+
+def test_pit_provenance_still_rejects_payload_source_record_mismatch(tmp_path):
+    manifest = complete_manifest()
+    path = write_artifact(tmp_path, manifest)
+    evidence = tmp_path / "evidence.json"
+    payload = json.loads(evidence.read_text(encoding="utf-8"))
+    payload["source_record_id"] = "other-record"
+    evidence.write_text(json.dumps(payload), encoding="utf-8")
+    normalized = tmp_path / "normalized.jsonl"
+    row = json.loads(normalized.read_text(encoding="utf-8"))
+    row["source_public_at_evidence"] = {"path": "evidence.json", "sha256": file_ref(evidence)["sha256"]}
+    row["known_at_evidence"] = {"path": "evidence.json", "sha256": file_ref(evidence)["sha256"]}
+    normalized.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+    manifest["files"]["normalized"] = file_ref(normalized)
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    result = validate(path)
+    assert result["status"] == "BLOCKED"
+    assert any("does not match normalized row" in item for item in result["errors"])
