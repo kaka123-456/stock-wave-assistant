@@ -215,9 +215,29 @@ def validate_domain(manifest_path: Path, expected_id: str, expected_tier: str) -
     }
 
 
+def resolve_manifest_path(artifact_root: Path, dataset_id: str) -> Path:
+    """Resolve a domain package from the canonical root or a nested per-PR artifact tree."""
+    direct = artifact_root / dataset_id / "manifest.json"
+    if direct.is_file():
+        return direct
+    candidates = []
+    search_root = artifact_root.parent
+    for candidate in search_root.rglob("manifest.json"):
+        if candidate.parent.name != dataset_id:
+            continue
+        try:
+            payload = json.loads(candidate.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if payload.get("schema") == "longxing.collector-contract.v2" and payload.get("dataset_id") == dataset_id:
+            candidates.append(candidate)
+    # Never pick arbitrarily when duplicate contract packages disagree.
+    return candidates[0] if len(candidates) == 1 else direct
+
+
 def run_suite(artifact_root: Path) -> dict:
     results = [
-        validate_domain(artifact_root / dataset_id / "manifest.json", dataset_id, tier)
+        validate_domain(resolve_manifest_path(artifact_root, dataset_id), dataset_id, tier)
         for dataset_id, tier in sorted(DATASET_ACCEPTANCE_TIERS.items())
     ]
     counts = {state: sum(row["status"] == state for row in results) for state in ("READY", "BLOCKED", "MISSING")}
