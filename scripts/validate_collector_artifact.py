@@ -757,16 +757,43 @@ def validate(
                 if resume_payload.get("run_id") != tests.get("forced_kill_resume_run_id"):
                     errors.append("tests forced-resume evidence run_id does not match manifest")
 
+    # Report acquisition integrity separately from point-in-time suitability.
+    # T3 is an auxiliary observation feed and is not certified for strict PIT;
+    # T2 may be usable with explicit timestamp limitations but remains LIMITED.
+    pit_markers = (
+        "PIT", "source_public_at", "known_at", "captured_at",
+        "observed_at", "timestamp", "strict_pit_ready",
+    )
+    pit_errors = [item for item in errors if any(marker in item for marker in pit_markers)]
+    collection_errors = [item for item in errors if item not in pit_errors]
+    coverage_complete = isinstance(coverage, dict) and coverage.get("complete") is True
+    if collection_errors:
+        collection_status = "BLOCKED"
+    elif not coverage_complete:
+        collection_status = "PARTIAL"
+    else:
+        collection_status = "PASS"
+    if auxiliary_tier:
+        pit_status = "NOT_APPLICABLE"
+    elif strict_tier:
+        pit_status = "STRICT_READY" if not pit_errors and manifest.get("strict_pit_ready") is True else "NOT_READY"
+    else:
+        pit_status = "LIMITED" if not pit_errors else "NOT_READY"
+
     return {
         "dataset_id": manifest.get("dataset_id"),
         "acceptance_tier": tier,
         "contract_version": contract_version,
         "status": "PASS" if not errors else "BLOCKED",
+        "collection_status": collection_status,
+        "pit_status": pit_status,
+        "collection_errors": collection_errors,
+        "pit_errors": pit_errors,
         "task_count": len(tasks),
         "raw_file_verified": raw_path is not None,
         "normalized_file_verified": normalized_path is not None,
-        "strict_pit_ready": manifest.get("strict_pit_ready") is True,
-        "coverage_complete": isinstance(coverage, dict) and coverage.get("complete") is True,
+        "strict_pit_ready": pit_status == "STRICT_READY",
+        "coverage_complete": coverage_complete,
         "errors": errors,
     }
 
