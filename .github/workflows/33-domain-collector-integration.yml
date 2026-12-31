@@ -358,8 +358,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip pytest
           python -m pytest -q tests/test_validate_collector_artifact.py tests/test_run_unified_33_domain_acceptance.py tests/test_run_unified_33_domain_collector_preflight.py
-      - name: Run mandatory 33-domain collector readiness preflight
+      - name: Run diagnostic 33-domain collector readiness preflight (non-blocking)
         id: collector-preflight
+        # This input is bounded-smoke evidence, not the formal full-history
+        # package. Its readiness result must never prevent the independent
+        # full-history CONTRACT-v2 report from running.
+        continue-on-error: true
         run: |
           python scripts/run_unified_33_domain_collector_preflight.py --artifact-root reports/bounded-smoke/collectors --output-dir reports/33-domain-preflight
       - name: Run fail-closed acceptance report on collected evidence
