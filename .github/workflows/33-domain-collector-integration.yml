@@ -432,7 +432,7 @@ jobs:
             --end-date 2026-12-30 \
             --output-dir artifacts/staged-history/historical_suspension_resumption \
             --resume --retries 3 --sleep-seconds 1 \
-            --max-tasks 5
+            --max-tasks 1
       - name: Persist resumable checkpoint cache
         if: always()
         uses: actions/cache/save@v4
