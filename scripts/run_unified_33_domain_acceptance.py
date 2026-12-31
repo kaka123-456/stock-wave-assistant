@@ -82,7 +82,7 @@ def write_reports(report: dict, output_dir: Path) -> None:
             f"| {item['dataset_id']} | {item.get('acceptance_tier', '—')} | "
             f"{item['status']} | {reason.replace('|', '/')} |"
         )
-    lines += ["", "本报告按CONTRACT-v2统一验收33域：全历史覆盖、四时间戳PIT、原始/标准化证据、分页检查点与强制中断恢复；缺失证据一律MISSING，有界样本不能通过。"]
+    lines += ["", "本报告按CONTRACT-v2统一验收33域：按数据源能力核验历史范围与分片/分页完成、原始/标准化证据及哈希、持久检查点续采、重复主键和适用的PIT证据；不强制人为杀进程，不要求单页接口伪造第二页，不把采集时间冒充首次公开时间。缺失正式历史证据为MISSING，有界样本不能通过。"]
     (output_dir / "33-domain-acceptance.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
