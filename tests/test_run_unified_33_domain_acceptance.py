@@ -40,3 +40,49 @@ def test_report_files_are_written(tmp_path):
     assert "MISSING：33" in report_text
     assert "不强制人为杀进程" in report_text
     assert "不把采集时间冒充首次公开时间" in report_text
+
+
+
+def test_suite_resolves_unique_formal_package_in_nested_artifact_tree(tmp_path):
+    dataset_id = sorted(DATASET_ACCEPTANCE_TIERS)[0]
+    package = tmp_path / "by-pr" / "pr-187" / dataset_id
+    package.mkdir(parents=True)
+    (package / "manifest.json").write_text(json.dumps({
+        "schema": "longxing.collector-contract.v2",
+        "dataset_id": dataset_id,
+        "acceptance_tier": DATASET_ACCEPTANCE_TIERS[dataset_id],
+    }), encoding="utf-8")
+    report = run_suite(tmp_path)
+    result = next(item for item in report["results"] if item["dataset_id"] == dataset_id)
+    assert result["status"] == "BLOCKED"
+    assert result["manifest"] == str(package / "manifest.json")
+    assert not any("manifest.json not found" in error for error in result["errors"])
+
+
+def test_suite_never_promotes_bounded_smoke_manifest(tmp_path):
+    dataset_id = sorted(DATASET_ACCEPTANCE_TIERS)[0]
+    package = tmp_path / "bounded-smoke" / dataset_id
+    package.mkdir(parents=True)
+    (package / "manifest.json").write_text(json.dumps({
+        "schema": "longxing.collector-bounded-smoke.v1",
+        "dataset_id": dataset_id,
+        "acceptance_tier": DATASET_ACCEPTANCE_TIERS[dataset_id],
+    }), encoding="utf-8")
+    report = run_suite(tmp_path)
+    result = next(item for item in report["results"] if item["dataset_id"] == dataset_id)
+    assert result["status"] == "MISSING"
+
+
+def test_suite_fails_closed_when_nested_formal_packages_are_ambiguous(tmp_path):
+    dataset_id = sorted(DATASET_ACCEPTANCE_TIERS)[0]
+    for pr in ("pr-187", "pr-188"):
+        package = tmp_path / pr / dataset_id
+        package.mkdir(parents=True)
+        (package / "manifest.json").write_text(json.dumps({
+            "schema": "longxing.collector-contract.v2",
+            "dataset_id": dataset_id,
+            "acceptance_tier": DATASET_ACCEPTANCE_TIERS[dataset_id],
+        }), encoding="utf-8")
+    report = run_suite(tmp_path)
+    result = next(item for item in report["results"] if item["dataset_id"] == dataset_id)
+    assert result["status"] == "MISSING"
