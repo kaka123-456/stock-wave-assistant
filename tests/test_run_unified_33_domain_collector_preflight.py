@@ -22,17 +22,12 @@ def _artifact(tmp_path: Path) -> Path:
     raw = _write(root / "raw.jsonl", json.dumps(raw_row) + "\n")
     normalized = _write(root / "normalized.jsonl", json.dumps(normalized_row) + "\n")
     checkpoint = _write(root / "checkpoint.json", json.dumps({"completed": ["task-1"]}) + "\n")
-    resume = _write(root / "resume.json", json.dumps({
-        "forced_kill": True, "resumed": True, "duplicate_primary_keys": 0,
-        "pre_kill_checkpoint_sha256": "before", "post_resume_checkpoint_sha256": checkpoint["sha256"],
-    }) + "\n")
     manifest = {
         "dataset_id": "sample_domain", "acceptance_tier": "T2_CORPORATE_CONTEXT",
         "collector_entrypoint": entry, "files": {"raw": raw, "normalized": normalized},
         "pagination": {"mode": "date_window", "pages_fetched": 1, "resumed": True,
                        "resume_verified": True, "checkpoint": checkpoint},
-        "tests": {"unit_tests_passed": True, "live_api_passed": True, "forced_kill_resume_passed": True,
-                  "forced_kill_resume_evidence": resume},
+        "tests": {"unit_tests_passed": True, "live_api_passed": True},
         "tasks": [{"task_id": "task-1", "status": "acquired", "row_count": 1}],
         "coverage": {"complete": False, "universe": "bounded test scope",
                      "limitations": ["bounded sample only"]},
@@ -87,21 +82,6 @@ def test_preflight_blocks_raw_normalized_identity_mismatch(tmp_path):
     result = validate_domain(path, "sample_domain", "T2_CORPORATE_CONTEXT")
     assert result["status"] == "BLOCKED"
     assert any("source_record_id sets do not match" in error for error in result["errors"])
-
-
-def test_preflight_blocks_unproven_forced_kill_evidence(tmp_path):
-    path = _artifact(tmp_path)
-    root = path.parent
-    evidence_path = root / "resume.json"
-    evidence = json.loads(evidence_path.read_text())
-    evidence["forced_kill"] = False
-    evidence_path.write_text(json.dumps(evidence))
-    manifest = json.loads(path.read_text())
-    manifest["tests"]["forced_kill_resume_evidence"]["sha256"] = hashlib.sha256(evidence_path.read_bytes()).hexdigest()
-    path.write_text(json.dumps(manifest))
-    result = validate_domain(path, "sample_domain", "T2_CORPORATE_CONTEXT")
-    assert result["status"] == "BLOCKED"
-    assert any("non-zero forced-kill exit" in error for error in result["errors"])
 
 
 def test_preflight_accepts_durable_per_date_feed_checkpoint_without_http_page_count(tmp_path):
@@ -180,3 +160,13 @@ def test_staged_history_phase_is_not_contract_acceptance():
     phase = phase_transition(True)
     assert phase == "STAGED_HISTORICAL_ACQUISITION"
     assert phase != "CONTRACT_V2_PASS"
+
+
+def test_preflight_does_not_require_artificial_forced_process_kill(tmp_path):
+    path = _artifact(tmp_path)
+    manifest = json.loads(path.read_text())
+    manifest["tests"].pop("forced_kill_resume_passed", None)
+    manifest["tests"].pop("forced_kill_resume_evidence", None)
+    path.write_text(json.dumps(manifest))
+    result = validate_domain(path, "sample_domain", "T2_CORPORATE_CONTEXT")
+    assert result["status"] == "READY", result["errors"]
