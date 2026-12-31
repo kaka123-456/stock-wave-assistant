@@ -836,6 +836,24 @@ def test_contract_v2_accepts_date_window_pagination_for_t2(tmp_path):
     assert result["status"] == "PASS", result["errors"]
 
 
+def test_contract_v2_accepts_reconciled_date_window_for_t1(tmp_path):
+    manifest = complete_manifest()
+    manifest["dataset_id"] = "announcement_fulltext_pdf_archive"
+    manifest["acceptance_tier"] = "T1_CORE_FACTS"
+    manifest["pagination"]["mode"] = "date_window"
+    path = write_artifact(tmp_path, manifest)
+    coverage_path = tmp_path / "coverage.json"
+    coverage = json.loads(coverage_path.read_text(encoding="utf-8"))
+    coverage["method"] = "date_window"
+    coverage_path.write_text(json.dumps(coverage), encoding="utf-8")
+    manifest["coverage"]["evidence"] = [file_ref(coverage_path)]
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    result = validate_with_github(path, verify_github_runs=False, contract_version="v2")
+    assert result["status"] == "PASS", result["errors"]
+    assert result["pit_status"] == "STRICT_READY"
+
+
 def test_contract_v2_accepts_snapshot_pagination_for_t3(tmp_path):
     manifest = complete_manifest()
     manifest["dataset_id"] = "block_trade_history"
