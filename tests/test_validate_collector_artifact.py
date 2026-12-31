@@ -893,15 +893,38 @@ def test_contract_v2_accepts_durable_task_pagination_for_t3(tmp_path):
     assert result["status"] == "PASS", result["errors"]
 
 
-def test_contract_v2_keeps_t1_cursor_or_dump_restriction_for_durable_unit_mode(tmp_path):
+def test_contract_v2_accepts_source_appropriate_durable_units_for_t1(tmp_path):
     manifest = complete_manifest()
     manifest["dataset_id"] = "announcement_fulltext_pdf_archive"
     manifest["acceptance_tier"] = "T1_CORE_FACTS"
     manifest["pagination"]["mode"] = "per-security-per-quarter durable checkpoint"
     path = write_artifact(tmp_path, manifest)
+    coverage_path = tmp_path / "coverage.json"
+    coverage = json.loads(coverage_path.read_text(encoding="utf-8"))
+    coverage["method"] = manifest["pagination"]["mode"]
+    coverage_path.write_text(json.dumps(coverage), encoding="utf-8")
+    manifest["coverage"]["evidence"] = [file_ref(coverage_path)]
+    path.write_text(json.dumps(manifest), encoding="utf-8")
     result = validate_with_github(path, verify_github_runs=False, contract_version="v2")
-    assert result["status"] == "BLOCKED"
-    assert any("T1_CORE_FACTS pagination.mode is unsupported" in item for item in result["errors"])
+    assert result["status"] == "PASS", result["errors"]
+
+
+def test_contract_v2_accepts_single_page_cursor_and_source_reconciliation_without_universe_snapshot(tmp_path):
+    manifest = complete_manifest()
+    path = write_artifact(tmp_path, manifest)
+    manifest["pagination"]["pages_fetched"] = 1
+    coverage_path = tmp_path / "coverage.json"
+    coverage = json.loads(coverage_path.read_text(encoding="utf-8"))
+    coverage.pop("universe_source_snapshot", None)
+    coverage.pop("expected_units_file", None)
+    coverage.pop("observed_units_file", None)
+    coverage["expected_units"] = 1
+    coverage["observed_units"] = 1
+    coverage_path.write_text(json.dumps(coverage), encoding="utf-8")
+    manifest["coverage"]["evidence"] = [file_ref(coverage_path)]
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    result = validate_with_github(path, verify_github_runs=False, contract_version="v2")
+    assert result["status"] == "PASS", result["errors"]
 
 def test_t2_coverage_evidence_accepts_trusted_market_data_provider_host(tmp_path):
     manifest = complete_manifest()
