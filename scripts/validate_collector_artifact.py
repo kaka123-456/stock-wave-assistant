@@ -563,12 +563,13 @@ def validate(
         if not isinstance(pagination, dict):
             errors.append("pagination must be an object")
         else:
-            # T1 corporate facts require a source-wide cursor or immutable dump.
-            # T2/T3 providers legitimately expose historical date windows or
-            # periodic snapshots; CONTRACT-v2 still enforces PIT, coverage,
-            # hashes and forced-resume evidence for those modes.
+            # Historical date-window APIs are valid for T1 when the collector
+            # reconciles the complete source-appropriate interval and preserves
+            # strict row-level PIT provenance. A cursor is not a universal API
+            # capability and must not be required where the source has none.
+            # Snapshot remains limited to non-T1 tiers.
             allowed_modes = (
-                {"cursor", "full_dump"}
+                {"cursor", "full_dump", "date_window"}
                 if tier == "T1_CORE_FACTS"
                 else {"cursor", "full_dump", "date_window", "snapshot"}
             )
