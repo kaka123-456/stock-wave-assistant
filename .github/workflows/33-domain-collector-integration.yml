@@ -352,7 +352,10 @@ jobs:
         with:
           pattern: 33-domain-full-history-contract-v2-pr*
           path: reports/full-history-contract
-          merge-multiple: true
+          # Preserve each producer artifact in its own directory. Flattening
+          # can silently overwrite duplicate dataset manifests and hide
+          # conflicting full-history packages from the fail-closed resolver.
+          merge-multiple: false
           if-no-artifact-found: warn
       - name: Install and run unified validator regression tests
         run: |
