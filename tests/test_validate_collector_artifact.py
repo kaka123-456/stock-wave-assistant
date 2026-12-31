@@ -506,7 +506,7 @@ def test_pit_publication_time_must_match_timestamp_in_raw_record(tmp_path):
     assert any("raw source timestamp" in item for item in result["errors"])
 
 
-def test_coverage_reconciliation_requires_hashed_authoritative_universe_snapshot(tmp_path):
+def test_coverage_reconciliation_accepts_source_native_evidence_without_universe_snapshot(tmp_path):
     manifest = complete_manifest()
     path = write_artifact(tmp_path, manifest)
     coverage_path = tmp_path / "coverage.json"
@@ -516,8 +516,7 @@ def test_coverage_reconciliation_requires_hashed_authoritative_universe_snapshot
     manifest["coverage"]["evidence"] = [file_ref(coverage_path)]
     path.write_text(json.dumps(manifest), encoding="utf-8")
     result = validate(path)
-    assert result["status"] == "BLOCKED"
-    assert any("universe_source_snapshot" in item for item in result["errors"])
+    assert result["status"] == "PASS", result["errors"]
 
 
 def test_github_run_verification_rejects_fake_numeric_run_id():
