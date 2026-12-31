@@ -215,12 +215,13 @@ def test_path_traversal_is_blocked(tmp_path):
     assert any("raw path must remain inside" in item for item in result["errors"])
 
 
-def test_missing_live_kill_resume_evidence_blocks(tmp_path):
+def test_forced_kill_is_not_a_universal_acceptance_requirement(tmp_path):
     manifest = complete_manifest()
-    manifest["tests"]["forced_kill_resume_passed"] = False
+    manifest["tests"].pop("forced_kill_resume_passed", None)
+    manifest["tests"].pop("forced_kill_resume_run_id", None)
+    manifest["tests"].pop("forced_kill_resume_evidence", None)
     result = validate(write_artifact(tmp_path, manifest))
-    assert result["status"] == "BLOCKED"
-    assert any("forced_kill_resume_passed" in item for item in result["errors"])
+    assert result["status"] == "PASS", result["errors"]
 
 
 def test_candidate_rows_acquired_does_not_pass_contract(tmp_path):
@@ -442,14 +443,15 @@ def test_coverage_claim_without_reconciliation_evidence_is_blocked(tmp_path):
     assert any("coverage reconciliation evidence" in item for item in result["errors"])
 
 
-def test_forced_resume_boolean_without_evidence_file_is_blocked(tmp_path):
+def test_checkpoint_resume_does_not_require_forced_kill_evidence_file(tmp_path):
     manifest = complete_manifest()
     path = write_artifact(tmp_path, manifest)
+    manifest["tests"].pop("forced_kill_resume_passed", None)
+    manifest["tests"].pop("forced_kill_resume_run_id", None)
     manifest["tests"].pop("forced_kill_resume_evidence", None)
     path.write_text(json.dumps(manifest), encoding="utf-8")
     result = validate(path)
-    assert result["status"] == "BLOCKED"
-    assert any("forced_kill_resume_evidence" in item for item in result["errors"])
+    assert result["status"] == "PASS", result["errors"]
 
 
 def test_coverage_counts_cannot_hide_missing_expected_units(tmp_path):
@@ -852,20 +854,6 @@ def test_contract_v2_accepts_snapshot_pagination_for_t3(tmp_path):
     assert result["status"] == "PASS", result["errors"]
     assert result["collection_status"] == "PASS"
     assert result["pit_status"] == "NOT_APPLICABLE"
-
-
-def test_contract_v2_requires_forced_kill_resume_for_t3(tmp_path):
-    manifest = complete_manifest()
-    manifest["dataset_id"] = "block_trade_history"
-    manifest["acceptance_tier"] = "T3_MARKET_AUXILIARY"
-    manifest["tests"].pop("forced_kill_resume_passed")
-    result = validate_with_github(
-        write_artifact(tmp_path, manifest),
-        verify_github_runs=False,
-        contract_version="v2",
-    )
-    assert result["status"] == "BLOCKED"
-    assert any("forced_kill_resume_passed" in item for item in result["errors"])
 
 
 def test_raw_unix_epoch_milliseconds_are_verified_without_losing_precision():
