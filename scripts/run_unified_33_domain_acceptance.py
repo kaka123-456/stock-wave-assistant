@@ -12,19 +12,21 @@ except ModuleNotFoundError:  # direct execution: python scripts/run_unified_33_d
     from validate_collector_artifact import DATASET_ACCEPTANCE_TIERS, validate
 
 
-def resolve_manifest_path(artifact_root: Path, dataset_id: str) -> Path:
-    """Resolve exactly one formal CONTRACT-v2 package, including nested PR artifact layouts.
+def resolve_manifest_path(artifact_root: Path, dataset_id: str) -> Path | None:
+    """Resolve one formal domain package across artifact layouts.
 
-    Never promote bounded-smoke manifests: only the formal schema and matching
-    dataset_id are eligible. Ambiguous duplicates fail closed.
+    A direct package is retained even when malformed so validation reports
+    BLOCKED rather than hiding bad evidence. Nested packages are eligible only
+    when they declare the formal CONTRACT-v2 schema. Multiple eligible packages
+    are ambiguous and therefore fail closed.
     """
     direct = artifact_root / dataset_id / "manifest.json"
-    if direct.is_file():
-        return direct
     candidates: list[Path] = []
+    if direct.is_file():
+        candidates.append(direct)
     if artifact_root.exists():
         for candidate in artifact_root.rglob("manifest.json"):
-            if candidate.parent.name != dataset_id:
+            if candidate == direct or candidate.parent.name != dataset_id:
                 continue
             try:
                 payload = json.loads(candidate.read_text(encoding="utf-8"))
@@ -34,20 +36,39 @@ def resolve_manifest_path(artifact_root: Path, dataset_id: str) -> Path:
                     and payload.get("schema") == "longxing.collector-contract.v2"
                     and payload.get("dataset_id") == dataset_id):
                 candidates.append(candidate)
-    return candidates[0] if len(candidates) == 1 else direct
+    if len(candidates) == 1:
+        return candidates[0]
+    return None
 
 
 def run_suite(artifact_root: Path, verify_github_runs: bool = False) -> dict:
     results = []
     for dataset_id, tier in sorted(DATASET_ACCEPTANCE_TIERS.items()):
         manifest_path = resolve_manifest_path(artifact_root, dataset_id)
-        if not manifest_path.is_file():
+        if manifest_path is None:
+            direct = artifact_root / dataset_id / "manifest.json"
+            nested_formal = []
+            if artifact_root.exists():
+                for candidate in artifact_root.rglob("manifest.json"):
+                    if candidate.parent.name != dataset_id or candidate == direct:
+                        continue
+                    try:
+                        payload = json.loads(candidate.read_text(encoding="utf-8"))
+                    except (OSError, json.JSONDecodeError):
+                        continue
+                    if (isinstance(payload, dict)
+                            and payload.get("schema") == "longxing.collector-contract.v2"
+                            and payload.get("dataset_id") == dataset_id):
+                        nested_formal.append(candidate)
+            ambiguous = direct.is_file() and bool(nested_formal) or len(nested_formal) > 1
             results.append({
                 "dataset_id": dataset_id,
                 "acceptance_tier": tier,
-                "status": "MISSING",
-                "manifest": str(manifest_path),
-                "errors": ["manifest.json not found; domain cannot pass without collector evidence"],
+                "status": "BLOCKED" if ambiguous else "MISSING",
+                "manifest": None,
+                "errors": (["multiple formal CONTRACT-v2 packages found; resolve artifact collision"]
+                           if ambiguous else
+                           ["manifest.json not found; domain cannot pass without collector evidence"]),
             })
             continue
         result = validate(manifest_path, verify_github_runs=verify_github_runs, contract_version="v2")
