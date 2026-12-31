@@ -94,3 +94,17 @@ CONTRACT-v2 的目标是保证数据真实、可追溯、可恢复、可用于�
 4. 只有实际证据满足对应数据域规则时才计入 PASS。
 
 本修订是验收标准的合理化，不是放水。
+
+## Implementation status (2026-12-31)
+
+The validator implementation on this PR branch now:
+- accepts source-specific durable task pagination for T1 as well as T2/T3;
+- accepts a truthful one-page cursor result when the source supplies end-of-stream proof;
+- no longer imposes the artificial two-year/two-entity sampling rule;
+- no longer requires a separate official-universe snapshot when source-appropriate reconciliation is supplied;
+- permits expected/observed unit ledgers to be omitted together when source-native totals, complete dumps, or terminal cursors are the reconciliation evidence;
+- still checks source trust, requested range, counts, missing units, hashes for any supplied evidence files, cursor/dump termination, checkpoint/resume, raw/normalized outputs, and duplicate keys.
+
+Regression tests have been added for single-page cursor completion and durable per-security/per-quarter pagination. The workflow must pass against the latest PR head before these changes are considered validated.
+
+Still pending: batch-level PIT evidence support for T1 and explicit dual-axis collection/PIT reporting. Until those are implemented and tested, this amendment is only partially implemented.
