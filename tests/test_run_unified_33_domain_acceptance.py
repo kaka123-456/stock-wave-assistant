@@ -85,4 +85,5 @@ def test_suite_fails_closed_when_nested_formal_packages_are_ambiguous(tmp_path):
         }), encoding="utf-8")
     report = run_suite(tmp_path)
     result = next(item for item in report["results"] if item["dataset_id"] == dataset_id)
-    assert result["status"] == "MISSING"
+    assert result["status"] == "BLOCKED"
+    assert "multiple formal CONTRACT-v2 packages" in result["errors"][0]
