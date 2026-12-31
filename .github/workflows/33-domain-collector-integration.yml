@@ -431,8 +431,26 @@ jobs:
             --start-date 1990-01-01 \
             --end-date 2026-12-30 \
             --output-dir artifacts/staged-history/historical_suspension_resumption \
-            --resume --retries 3 --sleep-seconds 1 \
-            --max-tasks 1
+            --resume --retries 3 --sleep-seconds 1
+      - name: Verify every enumerated date request completed
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("artifacts/staged-history/historical_suspension_resumption/manifest.json").read_text(encoding="utf-8"))
+          coverage = manifest.get("coverage", {})
+          counts = manifest.get("cumulative_counts", {})
+          expected = coverage.get("calendar_dates_enumerated")
+          completed = coverage.get("date_requests_completed")
+          if not manifest.get("requested_range_requests_completed"):
+              raise SystemExit(f"Historical date requests incomplete: completed={completed}, expected={expected}, counts={counts}")
+          if not isinstance(expected, int) or completed != expected:
+              raise SystemExit(f"Historical date request reconciliation failed: completed={completed}, expected={expected}")
+          if counts.get("failed_dates", 0) or counts.get("empty_unverified_dates", 0):
+              raise SystemExit(f"Unresolved historical date requests remain: {counts}")
+          print(f"HISTORICAL_DATE_REQUESTS_COMPLETE={completed}/{expected}")
+          print("EVENT_COVERAGE_VERIFIED=false (must remain distinct from request execution)")
+          PY
       - name: Persist resumable checkpoint cache
         if: always()
         uses: actions/cache/save@v4
