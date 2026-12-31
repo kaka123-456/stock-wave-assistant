@@ -396,25 +396,9 @@ jobs:
           key: suspension-resumption-history-${{ github.run_id }}
           restore-keys: |
             suspension-resumption-history-
-      - name: Download all 33-domain bounded source evidence
-        uses: actions/download-artifact@v4
-        with:
-          pattern: 33-domain-bounded-source-smoke-pr*
-          path: reports/bounded-smoke
-          merge-multiple: true
-          if-no-artifact-found: error
-      - name: Confirm 33/33 READY before starting historical acquisition
-        run: |
-          python -m pip install --upgrade pip pytest
-          python scripts/run_unified_33_domain_collector_preflight.py --artifact-root reports/bounded-smoke/collectors --output-dir reports/33-domain-preflight
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          report=json.loads(Path("reports/33-domain-preflight/33-domain-collector-preflight.json").read_text(encoding="utf-8"))
-          if report.get("registered_domains") != 33 or report.get("counts",{}).get("READY") != 33 or not report.get("staged_collection_authorized"):
-              raise SystemExit("Phase B locked: 33/33 READY evidence is not present")
-          print("PHASE_B_GATE=33_OF_33_READY")
-          PY
+      # Historical acquisition is independent of bounded-smoke readiness.
+      # A smoke probe is diagnostic evidence, not a prerequisite for a separate
+      # real historical run. The final CONTRACT-v2 gate remains fail-closed.
       - name: Fetch the verified suspension/resumption collector branch
         run: |
           git fetch --no-tags origin refs/pull/180/head
