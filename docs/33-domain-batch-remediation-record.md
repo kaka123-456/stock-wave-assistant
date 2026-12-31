@@ -64,7 +64,8 @@
 - [ ] registry executable acquisition contract覆盖33域。
 - [ ] registry-driven Phase B实际调度33域。
 - [ ] 33域全历史正式包全部产出。
-- [ ] unified acceptance等待Phase B和聚合完成。
+- [x] unified acceptance已增加对停复牌Phase B任务的依赖（提交 fe9d765d）；仍待验证正式包聚合和完整33域依赖。
+- [x] 修复停复牌Phase B原先 `--max-tasks 1` 只处理一个日期任务的配置；增加全日期请求完成对账门槛（提交 872ef28d）。这只证明请求执行完整，不代表事件覆盖或全历史合同PASS。
 - [ ] 回归测试通过且真实Actions产物已核验。
 - [ ] 33域正式合同验收完成。
 
