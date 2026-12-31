@@ -810,6 +810,8 @@ def test_contract_v2_keeps_t2_source_timestamp_policy_without_fabricated_strict_
     )
     assert result["contract_version"] == "v2"
     assert result["status"] == "PASS", result["errors"]
+    assert result["collection_status"] == "PASS"
+    assert result["pit_status"] == "LIMITED"
     assert result["strict_pit_ready"] is False
 
 
@@ -848,6 +850,8 @@ def test_contract_v2_accepts_snapshot_pagination_for_t3(tmp_path):
 
     result = validate_with_github(path, verify_github_runs=False, contract_version="v2")
     assert result["status"] == "PASS", result["errors"]
+    assert result["collection_status"] == "PASS"
+    assert result["pit_status"] == "NOT_APPLICABLE"
 
 
 def test_contract_v2_requires_forced_kill_resume_for_t3(tmp_path):
