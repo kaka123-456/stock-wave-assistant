@@ -38,3 +38,5 @@ def test_report_files_are_written(tmp_path):
     report_text = (out / "33-domain-acceptance.md").read_text(encoding="utf-8")
     assert "CONTRACT-v2" in report_text
     assert "MISSING：33" in report_text
+    assert "不强制人为杀进程" in report_text
+    assert "不把采集时间冒充首次公开时间" in report_text
