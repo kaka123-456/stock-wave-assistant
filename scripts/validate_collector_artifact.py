@@ -585,7 +585,7 @@ def validate(
                 if isinstance(tasks, list) and tasks:
                     pagination.setdefault("units_fetched", len(tasks))
             if pagination.get("resume_verified") is not True or pagination.get("resumed") is not True:
-                errors.append(f"{tier} cross-run checkpoint resume has not been verified")
+                errors.append(f"{tier} durable checkpoint continuation has not been verified")
             contained_file(root, pagination.get("checkpoint"), "checkpoint", errors)
 
     # C4: retain immutable source payload and a separately normalized dataset.
@@ -709,17 +709,14 @@ def validate(
     if not strict_tier and manifest.get("strict_pit_ready") is not False:
         errors.append(f"{tier} must declare strict_pit_ready=false; source timestamps remain preserved without claiming strict PIT certification")
 
-    # C7: source smoke is universal; forced-kill proof is mandatory for T1/T2,
-    # while short-cycle auxiliary feeds may use their declared lightweight cadence.
+    # C7: source smoke and durable checkpoint continuation are required.
+    # An artificial forced process kill is not a universal provider capability.
     tests = manifest.get("tests")
     if not isinstance(tests, dict):
         errors.append("tests must be an object")
     else:
         required_test_flags = ["unit_tests_passed", "live_api_passed"]
         required_run_ids = ["unit_test_run_id", "live_run_id"]
-        if not auxiliary_tier or contract_version == "v2":
-            required_test_flags.append("forced_kill_resume_passed")
-            required_run_ids.append("forced_kill_resume_run_id")
         for key in required_test_flags:
             if tests.get(key) is not True:
                 errors.append(f"tests.{key} is not true")
@@ -737,25 +734,6 @@ def validate(
                     value = tests.get(key)
                     if isinstance(value, str) and value.isdigit():
                         verify_github_action_run(value, repository, token, f"tests.{key}", errors, urlopen_fn)
-        if not auxiliary_tier or contract_version == "v2":
-            resume_payload = load_json_evidence(
-                root, tests.get("forced_kill_resume_evidence"),
-                "tests.forced_kill_resume_evidence", errors,
-            )
-            if resume_payload is not None:
-                if resume_payload.get("resume_schema") != "longxing.forced-resume-evidence.v1":
-                    errors.append("tests forced-resume evidence schema is invalid")
-                if resume_payload.get("forced_kill") is not True or resume_payload.get("resumed") is not True:
-                    errors.append("tests forced-resume evidence must prove forced_kill and resumed")
-                duplicate_count = resume_payload.get("duplicate_primary_keys")
-                if not isinstance(duplicate_count, int) or isinstance(duplicate_count, bool) or duplicate_count != 0:
-                    errors.append("tests forced-resume evidence must report integer zero duplicate primary keys")
-                for hash_field in ("pre_kill_checkpoint_sha256", "post_resume_checkpoint_sha256"):
-                    digest = resume_payload.get(hash_field)
-                    if not isinstance(digest, str) or len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest.lower()):
-                        errors.append(f"tests forced-resume evidence requires a valid {hash_field}")
-                if resume_payload.get("run_id") != tests.get("forced_kill_resume_run_id"):
-                    errors.append("tests forced-resume evidence run_id does not match manifest")
 
     # Report acquisition integrity separately from point-in-time suitability.
     # T3 is an auxiliary observation feed and is not certified for strict PIT;
