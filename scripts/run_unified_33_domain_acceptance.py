@@ -12,10 +12,35 @@ except ModuleNotFoundError:  # direct execution: python scripts/run_unified_33_d
     from validate_collector_artifact import DATASET_ACCEPTANCE_TIERS, validate
 
 
+def resolve_manifest_path(artifact_root: Path, dataset_id: str) -> Path:
+    """Resolve exactly one formal CONTRACT-v2 package, including nested PR artifact layouts.
+
+    Never promote bounded-smoke manifests: only the formal schema and matching
+    dataset_id are eligible. Ambiguous duplicates fail closed.
+    """
+    direct = artifact_root / dataset_id / "manifest.json"
+    if direct.is_file():
+        return direct
+    candidates: list[Path] = []
+    if artifact_root.exists():
+        for candidate in artifact_root.rglob("manifest.json"):
+            if candidate.parent.name != dataset_id:
+                continue
+            try:
+                payload = json.loads(candidate.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            if (isinstance(payload, dict)
+                    and payload.get("schema") == "longxing.collector-contract.v2"
+                    and payload.get("dataset_id") == dataset_id):
+                candidates.append(candidate)
+    return candidates[0] if len(candidates) == 1 else direct
+
+
 def run_suite(artifact_root: Path, verify_github_runs: bool = False) -> dict:
     results = []
     for dataset_id, tier in sorted(DATASET_ACCEPTANCE_TIERS.items()):
-        manifest_path = artifact_root / dataset_id / "manifest.json"
+        manifest_path = resolve_manifest_path(artifact_root, dataset_id)
         if not manifest_path.is_file():
             results.append({
                 "dataset_id": dataset_id,
