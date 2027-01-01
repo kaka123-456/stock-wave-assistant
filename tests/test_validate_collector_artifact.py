@@ -1105,7 +1105,7 @@ def test_source_native_timestamps_do_not_require_per_row_evidence_files_for_coll
     row = json.loads(normalized.read_text(encoding="utf-8"))
     row.pop("source_public_at_evidence", None)
     row.pop("known_at_evidence", None)
-    normalized.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+    normalized.write_text(json.dumps(row) + "\n", encoding="utf-8")
     manifest["files"]["normalized"] = file_ref(normalized)
     manifest["strict_pit_ready"] = False
     path.write_text(json.dumps(manifest), encoding="utf-8")
