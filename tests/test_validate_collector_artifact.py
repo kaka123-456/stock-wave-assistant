@@ -576,6 +576,29 @@ def test_github_run_verification_accepts_verified_success_run():
     assert errors == []
 
 
+
+def test_v2_separates_complete_collection_from_unready_strict_pit(tmp_path):
+    manifest = complete_manifest()
+    manifest["strict_pit_ready"] = False
+    path = write_artifact(tmp_path, manifest)
+
+    normalized = tmp_path / "normalized.jsonl"
+    row = json.loads(normalized.read_text(encoding="utf-8"))
+    row["source_public_at"] = "UNKNOWN"
+    row["known_at"] = "UNKNOWN"
+    row.pop("source_public_at_evidence", None)
+    row.pop("known_at_evidence", None)
+    normalized.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+    manifest["files"]["normalized"] = file_ref(normalized)
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    result = validate_with_github(path, verify_github_runs=False, contract_version="v2")
+    assert result["collection_status"] == "PASS", result["collection_errors"]
+    assert result["pit_status"] == "NOT_READY"
+    assert result["status"] == "PASS"
+    assert result["strict_pit_ready"] is False
+    assert result["pit_errors"]
+
 def test_t2_accepts_documented_unknown_publication_times_and_partial_coverage(tmp_path):
     manifest = complete_manifest()
     manifest["dataset_id"] = "historical_suspension_resumption"
