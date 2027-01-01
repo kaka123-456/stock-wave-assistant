@@ -3,12 +3,19 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import sys
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timezone
 from pathlib import Path
+
+try:
+    from scripts.validate_collector_artifact import validate
+except ModuleNotFoundError:
+    from validate_collector_artifact import validate
 
 REGISTRY = Path("data/research/33-domain-collector-integration-registry.json")
 STATES = ("PENDING", "RUNNING", "PASS", "PARTIAL", "EMPTY", "FAILED", "BLOCKED")
@@ -51,11 +58,41 @@ def write_text(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
-def create_plan(root: Path, registry: dict, start: str, end: str, shard_count: int, bounded: bool) -> dict:
+def required_input_names(entrypoint: str) -> tuple[str, ...]:
+    adapter = ADAPTERS[entrypoint][0]
+    return {
+        "calendar": ("calendar",),
+        "dates": ("dates",),
+        "codes_range": ("codes",),
+        "codes": ("codes",),
+        "quarters": ("securities", "quarters"),
+        "index_codes": ("indexes",),
+        "feeds": ("feeds",),
+    }.get(adapter, ())
+
+
+def create_plan(
+    root: Path,
+    registry: dict,
+    start: str,
+    end: str,
+    shard_count: int,
+    bounded: bool,
+    *,
+    inputs: dict | None = None,
+    domain_ids: set[str] | None = None,
+    acceptance_tier: str | None = None,
+    resume: bool = False,
+) -> dict:
     tasks = []
     entrypoints = set()
     for item in sorted(registry["items"], key=lambda value: value["dataset_id"]):
-        entrypoint = item["collectors"][0]["entrypoint"]
+        if domain_ids and item["dataset_id"] not in domain_ids:
+            continue
+        if acceptance_tier and item["acceptance_tier"] != acceptance_tier:
+            continue
+        selected_collector = max(item["collectors"], key=lambda collector: collector["pull_request"])
+        entrypoint = selected_collector["entrypoint"]
         entrypoints.update(c["entrypoint"] for c in item["collectors"])
         domain = root / item["dataset_id"]
         paths = {
@@ -74,7 +111,7 @@ def create_plan(root: Path, registry: dict, start: str, end: str, shard_count: i
             status, reason = "BLOCKED", "BLOCKED_INPUT_MISSING: collector entrypoint missing"
         elif entrypoint not in ADAPTERS:
             status, reason = "BLOCKED", "BLOCKED_INPUT_MISSING: verified parameter adapter missing"
-        tasks.append({
+        task = {
             "dataset_id": item["dataset_id"],
             "acceptance_tier": item["acceptance_tier"],
             "entrypoint": entrypoint,
@@ -84,12 +121,21 @@ def create_plan(root: Path, registry: dict, start: str, end: str, shard_count: i
             "end": end,
             "shard_count": shard_count,
             "bounded": bounded,
+            "input_files": (inputs or {}).get(item["dataset_id"], {}),
+            "resume": resume,
             "paths": paths,
-        })
+        }
+        if status == "PENDING":
+            try:
+                prepare_inputs(task)
+            except FileNotFoundError as exc:
+                task["status"], task["reason"] = "BLOCKED", str(exc)
+        tasks.append(task)
     return {
         "schema": "longxing.33-domain-unified-task-plan.v2",
         "created_at": now(),
         "registered_domains": len(tasks),
+        "registry_domains": len(registry["items"]),
         "collector_entries": len(entrypoints),
         "bounded": bounded,
         "states": list(STATES),
@@ -110,31 +156,24 @@ def load_checkpoint(task: dict) -> dict:
 
 
 def save_checkpoint(task: dict, payload: dict) -> None:
-    write_text(Path(task["paths"]["checkpoint"]), json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+    path = Path(task["paths"]["checkpoint"])
+    temporary = path.with_name(path.name + ".tmp")
+    write_text(temporary, json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+    temporary.replace(path)
 
 
 def prepare_inputs(task: dict) -> dict[str, Path]:
-    directory = Path(task["paths"]["root"]) / "inputs"
-    directory.mkdir(parents=True, exist_ok=True)
+    required = required_input_names(task["entrypoint"])
+    supplied = task.get("input_files", {})
     values: dict[str, Path] = {}
-    dates = directory / "dates.txt"
-    write_text(dates, f"{task['start']}\n{task['end']}\n")
-    values["dates"] = dates
-    calendar = directory / "calendar.csv"
-    write_text(calendar, "date\n" + task["start"] + "\n" + task["end"] + "\n")
-    values["calendar"] = calendar
-    codes = directory / "codes.txt"
-    write_text(codes, "600000\n000001\n")
-    values["codes"] = codes
-    quarters = directory / "quarters.txt"
-    write_text(quarters, "20260930\n")
-    values["quarters"] = quarters
-    indexes = directory / "index-codes.txt"
-    write_text(indexes, "000300\n")
-    values["indexes"] = indexes
-    feeds = directory / "feeds.txt"
-    write_text(feeds, "https://www.gov.cn/zhengce/zuixin/ZUIXINZHENGCE.json\n")
-    values["feeds"] = feeds
+    for name in required:
+        candidate = supplied.get(name) if isinstance(supplied, dict) else None
+        if not isinstance(candidate, str) or not candidate.strip():
+            raise FileNotFoundError(f"BLOCKED_INPUT_MISSING: {name} input file was not supplied")
+        path = Path(candidate).expanduser().resolve()
+        if not path.is_file() or path.stat().st_size == 0:
+            raise FileNotFoundError(f"BLOCKED_INPUT_MISSING: {name} input file is missing or empty: {path}")
+        values[name] = path
     return values
 
 
@@ -144,9 +183,10 @@ def build_command(task: dict, formal_root: Path) -> list[str] | None:
         return None
     kind, extra_args, output_flag = adapter
     inputs = prepare_inputs(task)
-    command = ["python", task["entrypoint"]]
+    command = [sys.executable, task["entrypoint"]]
     if kind in ("date_range",):
-        command += ["--start-date", task["start"].replace("-", ""), "--end-date", task["end"].replace("-", "")]
+        date_format = (lambda value: value) if "cninfo" in task["entrypoint"] or "correction" in task["entrypoint"] else (lambda value: value.replace("-", ""))
+        command += ["--start-date", date_format(task["start"]), "--end-date", date_format(task["end"])]
     elif kind == "calendar":
         command += ["--calendar", str(inputs["calendar"])]
     elif kind == "dates":
@@ -156,7 +196,7 @@ def build_command(task: dict, formal_root: Path) -> list[str] | None:
     elif kind == "codes":
         command += ["--codes-file", str(inputs["codes"])]
     elif kind == "quarters":
-        command += ["--securities-file", str(inputs["codes"]), "--quarters-file", str(inputs["quarters"])]
+        command += ["--securities-file", str(inputs["securities"]), "--quarters-file", str(inputs["quarters"])]
     elif kind == "index_codes":
         command += ["--index-codes-file", str(inputs["indexes"])]
     elif kind == "feeds":
@@ -185,20 +225,97 @@ def build_command(task: dict, formal_root: Path) -> list[str] | None:
         command += ["--contract-artifact-root", str(formal_root)]
     if task["entrypoint"] == "scripts/collect_industry_commodity_price_inventory.py":
         command += ["--profit-pool-artifact-root", str(formal_root)]
+        if task.get("bounded"):
+            command += ["--profit-pool-start-year", task["start"][:4], "--profit-pool-end-year", task["end"][:4]]
     if kind in ("date_range", "trade_date", "calendar", "codes", "codes_range", "quarters", "index_codes", "feeds", "year_range", "date_year", "build_inputs", "output_only"):
         command += [output_flag, task["paths"]["raw"]]
+    bounded_args = {
+        "scripts/collect_baostock_corporate_actions.py": ["--max-securities", "2"],
+        "scripts/collect_cninfo_announcements.py": ["--max-pages", "1", "--page-size", "1"],
+        "scripts/collect_company_operating_evidence_cninfo.py": ["--max-pages", "1", "--page-size", "1"],
+        "scripts/collect_announcement_correction_restatement_history.py": ["--max-pages", "1", "--page-size", "1"],
+        "scripts/collect_security_lifecycle_control_events_cninfo.py": ["--max-pages", "1", "--page-size", "1"],
+        "scripts/collect_historical_suspension_resumption.py": ["--max-tasks", "1"],
+        "scripts/collect_pledge_reduction_unlocks_history.py": ["--max-pages-per-feed", "1"],
+        "scripts/collect_institutional_fund_holdings_history.py": ["--max-tasks", "1"],
+    }
+    if task.get("bounded"):
+        command += bounded_args.get(task["entrypoint"], [])
     return command
+
+
+def manifest_snapshot(formal_root: Path) -> dict[str, str]:
+    if not formal_root.exists():
+        return {}
+    return {
+        str(path.relative_to(formal_root)): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in formal_root.rglob("manifest.json")
+        if path.is_file()
+    }
+
+
+def formal_package_result(task: dict, formal_root: Path, previous_manifests: dict[str, str] | None = None) -> dict:
+    direct = formal_root / task["dataset_id"] / "manifest.json"
+    candidates = [direct] if direct.is_file() else []
+    if formal_root.exists():
+        for candidate in formal_root.rglob("manifest.json"):
+            if candidate == direct or candidate.parent.name != task["dataset_id"]:
+                continue
+            try:
+                payload = json.loads(candidate.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            if (isinstance(payload, dict)
+                    and payload.get("schema") == "longxing.collector-contract.v2"
+                    and payload.get("dataset_id") == task["dataset_id"]):
+                candidates.append(candidate)
+    if len(candidates) != 1:
+        return {
+            "status": "BLOCKED" if candidates else "MISSING",
+            "manifest": None,
+            "errors": ["multiple formal packages found"] if candidates else ["formal CONTRACT-v2 manifest missing"],
+        }
+    manifest_key = str(candidates[0].relative_to(formal_root))
+    manifest_hash = hashlib.sha256(candidates[0].read_bytes()).hexdigest()
+    if previous_manifests is not None and previous_manifests.get(manifest_key) == manifest_hash:
+        return {
+            "status": "MISSING",
+            "manifest": str(candidates[0]),
+            "errors": ["formal CONTRACT-v2 manifest was not updated by this execution"],
+        }
+    result = validate(candidates[0], verify_github_runs=False, contract_version="v2")
+    declared_id = result.get("dataset_id")
+    declared_tier = result.get("acceptance_tier")
+    if declared_id != task["dataset_id"] or declared_tier != task["acceptance_tier"]:
+        return {
+            "status": "BLOCKED",
+            "manifest": str(candidates[0]),
+            "errors": [f"formal package identity mismatch: {declared_id!r}/{declared_tier!r}"],
+        }
+    return {
+        "status": result.get("collection_status", "BLOCKED"),
+        "pit_status": result.get("pit_status"),
+        "manifest": str(candidates[0]),
+        "errors": result.get("collection_errors", []),
+    }
 
 
 def execute_task(task: dict, formal_root: Path, retries: int, timeout: int, delay: float) -> dict:
     checkpoint = load_checkpoint(task)
-    if checkpoint["status"] == "PASS":
-        task["status"] = "PASS"
-        task["resumed"] = True
+    prior_package = formal_package_result(task, formal_root) if task.get("resume") and checkpoint.get("status") == "PASS" else None
+    if prior_package and prior_package["status"] == "PASS":
+        task.update(status="PASS", resumed=True, formal_package=prior_package)
         return task
+    previous_manifests = manifest_snapshot(formal_root)
+    task["_manifest_snapshot_before_execution"] = previous_manifests
     task["status"] = "RUNNING"
     save_checkpoint(task, {**checkpoint, "status": "RUNNING", "started_at": now()})
-    command = build_command(task, formal_root)
+    try:
+        command = build_command(task, formal_root)
+    except FileNotFoundError as exc:
+        task["status"], task["reason"] = "BLOCKED", str(exc)
+        save_checkpoint(task, {**checkpoint, "status": "BLOCKED", "reason": task["reason"]})
+        return task
     if command is None:
         task["status"], task["reason"] = "BLOCKED", "BLOCKED_INPUT_MISSING: parameter adapter unavailable"
         save_checkpoint(task, {**checkpoint, "status": "BLOCKED", "reason": task["reason"]})
@@ -210,13 +327,38 @@ def execute_task(task: dict, formal_root: Path, retries: int, timeout: int, dela
             result = subprocess.run(command, text=True, capture_output=True, timeout=timeout)
             write_text(log, result.stdout + "\n" + result.stderr)
             if result.returncode == 0:
-                task["status"] = "PASS"
-                save_checkpoint(task, {**checkpoint, "status": "PASS", "attempts": attempt, "completed_at": now(), "command": command})
+                package = formal_package_result(task, formal_root, previous_manifests)
+                task["formal_package"] = package
+                if package["status"] in ("PASS", "PARTIAL", "BLOCKED"):
+                    task["status"] = package["status"]
+                else:
+                    output_files = [path for path in Path(task["paths"]["raw"]).rglob("*") if path.is_file() and path.stat().st_size]
+                    task["status"] = "PARTIAL" if output_files else "EMPTY"
+                    task["reason"] = "; ".join(package["errors"]) + (
+                        "; non-empty collector output exists" if output_files
+                        else "; no formal package or verifiable output; EMPTY is unverified and cannot pass acceptance"
+                    )
+                if task["status"] != "PASS":
+                    task.setdefault("reason", "; ".join(package["errors"]))
+                save_checkpoint(task, {
+                    **checkpoint,
+                    "status": task["status"],
+                    "attempts": attempt,
+                    "completed_at": now(),
+                    "command": command,
+                    "formal_package": package,
+                })
                 return task
             last_error = f"exit={result.returncode}; {result.stderr[-500:]}"
         except subprocess.TimeoutExpired as exc:
             last_error = f"timeout={timeout}; {type(exc).__name__}"
             write_text(log, last_error)
+        if attempt == retries:
+            package = formal_package_result(task, formal_root, previous_manifests)
+            if package["status"] == "PARTIAL":
+                task.update(status="PARTIAL", reason=last_error, formal_package=package)
+                save_checkpoint(task, {**checkpoint, "status": "PARTIAL", "attempts": attempt, "last_error": last_error, "formal_package": package})
+                return task
         save_checkpoint(task, {**checkpoint, "status": "FAILED", "attempts": attempt, "last_error": last_error})
         if attempt < retries:
             time.sleep(delay)
@@ -227,13 +369,37 @@ def execute_task(task: dict, formal_root: Path, retries: int, timeout: int, dela
 
 def run_plan(plan: dict, formal_root: Path, execute: bool, workers: int, retries: int, timeout: int, delay: float) -> dict:
     if execute:
+        grouped: dict[str, list[dict]] = {}
+        for task in plan["tasks"]:
+            if task["status"] not in ("PASS", "BLOCKED"):
+                grouped.setdefault(task["entrypoint"], []).append(task)
         with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
             futures = {
-                pool.submit(execute_task, task, formal_root, retries, timeout, delay): task
-                for task in plan["tasks"] if task["status"] not in ("PASS", "BLOCKED")
+                pool.submit(execute_task, tasks[0], formal_root, retries, timeout, delay): tasks
+                for tasks in grouped.values()
             }
             for future in as_completed(futures):
-                futures[future].update(future.result())
+                representative = future.result()
+                previous_manifests = representative.pop("_manifest_snapshot_before_execution", {})
+                for task in futures[future]:
+                    if task is representative:
+                        continue
+                    package = formal_package_result(task, formal_root, previous_manifests)
+                    task["formal_package"] = package
+                    if package["status"] in ("PASS", "PARTIAL", "BLOCKED"):
+                        task["status"] = package["status"]
+                    elif representative["status"] == "FAILED":
+                        task["status"] = "FAILED"
+                        task["reason"] = representative.get("reason")
+                    else:
+                        task["status"] = "PARTIAL"
+                        task["reason"] = "; ".join(package["errors"])
+                    save_checkpoint(task, {
+                        **load_checkpoint(task),
+                        "status": task["status"],
+                        "formal_package": package,
+                        "collector_entrypoint": task["entrypoint"],
+                    })
     plan["counts"] = {state: sum(task["status"] == state for task in plan["tasks"]) for state in STATES}
     plan["completed_at"] = now()
     return plan
@@ -249,19 +415,64 @@ def write_reports(plan: dict, output: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--start", default="1990-01-01")
-    parser.add_argument("--end", default=date.today().isoformat())
+    parser.add_argument("--start")
+    parser.add_argument("--end")
     parser.add_argument("--shards", type=int, default=20)
     parser.add_argument("--output-dir", type=Path, default=Path("artifacts/collectors"))
     parser.add_argument("--plan-dir", type=Path, default=Path("reports/33-domain-task-plan"))
     parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--bounded", action="store_true")
+    parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--domains", help="comma-separated registered dataset IDs")
+    parser.add_argument("--group", choices=("T1_CORE_FACTS", "T2_CORPORATE_CONTEXT", "T3_MARKET_AUXILIARY"))
+    parser.add_argument("--inputs-json", type=Path, help="JSON mapping dataset IDs to required verified input file paths")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--retries", type=int, default=3)
     parser.add_argument("--timeout", type=int, default=300)
     parser.add_argument("--delay", type=float, default=1.0)
     args = parser.parse_args()
-    plan = create_plan(args.output_dir, load_registry(), args.start, args.end, args.shards, args.bounded)
+    if args.execute and args.dry_run:
+        parser.error("--execute and --dry-run cannot be used together")
+    if args.execute:
+        if not args.bounded or not args.start or not args.end:
+            parser.error("--execute requires --bounded and explicit --start/--end; full-range execution is intentionally disabled")
+        try:
+            window_start = date.fromisoformat(args.start)
+            window_end = date.fromisoformat(args.end)
+        except ValueError:
+            parser.error("--start and --end must be ISO dates (YYYY-MM-DD)")
+        if window_start > window_end or (window_end - window_start).days > 7:
+            parser.error("bounded execution permits an inclusive date window no longer than 8 calendar days")
+    elif args.resume:
+        parser.error("--resume requires --execute")
+    if args.shards < 1 or args.workers < 1 or args.retries < 1 or args.timeout < 1 or args.delay < 0:
+        parser.error("shards/workers/retries/timeout must be positive and delay non-negative")
+    inputs = {}
+    if args.inputs_json:
+        try:
+            inputs = json.loads(args.inputs_json.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            parser.error(f"cannot read --inputs-json: {exc}")
+        if not isinstance(inputs, dict):
+            parser.error("--inputs-json must contain an object keyed by dataset ID")
+    start = args.start or "1990-01-01"
+    end = args.end or date.today().isoformat()
+    requested_domains = {value.strip() for value in args.domains.split(",") if value.strip()} if args.domains else None
+    registered_ids = {item["dataset_id"] for item in load_registry()["items"]}
+    if args.domains and not requested_domains:
+        parser.error("--domains must contain at least one registered dataset ID")
+    if requested_domains and not requested_domains <= registered_ids:
+        parser.error(f"unregistered domain IDs: {sorted(requested_domains - registered_ids)}")
+    if set(inputs) - registered_ids:
+        parser.error(f"--inputs-json contains unregistered domains: {sorted(set(inputs) - registered_ids)}")
+    plan = create_plan(
+        args.output_dir, load_registry(), start, end, args.shards, args.bounded,
+        inputs=inputs, domain_ids=requested_domains, acceptance_tier=args.group,
+        resume=args.resume,
+    )
+    if not plan["tasks"]:
+        parser.error("the selected domain/group set is empty")
     plan = run_plan(plan, args.output_dir, args.execute, args.workers, args.retries, args.timeout, args.delay)
     write_reports(plan, args.plan_dir)
     print(json.dumps(plan, ensure_ascii=False, indent=2))

@@ -46,3 +46,15 @@ CONTRACT-v2 PASS -> permission to begin historical acquisition
 ## Operational safety
 
 Do not merge, deploy, or expose the artifacts as production research data as part of this workflow. Keep API credentials in GitHub Actions Secrets only.
+
+## Registry-driven scheduler
+
+`scripts/unified_collection_scheduler.py` produces a dry-run plan by default. It emits a separate raw, normalized, manifest, log, and checkpoint directory per registered domain, dispatches domains that share a selected collector entrypoint only once, and requires real input files for file-driven collectors. It does not create sample security lists, calendars, quarters, or feeds.
+
+Execution requires `--execute --bounded` plus explicit ISO `--start` and `--end` dates no more than eight calendar days apart. Full-range execution is intentionally disabled in this scheduler. File inputs must be supplied through `--inputs-json`; `--domains` and `--group` limit a run, and `--resume` trusts a prior PASS only after revalidating the formal CONTRACT-v2 package. A collector exit code of zero without a valid formal package is reported as PARTIAL or EMPTY (unverified), never PASS.
+
+Example plan-only invocation:
+
+```sh
+python scripts/unified_collection_scheduler.py --domains announcement_fulltext_pdf_archive --start 2026-12-22 --end 2026-12-23
+```
