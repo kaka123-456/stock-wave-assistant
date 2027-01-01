@@ -184,6 +184,8 @@ def main() -> int:
             "counts": {"PASS": 0, "PARTIAL": 0, "BLOCKED": len(DATASET_ACCEPTANCE_TIERS), "MISSING": 0},
             "collection_counts": {"PASS": 0, "PARTIAL": 0, "BLOCKED": len(DATASET_ACCEPTANCE_TIERS), "MISSING": 0},
             "pit_counts": {"STRICT_READY": 0, "LIMITED": 0, "NOT_READY": 0, "NOT_APPLICABLE": 0},
+            "all_collection_pass": False,
+            "all_contract_pass": False,
             "all_pass": False,
             "results": [
                 {"dataset_id": dataset_id, "acceptance_tier": tier, "status": "BLOCKED",
