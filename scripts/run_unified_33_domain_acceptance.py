@@ -80,6 +80,10 @@ def run_suite(artifact_root: Path, verify_github_runs: bool = False) -> dict:
             result = {
                 **result,
                 "status": "BLOCKED",
+                "collection_status": "BLOCKED",
+                "collection_errors": list(result.get("collection_errors", [])) + [
+                    f"manifest dataset_id mismatch: expected {dataset_id}, got {declared_dataset_id!r}"
+                ],
                 "errors": list(result.get("errors", [])) + [
                     f"manifest dataset_id mismatch: expected {dataset_id}, got {declared_dataset_id!r}"
                 ],
@@ -88,6 +92,10 @@ def run_suite(artifact_root: Path, verify_github_runs: bool = False) -> dict:
             result = {
                 **result,
                 "status": "BLOCKED",
+                "collection_status": "BLOCKED",
+                "collection_errors": list(result.get("collection_errors", [])) + [
+                    f"manifest acceptance_tier mismatch: registry requires {tier}, got {declared_tier!r}"
+                ],
                 "errors": list(result.get("errors", [])) + [
                     f"manifest acceptance_tier mismatch: registry requires {tier}, got {declared_tier!r}"
                 ],
