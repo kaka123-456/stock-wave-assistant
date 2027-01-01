@@ -1096,3 +1096,40 @@ def test_pit_provenance_still_rejects_payload_source_record_mismatch(tmp_path):
     result = validate(path)
     assert result["status"] == "BLOCKED"
     assert any("does not match normalized row" in item for item in result["errors"])
+
+
+def test_source_native_timestamps_do_not_require_per_row_evidence_files_for_collection(tmp_path):
+    manifest = complete_manifest()
+    path = write_artifact(tmp_path, manifest)
+    normalized = tmp_path / "normalized.jsonl"
+    row = json.loads(normalized.read_text(encoding="utf-8"))
+    row.pop("source_public_at_evidence", None)
+    row.pop("known_at_evidence", None)
+    normalized.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+    manifest["files"]["normalized"] = file_ref(normalized)
+    manifest["strict_pit_ready"] = False
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    result = validate_with_github(path, verify_github_runs=False, contract_version="v2")
+    assert result["collection_status"] == "PASS", result["collection_errors"]
+    assert result["pit_status"] == "NOT_READY"
+    assert any("row-level" in item for item in result["pit_errors"])
+
+
+def test_source_completion_signal_can_replace_unavailable_provider_totals(tmp_path):
+    manifest = complete_manifest()
+    path = write_artifact(tmp_path, manifest)
+    coverage = tmp_path / "coverage.json"
+    payload = json.loads(coverage.read_text(encoding="utf-8"))
+    payload.pop("expected_units")
+    payload.pop("observed_units")
+    payload.pop("missing_units")
+    payload.pop("expected_units_file")
+    payload.pop("observed_units_file")
+    payload["completion_signal"] = {"type": "cursor_exhausted", "confirmed": True}
+    coverage.write_text(json.dumps(payload), encoding="utf-8")
+    manifest["coverage"]["evidence"] = [file_ref(coverage)]
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    result = validate_with_github(path, verify_github_runs=False, contract_version="v2")
+    assert result["collection_status"] == "PASS", result["collection_errors"]
