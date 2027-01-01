@@ -549,6 +549,8 @@ def run_plan(plan: dict, formal_root: Path, execute: bool, workers: int, retries
                     task["formal_package"] = package
                     if package["status"] in ("PASS", "PARTIAL", "BLOCKED"):
                         task["status"] = package["status"]
+                        if task["status"] != "PASS":
+                            task["reason"] = "; ".join(package["errors"])
                     elif representative["status"] in ("FAILED", "BLOCKED", "EMPTY"):
                         task["status"] = representative["status"]
                         task["reason"] = representative.get("reason")

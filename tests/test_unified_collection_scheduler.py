@@ -384,6 +384,35 @@ def test_shared_collector_input_block_propagates_to_every_mapped_domain(tmp_path
     assert all("BLOCKED_INPUT_MISSING" in task["reason"] for task in plan["tasks"])
 
 
+def test_shared_collector_package_block_keeps_domain_error_reason(tmp_path, monkeypatch):
+    tasks = []
+    for dataset_id in ("company_products_technology_patents", "customers_suppliers_orders_capacity_yield"):
+        root = tmp_path / dataset_id
+        root.mkdir()
+        tasks.append({
+            "dataset_id": dataset_id,
+            "entrypoint": "scripts/collect_company_operating_evidence_cninfo.py",
+            "status": "PENDING",
+            "paths": {"root": str(root), "checkpoint": str(root / "checkpoint.json")},
+        })
+
+    def fake_execute(task, *args):
+        task.update(status="PASS", _manifest_snapshot_before_execution={})
+        return task
+
+    monkeypatch.setattr(scheduler, "execute_task", fake_execute)
+    monkeypatch.setattr(
+        scheduler,
+        "formal_package_result",
+        lambda *args: {"status": "BLOCKED", "errors": ["domain package failed validation"]},
+    )
+    plan = scheduler.run_plan(
+        {"tasks": tasks, "registered_domains": 2}, tmp_path, True, 1, 1, 1, 0
+    )
+    assert plan["tasks"][1]["status"] == "BLOCKED"
+    assert plan["tasks"][1]["reason"] == "domain package failed validation"
+
+
 def test_command_uses_iso_dates_for_cninfo_and_bounded_page_limits(tmp_path):
     task = {
         "dataset_id": "announcement_fulltext_pdf_archive",
