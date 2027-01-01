@@ -9,6 +9,8 @@ def test_suite_enumerates_every_registered_domain_and_fails_closed_when_missing(
     assert report["registered_domains"] == 33
     assert len(report["results"]) == 33
     assert report["collection_counts"] == {"PASS": 0, "PARTIAL": 0, "BLOCKED": 0, "MISSING": 33}
+    assert report["all_collection_pass"] is False
+    assert report["all_contract_pass"] is False
     assert report["all_pass"] is False
     assert {item["dataset_id"] for item in report["results"]} == set(DATASET_ACCEPTANCE_TIERS)
 
