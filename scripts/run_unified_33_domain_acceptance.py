@@ -136,6 +136,7 @@ def write_reports(report: dict, output_dir: Path) -> None:
         f"- 采集 PASS：{report['collection_counts']['PASS']}",
         f"- 采集 PARTIAL：{report['collection_counts']['PARTIAL']}",
         f"- 采集 BLOCKED：{report['collection_counts']['BLOCKED']}",
+        f"- 采集 MISSING：{report['collection_counts']['MISSING']}",
         f"- 严格 PIT READY：{report['pit_counts']['STRICT_READY']}",
         f"- PIT LIMITED：{report['pit_counts']['LIMITED']}",
         f"- PIT NOT_READY：{report['pit_counts']['NOT_READY']}",
