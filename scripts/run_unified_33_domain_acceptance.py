@@ -41,6 +41,29 @@ def resolve_manifest_path(artifact_root: Path, dataset_id: str) -> Path | None:
     return None
 
 
+def readiness_axes(result: dict) -> dict[str, str]:
+    collection_ready = (
+        result.get("raw_file_verified") is True
+        and result.get("normalized_file_verified") is True
+        and isinstance(result.get("task_count"), int)
+        and result["task_count"] > 0
+        and not result.get("collection_errors")
+    )
+    return {
+        "collection": "COLLECTION_READY" if collection_ready else "NOT_READY",
+        "history": (
+            "FULL_HISTORY_COVERAGE"
+            if collection_ready and result.get("coverage_complete") is True
+            else "PARTIAL_OR_UNKNOWN"
+        ),
+        "pit": (
+            "STRICT_PIT_READY"
+            if result.get("pit_status") == "STRICT_READY"
+            else result.get("pit_status", "NOT_READY")
+        ),
+    }
+
+
 def run_suite(artifact_root: Path, verify_github_runs: bool = False) -> dict:
     results = []
     for dataset_id, tier in sorted(DATASET_ACCEPTANCE_TIERS.items()):
@@ -69,6 +92,11 @@ def run_suite(artifact_root: Path, verify_github_runs: bool = False) -> dict:
                 "errors": (["multiple formal CONTRACT-v2 packages found; resolve artifact collision"]
                            if ambiguous else
                            ["manifest.json not found; domain cannot pass without collector evidence"]),
+                "readiness": {
+                    "collection": "NOT_READY",
+                    "history": "PARTIAL_OR_UNKNOWN",
+                    "pit": "NOT_READY",
+                },
             })
             continue
         result = validate(manifest_path, verify_github_runs=verify_github_runs, contract_version="v2")
@@ -101,6 +129,7 @@ def run_suite(artifact_root: Path, verify_github_runs: bool = False) -> dict:
                 ],
             }
         result["manifest"] = str(manifest_path)
+        result["readiness"] = readiness_axes(result)
         results.append(result)
 
     counts = {state: sum(item["status"] == state for item in results)
@@ -113,6 +142,16 @@ def run_suite(artifact_root: Path, verify_github_runs: bool = False) -> dict:
         state: sum(item.get("pit_status") == state for item in results)
         for state in ("STRICT_READY", "LIMITED", "NOT_READY", "NOT_APPLICABLE")
     }
+    readiness_counts = {
+        state: sum(item["readiness"]["collection"] == state for item in results)
+        for state in ("COLLECTION_READY", "NOT_READY")
+    }
+    readiness_counts["FULL_HISTORY_COVERAGE"] = sum(
+        item["readiness"]["history"] == "FULL_HISTORY_COVERAGE" for item in results
+    )
+    readiness_counts["STRICT_PIT_READY"] = sum(
+        item["readiness"]["pit"] == "STRICT_PIT_READY" for item in results
+    )
     all_collection_pass = collection_counts["PASS"] == len(DATASET_ACCEPTANCE_TIERS)
     pit_contract_ok = all(
         item.get("pit_status") == (
@@ -130,6 +169,7 @@ def run_suite(artifact_root: Path, verify_github_runs: bool = False) -> dict:
         "counts": counts,
         "collection_counts": collection_counts,
         "pit_counts": pit_counts,
+        "readiness_counts": readiness_counts,
         "all_collection_pass": all_collection_pass,
         "all_contract_pass": all_contract_pass,
         "all_pass": all_contract_pass,
@@ -152,16 +192,20 @@ def write_reports(report: dict, output_dir: Path) -> None:
         f"- 严格 PIT READY：{report['pit_counts']['STRICT_READY']}",
         f"- PIT LIMITED：{report['pit_counts']['LIMITED']}",
         f"- PIT NOT_READY：{report['pit_counts']['NOT_READY']}",
+        f"- COLLECTION_READY：{report['readiness_counts']['COLLECTION_READY']}",
+        f"- FULL_HISTORY_COVERAGE：{report['readiness_counts']['FULL_HISTORY_COVERAGE']}",
+        f"- STRICT_PIT_READY：{report['readiness_counts']['STRICT_PIT_READY']}",
         f"- 33域采集完整：{'PASS' if report['all_collection_pass'] else 'BLOCKED'}",
         f"- 33域完整合同：{'PASS' if report['all_contract_pass'] else 'BLOCKED'}", "",
-        "| 数据域 | 等级 | 采集状态 | PIT状态 | 详情 |",
-        "|---|---|---|---|---|",
+        "| 数据域 | 等级 | 采集合同 | COLLECTION_READY | FULL_HISTORY_COVERAGE | STRICT_PIT_READY | 详情 |",
+        "|---|---|---|---|---|---|---|",
     ]
     for item in report["results"]:
         reason = "；".join(item.get("errors", [])) or "—"
         lines.append(
             f"| {item['dataset_id']} | {item.get('acceptance_tier', '—')} | "
-            f"{item.get('collection_status', item['status'])} | {item.get('pit_status', '—')} | {reason.replace('|', '/')} |"
+            f"{item.get('collection_status', item['status'])} | {item['readiness']['collection']} | "
+            f"{item['readiness']['history']} | {item['readiness']['pit']} | {reason.replace('|', '/')} |"
         )
     lines += ["", "本报告按CONTRACT-v2统一验收33域：按数据源能力核验历史范围与分片/分页完成、原始/标准化证据及哈希、持久检查点续采、重复主键和适用的PIT证据；不强制人为杀进程，不要求单页接口伪造第二页，不把采集时间冒充首次公开时间。缺失正式历史证据为MISSING，有界样本不能通过。"]
     (output_dir / "33-domain-acceptance.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -184,17 +228,28 @@ def main() -> int:
             "counts": {"PASS": 0, "PARTIAL": 0, "BLOCKED": len(DATASET_ACCEPTANCE_TIERS), "MISSING": 0},
             "collection_counts": {"PASS": 0, "PARTIAL": 0, "BLOCKED": len(DATASET_ACCEPTANCE_TIERS), "MISSING": 0},
             "pit_counts": {"STRICT_READY": 0, "LIMITED": 0, "NOT_READY": 0, "NOT_APPLICABLE": 0},
+            "readiness_counts": {
+                "COLLECTION_READY": 0,
+                "NOT_READY": len(DATASET_ACCEPTANCE_TIERS),
+                "FULL_HISTORY_COVERAGE": 0,
+                "STRICT_PIT_READY": 0,
+            },
             "all_collection_pass": False,
             "all_contract_pass": False,
             "all_pass": False,
             "results": [
                 {"dataset_id": dataset_id, "acceptance_tier": tier, "status": "BLOCKED",
-                 "errors": [error]}
+                 "errors": [error],
+                 "readiness": {
+                     "collection": "NOT_READY",
+                     "history": "PARTIAL_OR_UNKNOWN",
+                     "pit": "NOT_READY",
+                 }}
                 for dataset_id, tier in sorted(DATASET_ACCEPTANCE_TIERS.items())
             ],
         }
     write_reports(report, args.output_dir)
-    print(json.dumps({k: report[k] for k in ("registered_domains", "collection_counts", "pit_counts", "all_collection_pass", "all_contract_pass")},
+    print(json.dumps({k: report[k] for k in ("registered_domains", "collection_counts", "pit_counts", "readiness_counts", "all_collection_pass", "all_contract_pass")},
                      ensure_ascii=False, indent=2))
     return 0 if report["all_contract_pass"] else 2
 

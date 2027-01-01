@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import sys
@@ -44,6 +45,19 @@ ADAPTERS = {
     "scripts/collect_security_lifecycle_control_events_cninfo.py": ("date_range", [], "--output-dir"),
 }
 
+# The registry may list alternative collectors for a domain. Prefer the
+# macro-series collector for its namesake domain; the industry collector
+# independently owns the profit-pool and price/inventory domains.
+ENTRYPOINT_OVERRIDES = {
+    "macro_industry_market_time_series": "scripts/collect_macro_economic_time_series.py",
+}
+
+
+def select_collector(item: dict) -> dict:
+    override = ENTRYPOINT_OVERRIDES.get(item["dataset_id"])
+    candidates = [collector for collector in item["collectors"] if collector["entrypoint"] == override] if override else []
+    return candidates[0] if candidates else max(item["collectors"], key=lambda collector: collector["pull_request"])
+
 
 def now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -58,6 +72,12 @@ def write_text(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+def append_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as stream:
+        stream.write(text)
+
+
 def required_input_names(entrypoint: str) -> tuple[str, ...]:
     adapter = ADAPTERS[entrypoint][0]
     return {
@@ -69,6 +89,14 @@ def required_input_names(entrypoint: str) -> tuple[str, ...]:
         "index_codes": ("indexes",),
         "feeds": ("feeds",),
     }.get(adapter, ())
+
+
+def file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def create_plan(
@@ -91,9 +119,9 @@ def create_plan(
             continue
         if acceptance_tier and item["acceptance_tier"] != acceptance_tier:
             continue
-        selected_collector = max(item["collectors"], key=lambda collector: collector["pull_request"])
+        selected_collector = select_collector(item)
         entrypoint = selected_collector["entrypoint"]
-        entrypoints.update(c["entrypoint"] for c in item["collectors"])
+        entrypoints.add(entrypoint)
         domain = root / item["dataset_id"]
         paths = {
             "root": str(domain),
@@ -115,6 +143,7 @@ def create_plan(
             "dataset_id": item["dataset_id"],
             "acceptance_tier": item["acceptance_tier"],
             "entrypoint": entrypoint,
+            "collector_pull_request": selected_collector["pull_request"],
             "status": status,
             "reason": reason,
             "start": start,
@@ -127,8 +156,8 @@ def create_plan(
         }
         if status == "PENDING":
             try:
-                prepare_inputs(task)
-            except FileNotFoundError as exc:
+                task["input_evidence"] = describe_inputs(task)
+            except (FileNotFoundError, ValueError) as exc:
                 task["status"], task["reason"] = "BLOCKED", str(exc)
         tasks.append(task)
     return {
@@ -137,6 +166,7 @@ def create_plan(
         "registered_domains": len(tasks),
         "registry_domains": len(registry["items"]),
         "collector_entries": len(entrypoints),
+        "selected_entrypoints": sorted(entrypoints),
         "bounded": bounded,
         "states": list(STATES),
         "tasks": tasks,
@@ -168,13 +198,91 @@ def prepare_inputs(task: dict) -> dict[str, Path]:
     values: dict[str, Path] = {}
     for name in required:
         candidate = supplied.get(name) if isinstance(supplied, dict) else None
+        if isinstance(candidate, dict):
+            candidate = candidate.get("path")
         if not isinstance(candidate, str) or not candidate.strip():
             raise FileNotFoundError(f"BLOCKED_INPUT_MISSING: {name} input file was not supplied")
         path = Path(candidate).expanduser().resolve()
         if not path.is_file() or path.stat().st_size == 0:
             raise FileNotFoundError(f"BLOCKED_INPUT_MISSING: {name} input file is missing or empty: {path}")
+        if task.get("bounded"):
+            validate_bounded_input(task, name, path)
         values[name] = path
     return values
+
+
+def validate_bounded_input(task: dict, name: str, path: Path) -> None:
+    limits = {
+        "calendar": 8,
+        "dates": 8,
+        "codes": 2,
+        "securities": 2,
+        "quarters": 1,
+        "indexes": 1,
+        "feeds": 2,
+    }
+    if name == "calendar":
+        with path.open(encoding="utf-8-sig", newline="") as stream:
+            reader = csv.DictReader(stream)
+            if not reader.fieldnames or "date" not in reader.fieldnames:
+                raise ValueError("BLOCKED_INPUT_INVALID: calendar CSV requires a date column")
+            values = [(row.get("date") or "").strip() for row in reader]
+    else:
+        values = [
+            line.strip()
+            for line in path.read_text(encoding="utf-8-sig").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+    if not values:
+        raise ValueError(f"BLOCKED_INPUT_INVALID: {name} input contains no values")
+    if len(values) > limits[name]:
+        raise ValueError(
+            f"BLOCKED_INPUT_SCOPE: bounded {name} input has {len(values)} values; maximum is {limits[name]}"
+        )
+    if name in ("calendar", "dates"):
+        window_start = date.fromisoformat(task["start"])
+        window_end = date.fromisoformat(task["end"])
+        for value in values:
+            normalized = value.replace("-", "")
+            if len(normalized) != 8 or not normalized.isdigit():
+                raise ValueError(f"BLOCKED_INPUT_INVALID: invalid bounded {name} date {value!r}")
+            input_date = date.fromisoformat(f"{normalized[:4]}-{normalized[4:6]}-{normalized[6:]}")
+            if input_date < window_start or input_date > window_end:
+                raise ValueError(f"BLOCKED_INPUT_SCOPE: {name} date {value!r} is outside the requested window")
+    elif name == "codes":
+        if any(not value.isdigit() or len(value) not in (5, 6) for value in values):
+            raise ValueError("BLOCKED_INPUT_INVALID: security codes must be 5 or 6 digits")
+    elif name == "securities":
+        if any(len(value) != 8 or value[:2] not in ("sh", "sz", "bj") or not value[2:].isdigit() for value in values):
+            raise ValueError("BLOCKED_INPUT_INVALID: securities must use sh/sz/bj plus a 6-digit code")
+    elif name == "quarters":
+        for value in values:
+            if len(value) != 8 or not value.isdigit():
+                raise ValueError(f"BLOCKED_INPUT_INVALID: invalid quarter date {value!r}")
+            datetime.strptime(value, "%Y%m%d")
+    elif name == "indexes":
+        if any(not value.isdigit() or len(value) != 6 for value in values):
+            raise ValueError("BLOCKED_INPUT_INVALID: index codes must be 6 digits")
+
+
+def describe_inputs(task: dict) -> dict[str, dict]:
+    supplied = task.get("input_files", {})
+    paths = prepare_inputs(task)
+    evidence = {}
+    for name, path in paths.items():
+        descriptor = supplied[name] if isinstance(supplied[name], dict) else {}
+        digest = file_sha256(path)
+        declared_hash = descriptor.get("sha256")
+        if declared_hash is not None and declared_hash != digest:
+            raise ValueError(f"BLOCKED_INPUT_INVALID: SHA-256 mismatch for {name} input file")
+        evidence[name] = {
+            "path": str(path),
+            "size_bytes": path.stat().st_size,
+            "sha256": digest,
+            "source": descriptor.get("source"),
+            "source_url": descriptor.get("source_url"),
+        }
+    return evidence
 
 
 def build_command(task: dict, formal_root: Path) -> list[str] | None:
@@ -185,7 +293,11 @@ def build_command(task: dict, formal_root: Path) -> list[str] | None:
     inputs = prepare_inputs(task)
     command = [sys.executable, task["entrypoint"]]
     if kind in ("date_range",):
-        date_format = (lambda value: value) if "cninfo" in task["entrypoint"] or "correction" in task["entrypoint"] else (lambda value: value.replace("-", ""))
+        date_format = (
+            (lambda value: value)
+            if "cninfo" in task["entrypoint"] or "correction" in task["entrypoint"]
+            else (lambda value: value.replace("-", ""))
+        )
         command += ["--start-date", date_format(task["start"]), "--end-date", date_format(task["end"])]
     elif kind == "calendar":
         command += ["--calendar", str(inputs["calendar"])]
@@ -208,7 +320,7 @@ def build_command(task: dict, formal_root: Path) -> list[str] | None:
     elif kind == "trade_date":
         command += ["--trade-date", task["end"].replace("-", "")]
     elif kind == "build_inputs":
-        command += ["--start-date", task["start"].replace("-", ""), "--end-date", task["end"].replace("-", "")]
+        command += ["--start-date", task["start"], "--end-date", task["end"]]
     elif kind == "output_only":
         pass
     for arg in extra_args:
@@ -238,6 +350,7 @@ def build_command(task: dict, formal_root: Path) -> list[str] | None:
         "scripts/collect_historical_suspension_resumption.py": ["--max-tasks", "1"],
         "scripts/collect_pledge_reduction_unlocks_history.py": ["--max-pages-per-feed", "1"],
         "scripts/collect_institutional_fund_holdings_history.py": ["--max-tasks", "1"],
+        "scripts/collect_policy_news_original_source_archive.py": ["--max-articles", "3"],
     }
     if task.get("bounded"):
         command += bounded_args.get(task["entrypoint"], [])
@@ -296,7 +409,8 @@ def formal_package_result(task: dict, formal_root: Path, previous_manifests: dic
         "status": result.get("collection_status", "BLOCKED"),
         "pit_status": result.get("pit_status"),
         "manifest": str(candidates[0]),
-        "errors": result.get("collection_errors", []),
+        "errors": result.get("errors", []),
+        "collection_errors": result.get("collection_errors", []),
     }
 
 
@@ -309,7 +423,16 @@ def execute_task(task: dict, formal_root: Path, retries: int, timeout: int, dela
     previous_manifests = manifest_snapshot(formal_root)
     task["_manifest_snapshot_before_execution"] = previous_manifests
     task["status"] = "RUNNING"
-    save_checkpoint(task, {**checkpoint, "status": "RUNNING", "started_at": now()})
+    checkpoint.update({
+        "dataset_id": task["dataset_id"],
+        "entrypoint": task["entrypoint"],
+        "status": "RUNNING",
+        "started_at": now(),
+        "time_window": {"start": task["start"], "end": task["end"]},
+        "bounded": task.get("bounded", False),
+        "input_evidence": task.get("input_evidence", {}),
+    })
+    save_checkpoint(task, checkpoint)
     try:
         command = build_command(task, formal_root)
     except FileNotFoundError as exc:
@@ -325,7 +448,13 @@ def execute_task(task: dict, formal_root: Path, retries: int, timeout: int, dela
     for attempt in range(1, retries + 1):
         try:
             result = subprocess.run(command, text=True, capture_output=True, timeout=timeout)
-            write_text(log, result.stdout + "\n" + result.stderr)
+            append_text(log, json.dumps({
+                "attempt": attempt,
+                "command": command,
+                "returncode": result.returncode,
+                "stdout": result.stdout,
+                "stderr": result.stderr,
+            }, ensure_ascii=False) + "\n")
             if result.returncode == 0:
                 package = formal_package_result(task, formal_root, previous_manifests)
                 task["formal_package"] = package
@@ -339,7 +468,8 @@ def execute_task(task: dict, formal_root: Path, retries: int, timeout: int, dela
                         else "; no formal package or verifiable output; EMPTY is unverified and cannot pass acceptance"
                     )
                 if task["status"] != "PASS":
-                    task.setdefault("reason", "; ".join(package["errors"]))
+                    if not task.get("reason"):
+                        task["reason"] = "; ".join(package["errors"])
                 save_checkpoint(task, {
                     **checkpoint,
                     "status": task["status"],
@@ -352,18 +482,49 @@ def execute_task(task: dict, formal_root: Path, retries: int, timeout: int, dela
             last_error = f"exit={result.returncode}; {result.stderr[-500:]}"
         except subprocess.TimeoutExpired as exc:
             last_error = f"timeout={timeout}; {type(exc).__name__}"
-            write_text(log, last_error)
+            stdout = exc.stdout.decode(errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+            stderr = exc.stderr.decode(errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+            append_text(log, json.dumps({
+                "attempt": attempt,
+                "command": command,
+                "error": last_error,
+                "stdout": stdout,
+                "stderr": stderr,
+            }, ensure_ascii=False) + "\n")
         if attempt == retries:
             package = formal_package_result(task, formal_root, previous_manifests)
             if package["status"] == "PARTIAL":
                 task.update(status="PARTIAL", reason=last_error, formal_package=package)
-                save_checkpoint(task, {**checkpoint, "status": "PARTIAL", "attempts": attempt, "last_error": last_error, "formal_package": package})
+                save_checkpoint(task, {
+                    **checkpoint, "status": "PARTIAL", "attempts": attempt,
+                    "last_error": last_error, "formal_package": package, "command": command,
+                })
                 return task
-        save_checkpoint(task, {**checkpoint, "status": "FAILED", "attempts": attempt, "last_error": last_error})
+            if package["status"] == "BLOCKED":
+                details = "; ".join(package["errors"])
+                task.update(status="BLOCKED", reason=f"{last_error}; {details}".strip("; "), formal_package=package)
+                save_checkpoint(task, {
+                    **checkpoint, "status": "BLOCKED", "attempts": attempt,
+                    "last_error": last_error, "formal_package": package, "command": command,
+                })
+                return task
+        save_checkpoint(task, {
+            **checkpoint,
+            "status": "FAILED",
+            "attempts": attempt,
+            "last_error": last_error,
+            "command": command,
+        })
         if attempt < retries:
             time.sleep(delay)
     task["status"], task["reason"] = "FAILED", last_error
-    save_checkpoint(task, {**checkpoint, "status": "FAILED", "attempts": retries, "last_error": last_error})
+    save_checkpoint(task, {
+        **checkpoint,
+        "status": "FAILED",
+        "attempts": retries,
+        "last_error": last_error,
+        "command": command,
+    })
     return task
 
 
@@ -388,8 +549,8 @@ def run_plan(plan: dict, formal_root: Path, execute: bool, workers: int, retries
                     task["formal_package"] = package
                     if package["status"] in ("PASS", "PARTIAL", "BLOCKED"):
                         task["status"] = package["status"]
-                    elif representative["status"] == "FAILED":
-                        task["status"] = "FAILED"
+                    elif representative["status"] in ("FAILED", "BLOCKED", "EMPTY"):
+                        task["status"] = representative["status"]
                         task["reason"] = representative.get("reason")
                     else:
                         task["status"] = "PARTIAL"
@@ -408,7 +569,7 @@ def run_plan(plan: dict, formal_root: Path, execute: bool, workers: int, retries
 def write_reports(plan: dict, output: Path) -> None:
     output.mkdir(parents=True, exist_ok=True)
     (output / "33-domain-unified-task-plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    lines = ["# 33域统一采集任务计划", "", f"- 注册域：{plan['registered_domains']}", f"- 采集入口：{plan['collector_entries']}"]
+    lines = ["# 33域统一采集任务计划", "", f"- 注册域：{plan['registered_domains']}", f"- 去重采集入口：{plan['collector_entries']}"]
     lines += [f"| {t['dataset_id']} | {t['entrypoint']} | {t['status']} | {t.get('reason', '—')} |" for t in plan["tasks"]]
     (output / "33-domain-unified-task-plan.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -426,7 +587,7 @@ def main() -> int:
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--domains", help="comma-separated registered dataset IDs")
     parser.add_argument("--group", choices=("T1_CORE_FACTS", "T2_CORPORATE_CONTEXT", "T3_MARKET_AUXILIARY"))
-    parser.add_argument("--inputs-json", type=Path, help="JSON mapping dataset IDs to required verified input file paths")
+    parser.add_argument("--inputs-json", type=Path, help="JSON mapping dataset IDs to input path descriptors (path/source/source_url/sha256)")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--retries", type=int, default=3)
     parser.add_argument("--timeout", type=int, default=300)

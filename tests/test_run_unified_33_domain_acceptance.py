@@ -1,6 +1,7 @@
 import json
 
 from scripts.run_unified_33_domain_acceptance import run_suite, write_reports
+from scripts.run_unified_33_domain_acceptance import readiness_axes
 from scripts.validate_collector_artifact import DATASET_ACCEPTANCE_TIERS
 
 
@@ -9,6 +10,9 @@ def test_suite_enumerates_every_registered_domain_and_fails_closed_when_missing(
     assert report["registered_domains"] == 33
     assert len(report["results"]) == 33
     assert report["collection_counts"] == {"PASS": 0, "PARTIAL": 0, "BLOCKED": 0, "MISSING": 33}
+    assert report["readiness_counts"]["COLLECTION_READY"] == 0
+    assert report["readiness_counts"]["FULL_HISTORY_COVERAGE"] == 0
+    assert report["readiness_counts"]["STRICT_PIT_READY"] == 0
     assert report["all_collection_pass"] is False
     assert report["all_contract_pass"] is False
     assert report["all_pass"] is False
@@ -42,6 +46,23 @@ def test_report_files_are_written(tmp_path):
     assert "采集 MISSING：33" in report_text
     assert "不强制人为杀进程" in report_text
     assert "不把采集时间冒充首次公开时间" in report_text
+    assert "FULL_HISTORY_COVERAGE" in report_text
+
+
+def test_collection_readiness_is_independent_from_coverage_and_pit():
+    axes = readiness_axes({
+        "raw_file_verified": True,
+        "normalized_file_verified": True,
+        "task_count": 2,
+        "collection_errors": [],
+        "coverage_complete": False,
+        "pit_status": "NOT_READY",
+    })
+    assert axes == {
+        "collection": "COLLECTION_READY",
+        "history": "PARTIAL_OR_UNKNOWN",
+        "pit": "NOT_READY",
+    }
 
 
 
