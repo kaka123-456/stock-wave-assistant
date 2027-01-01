@@ -123,7 +123,7 @@ def write_reports(report: dict, output_dir: Path) -> None:
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     lines = [
-        "# 33域统一验收报告（CONTRACT-v2）", "",
+        "# 33域统一验收报告（CONTRACT-v2.1 双维度）", "",
         f"- 注册域数：{report['registered_domains']}",
         f"- 采集 PASS：{report['collection_counts']['PASS']}",
         f"- 采集 PARTIAL：{report['collection_counts']['PARTIAL']}",
@@ -157,9 +157,11 @@ def main() -> int:
         error = f"unified acceptance runner exception: {type(exc).__name__}: {exc}"
         report = {
             "schema": "longxing.unified-33-domain-acceptance.v2",
-            "contract_version": "v2",
+            "contract_version": "v2.1-dual-axis",
             "registered_domains": len(DATASET_ACCEPTANCE_TIERS),
-            "counts": {"PASS": 0, "BLOCKED": len(DATASET_ACCEPTANCE_TIERS), "MISSING": 0},
+            "counts": {"PASS": 0, "PARTIAL": 0, "BLOCKED": len(DATASET_ACCEPTANCE_TIERS), "MISSING": 0},
+            "collection_counts": {"PASS": 0, "PARTIAL": 0, "BLOCKED": len(DATASET_ACCEPTANCE_TIERS), "MISSING": 0},
+            "pit_counts": {"STRICT_READY": 0, "LIMITED": 0, "NOT_READY": 0, "NOT_APPLICABLE": 0},
             "all_pass": False,
             "results": [
                 {"dataset_id": dataset_id, "acceptance_tier": tier, "status": "BLOCKED",
@@ -168,7 +170,7 @@ def main() -> int:
             ],
         }
     write_reports(report, args.output_dir)
-    print(json.dumps({k: report[k] for k in ("registered_domains", "counts", "all_pass")},
+    print(json.dumps({k: report[k] for k in ("registered_domains", "collection_counts", "pit_counts", "all_pass")},
                      ensure_ascii=False, indent=2))
     return 0 if report["all_pass"] else 2
 
