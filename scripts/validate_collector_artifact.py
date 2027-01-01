@@ -255,10 +255,7 @@ def validate_coverage_evidence(
     payload = load_json_evidence(root, reference, label, errors)
     if payload is None:
         return
-    required = (
-        "coverage_schema", "method", "requested_start", "requested_end",
-        "expected_units", "observed_units", "missing_units", "source_url",
-    )
+    required = ("coverage_schema", "method", "requested_start", "requested_end", "source_url")
     for field in required:
         if field not in payload:
             errors.append(f"{label} missing coverage reconciliation evidence field: {field}")
@@ -276,18 +273,39 @@ def validate_coverage_evidence(
     )
     if method not in {"cursor", "full_dump", "date_window", "snapshot"} and not durable_unit_mode:
         errors.append(f"{label} method must match a supported pagination mode")
-    expected, observed, missing = (
-        payload.get("expected_units"), payload.get("observed_units"), payload.get("missing_units")
-    )
-    for field, value in (("expected_units", expected), ("observed_units", observed), ("missing_units", missing)):
-        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
-            errors.append(f"{label} {field} must be a non-negative integer")
-    if isinstance(expected, int) and isinstance(observed, int) and observed != expected:
-        errors.append(f"{label} observed_units does not reconcile to expected_units")
-    if missing != 0:
-        errors.append(f"{label} missing_units must be zero")
-    if expected == 0 and payload.get("empty_result_confirmed") is not True:
-        errors.append(f"{label} zero expected_units requires explicit source-confirmed empty result")
+
+    # Provider totals are useful when supplied, but many legitimate official
+    # interfaces expose only terminal-page/date-window completion. Do not invent
+    # expected row counts or reject a completed source query for lacking totals.
+    count_fields = ("expected_units", "observed_units", "missing_units")
+    present_counts = [field in payload for field in count_fields]
+    expected = observed = missing = None
+    if any(present_counts) and not all(present_counts):
+        errors.append(f"{label} count reconciliation fields must be supplied together")
+    elif all(present_counts):
+        expected, observed, missing = (payload.get(field) for field in count_fields)
+        for field, value in (("expected_units", expected), ("observed_units", observed), ("missing_units", missing)):
+            if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+                errors.append(f"{label} {field} must be a non-negative integer")
+        if isinstance(expected, int) and isinstance(observed, int) and observed != expected:
+            errors.append(f"{label} observed_units does not reconcile to expected_units")
+        if missing != 0:
+            errors.append(f"{label} missing_units must be zero")
+        if expected == 0 and payload.get("empty_result_confirmed") is not True:
+            errors.append(f"{label} zero expected_units requires explicit source-confirmed empty result")
+    else:
+        signal = payload.get("completion_signal")
+        expected_signal = {
+            "cursor": "cursor_exhausted",
+            "full_dump": "full_dump_complete",
+            "date_window": "date_window_complete",
+            "snapshot": "snapshot_complete",
+        }.get(method, "durable_units_complete" if durable_unit_mode else None)
+        if (not isinstance(signal, dict) or signal.get("confirmed") is not True
+                or signal.get("type") != expected_signal):
+            errors.append(
+                f"{label} without provider totals requires a confirmed source-appropriate completion_signal"
+            )
 
     # Expected/observed ledgers are optional when the source's own immutable
     # total, complete dump, or terminal cursor is the authoritative evidence.
@@ -654,6 +672,16 @@ def validate(
                             errors.append(f"normalized row {line_no} captured_at precedes known_at")
                         for field in ("source_public_at_evidence", "known_at_evidence"):
                             expected_timestamp = row.get("source_public_at" if field == "source_public_at_evidence" else "known_at")
+                            # Row-level evidence files are optional for collection
+                            # acceptance. The source-native value remains in raw
+                            # and normalized data; without a dedicated PIT lineage
+                            # package the row is simply not STRICT_READY.
+                            if row.get(field) is None:
+                                errors.append(
+                                    f"normalized row {line_no} {field} unavailable; "
+                                    "source-native timestamp is retained but strict PIT is NOT_READY"
+                                )
+                                continue
                             validate_row_provenance(
                                 root, row.get(field), f"normalized row {line_no} {field}",
                                 source_record_id, expected_timestamp, raw_hashes, errors,
