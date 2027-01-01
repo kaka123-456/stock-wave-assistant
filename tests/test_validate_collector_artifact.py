@@ -588,7 +588,7 @@ def test_v2_separates_complete_collection_from_unready_strict_pit(tmp_path):
     row["known_at"] = "UNKNOWN"
     row.pop("source_public_at_evidence", None)
     row.pop("known_at_evidence", None)
-    normalized.write_text(json.dumps(row) + "\\n", encoding="utf-8")
+    normalized.write_text(json.dumps(row) + "\n", encoding="utf-8")
     manifest["files"]["normalized"] = file_ref(normalized)
     path.write_text(json.dumps(manifest), encoding="utf-8")
 
