@@ -763,7 +763,15 @@ def validate(
         "dataset_id": manifest.get("dataset_id"),
         "acceptance_tier": tier,
         "contract_version": contract_version,
-        "status": "PASS" if not errors else "BLOCKED",
+        # CONTRACT-v2.1 separates acquisition acceptance from PIT suitability.
+        # A domain may have a complete, auditable collection while remaining
+        # unavailable for strict PIT use; PIT-only errors must not erase the
+        # independently valid collection result.
+        "status": (
+            "PASS" if collection_status == "PASS" else
+            "PARTIAL" if collection_status == "PARTIAL" else
+            "BLOCKED"
+        ) if contract_version == "v2" else ("PASS" if not errors else "BLOCKED"),
         "collection_status": collection_status,
         "pit_status": pit_status,
         "collection_errors": collection_errors,
