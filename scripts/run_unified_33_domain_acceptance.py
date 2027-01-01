@@ -113,6 +113,16 @@ def run_suite(artifact_root: Path, verify_github_runs: bool = False) -> dict:
         state: sum(item.get("pit_status") == state for item in results)
         for state in ("STRICT_READY", "LIMITED", "NOT_READY", "NOT_APPLICABLE")
     }
+    all_collection_pass = collection_counts["PASS"] == len(DATASET_ACCEPTANCE_TIERS)
+    pit_contract_ok = all(
+        item.get("pit_status") == (
+            "STRICT_READY" if item.get("acceptance_tier") == "T1_CORE_FACTS" else
+            "LIMITED" if item.get("acceptance_tier") == "T2_CORPORATE_CONTEXT" else
+            "NOT_APPLICABLE"
+        )
+        for item in results
+    )
+    all_contract_pass = all_collection_pass and pit_contract_ok
     return {
         "schema": "longxing.unified-33-domain-acceptance.v2",
         "contract_version": "v2.1-dual-axis",
@@ -120,7 +130,9 @@ def run_suite(artifact_root: Path, verify_github_runs: bool = False) -> dict:
         "counts": counts,
         "collection_counts": collection_counts,
         "pit_counts": pit_counts,
-        "all_pass": collection_counts["PASS"] == len(DATASET_ACCEPTANCE_TIERS),
+        "all_collection_pass": all_collection_pass,
+        "all_contract_pass": all_contract_pass,
+        "all_pass": all_contract_pass,
         "results": results,
     }
 
@@ -140,7 +152,8 @@ def write_reports(report: dict, output_dir: Path) -> None:
         f"- 严格 PIT READY：{report['pit_counts']['STRICT_READY']}",
         f"- PIT LIMITED：{report['pit_counts']['LIMITED']}",
         f"- PIT NOT_READY：{report['pit_counts']['NOT_READY']}",
-        f"- 总采集门禁：{'PASS' if report['all_pass'] else 'BLOCKED'}", "",
+        f"- 33域采集完整：{'PASS' if report['all_collection_pass'] else 'BLOCKED'}",
+        f"- 33域完整合同：{'PASS' if report['all_contract_pass'] else 'BLOCKED'}", "",
         "| 数据域 | 等级 | 采集状态 | PIT状态 | 详情 |",
         "|---|---|---|---|---|",
     ]
@@ -179,9 +192,9 @@ def main() -> int:
             ],
         }
     write_reports(report, args.output_dir)
-    print(json.dumps({k: report[k] for k in ("registered_domains", "collection_counts", "pit_counts", "all_pass")},
+    print(json.dumps({k: report[k] for k in ("registered_domains", "collection_counts", "pit_counts", "all_collection_pass", "all_contract_pass")},
                      ensure_ascii=False, indent=2))
-    return 0 if report["all_pass"] else 2
+    return 0 if report["all_contract_pass"] else 2
 
 
 if __name__ == "__main__":
