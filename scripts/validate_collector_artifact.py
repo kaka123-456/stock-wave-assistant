@@ -604,7 +604,7 @@ def validate(
                 if isinstance(tasks, list) and tasks:
                     pagination.setdefault("units_fetched", len(tasks))
             if pagination.get("resume_verified") is not True or pagination.get("resumed") is not True:
-                errors.append(f"{tier} durable checkpoint continuation has not been verified")
+                errors.append(f"{tier} checkpoint resume / durable continuation has not been verified")
             contained_file(root, pagination.get("checkpoint"), "checkpoint", errors)
 
     # C4: retain immutable source payload and a separately normalized dataset.
