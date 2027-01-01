@@ -371,8 +371,13 @@ def validate_coverage_evidence(
 
 def verify_github_action_run(
     run_id: str, repository: str, token: str, label: str,
-    errors: list[str], urlopen_fn: Any = None,
+    errors: list[str], expected_sha: str | None = None,
+    urlopen_fn: Any = None, current_run_id: str | None = None,
 ) -> None:
+    # Backward-compatible call form: (run_id, repository, token, label, errors, opener).
+    if callable(expected_sha) and urlopen_fn is None:
+        urlopen_fn = expected_sha
+        expected_sha = None
     opener = urlopen_fn or urlopen
     url = f"https://api.github.com/repos/{repository}/actions/runs/{run_id}"
     request = Request(url, headers={
@@ -392,7 +397,12 @@ def verify_github_action_run(
         return
     if payload.get("id") != int(run_id):
         errors.append(f"{label} GitHub Actions API returned a different run id")
-    if payload.get("status") != "completed" or payload.get("conclusion") != "success":
+    status = payload.get("status")
+    conclusion = payload.get("conclusion")
+    if status == "in_progress":
+        if current_run_id is not None and str(payload.get("id")) != str(current_run_id):
+            errors.append(f"{label} GitHub Actions run is neither completed-success nor the current in-progress run")
+    elif status != "completed" or conclusion != "success":
         errors.append(f"{label} GitHub Actions run is not completed with success conclusion")
     if payload.get("html_url") != f"https://github.com/{repository}/actions/runs/{run_id}":
         errors.append(f"{label} GitHub Actions run URL does not match repository and run id")
@@ -402,6 +412,11 @@ def verify_github_action_run(
     head_sha = payload.get("head_sha")
     if not isinstance(head_sha, str) or len(head_sha) != 40 or any(ch not in "0123456789abcdef" for ch in head_sha.lower()):
         errors.append(f"{label} GitHub Actions run has invalid head_sha")
+    elif expected_sha is not None:
+        if not isinstance(expected_sha, str) or len(expected_sha) != 40:
+            errors.append(f"{label} expected collector commit SHA is invalid")
+        elif head_sha.lower() != expected_sha.lower():
+            errors.append(f"{label} head_sha does not match collector_commit_sha")
 
 
 def validate(
@@ -586,7 +601,7 @@ def validate(
                 if isinstance(tasks, list) and tasks:
                     pagination.setdefault("units_fetched", len(tasks))
             if pagination.get("resume_verified") is not True or pagination.get("resumed") is not True:
-                errors.append(f"{tier} durable checkpoint continuation has not been verified")
+                errors.append(f"{tier} checkpoint resume continuation has not been verified")
             contained_file(root, pagination.get("checkpoint"), "checkpoint", errors)
 
     # C4: retain immutable source payload and a separately normalized dataset.
@@ -734,7 +749,17 @@ def validate(
                 for key in required_run_ids:
                     value = tests.get(key)
                     if isinstance(value, str) and value.isdigit():
-                        verify_github_action_run(value, repository, token, f"tests.{key}", errors, urlopen_fn)
+                        expected_sha = manifest.get("collector_commit_sha")
+                        verify_github_action_run(
+                            value,
+                            repository,
+                            token,
+                            f"tests.{key}",
+                            errors,
+                            expected_sha,
+                            urlopen_fn,
+                            current_run_id=manifest.get("run_id"),
+                        )
 
     # Report acquisition integrity separately from point-in-time suitability.
     # T3 is an auxiliary observation feed and is not certified for strict PIT;

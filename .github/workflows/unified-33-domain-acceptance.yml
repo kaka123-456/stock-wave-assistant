@@ -26,7 +26,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: python -m pip install --upgrade pip pytest
-      - run: python -m pytest -q tests/test_validate_collector_artifact.py tests/test_run_unified_33_domain_acceptance.py
+      - run: python -m pytest -q tests/test_validate_collector_artifact.py tests/test_run_unified_33_domain_acceptance.py tests/test_unified_collection_scheduler.py tests/test_aggregate_formal_collector_packages.py
       - name: Run the 33-domain acceptance suite
         if: always()
         env:

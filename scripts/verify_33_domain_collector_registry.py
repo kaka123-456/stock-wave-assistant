@@ -3,7 +3,10 @@
 from __future__ import annotations
 import json
 from pathlib import Path
-from scripts.validate_collector_artifact import DATASET_ACCEPTANCE_TIERS
+try:
+    from scripts.validate_collector_artifact import DATASET_ACCEPTANCE_TIERS
+except ModuleNotFoundError:
+    from validate_collector_artifact import DATASET_ACCEPTANCE_TIERS
 
 REGISTRY = Path("data/research/33-domain-collector-integration-registry.json")
 
