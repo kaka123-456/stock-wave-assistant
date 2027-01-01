@@ -678,7 +678,7 @@ def validate(
                             # package the row is simply not STRICT_READY.
                             if row.get(field) is None:
                                 errors.append(
-                                    f"normalized row {line_no} {field} unavailable; "
+                                    f"normalized row {line_no} row-level {field} evidence unavailable; "
                                     "source-native timestamp is retained but strict PIT is NOT_READY"
                                 )
                                 continue
