@@ -27,7 +27,7 @@ async function loadGoodNews(codes){
  if(!codes){$("goodNewsRows").innerHTML='<tr><td colspan="3" class="empty-cell">当日涨停池没有可查询代码。</td></tr>';return}
  try{
   const j=await json("/api/announcements?codes="+encodeURIComponent(codes));
-  const items=j.items||[];latestAnnouncements=items;
+  const items=j.items||[];latestAnnouncements=items;latestAnnouncementSources=j.sources||[];
   $("goodNewsSource").textContent="查询范围："+j.requestedCodes+"只当日涨停股；"+(j.sources||[]).map(x=>x.source+"："+(x.ok?"可用":"失败")+"（"+x.count+"）"+(x.error?" "+x.error:"")).join("；")+"。仅展示近7天正向关键词公告与公司回复。";
   $("goodNewsRows").innerHTML=items.length?items.slice(0,20).map(x=>{
    const title=x.type==="interaction"?(x.answer||x.title):x.title;
