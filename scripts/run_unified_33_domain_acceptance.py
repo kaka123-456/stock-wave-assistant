@@ -96,13 +96,23 @@ def run_suite(artifact_root: Path, verify_github_runs: bool = False) -> dict:
         results.append(result)
 
     counts = {state: sum(item["status"] == state for item in results)
-              for state in ("PASS", "BLOCKED", "MISSING")}
+              for state in ("PASS", "PARTIAL", "BLOCKED", "MISSING")}
+    collection_counts = {
+        state: sum(item.get("collection_status", item["status"]) == state for item in results)
+        for state in ("PASS", "PARTIAL", "BLOCKED", "MISSING")
+    }
+    pit_counts = {
+        state: sum(item.get("pit_status") == state for item in results)
+        for state in ("STRICT_READY", "LIMITED", "NOT_READY", "NOT_APPLICABLE")
+    }
     return {
         "schema": "longxing.unified-33-domain-acceptance.v2",
-        "contract_version": "v2",
+        "contract_version": "v2.1-dual-axis",
         "registered_domains": len(DATASET_ACCEPTANCE_TIERS),
         "counts": counts,
-        "all_pass": counts["PASS"] == len(DATASET_ACCEPTANCE_TIERS),
+        "collection_counts": collection_counts,
+        "pit_counts": pit_counts,
+        "all_pass": collection_counts["PASS"] == len(DATASET_ACCEPTANCE_TIERS),
         "results": results,
     }
 
@@ -115,18 +125,21 @@ def write_reports(report: dict, output_dir: Path) -> None:
     lines = [
         "# 33域统一验收报告（CONTRACT-v2）", "",
         f"- 注册域数：{report['registered_domains']}",
-        f"- PASS：{report['counts']['PASS']}",
-        f"- BLOCKED：{report['counts']['BLOCKED']}",
-        f"- MISSING：{report['counts']['MISSING']}",
-        f"- 总门禁：{'PASS' if report['all_pass'] else 'BLOCKED'}", "",
-        "| 数据域 | 等级 | 状态 | 阻断原因 |",
-        "|---|---|---|---|",
+        f"- 采集 PASS：{report['collection_counts']['PASS']}",
+        f"- 采集 PARTIAL：{report['collection_counts']['PARTIAL']}",
+        f"- 采集 BLOCKED：{report['collection_counts']['BLOCKED']}",
+        f"- 严格 PIT READY：{report['pit_counts']['STRICT_READY']}",
+        f"- PIT LIMITED：{report['pit_counts']['LIMITED']}",
+        f"- PIT NOT_READY：{report['pit_counts']['NOT_READY']}",
+        f"- 总采集门禁：{'PASS' if report['all_pass'] else 'BLOCKED'}", "",
+        "| 数据域 | 等级 | 采集状态 | PIT状态 | 详情 |",
+        "|---|---|---|---|---|",
     ]
     for item in report["results"]:
         reason = "；".join(item.get("errors", [])) or "—"
         lines.append(
             f"| {item['dataset_id']} | {item.get('acceptance_tier', '—')} | "
-            f"{item['status']} | {reason.replace('|', '/')} |"
+            f"{item.get('collection_status', item['status'])} | {item.get('pit_status', '—')} | {reason.replace('|', '/')} |"
         )
     lines += ["", "本报告按CONTRACT-v2统一验收33域：按数据源能力核验历史范围与分片/分页完成、原始/标准化证据及哈希、持久检查点续采、重复主键和适用的PIT证据；不强制人为杀进程，不要求单页接口伪造第二页，不把采集时间冒充首次公开时间。缺失正式历史证据为MISSING，有界样本不能通过。"]
     (output_dir / "33-domain-acceptance.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
